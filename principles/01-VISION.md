@@ -21,7 +21,7 @@ Beautiful and cool is a requirement, not a polish pass. But these are tools Aaro
 | **Nexus** | the Windows shell: bar, Start, Command Center, Explorer, Tasks, wallpaper, groups, InputShare |
 | **Nexus kit** | today's WPF implementation of the look (02), plus the Nexus API (theme, visual settings, energy) Nexus apps subscribe to |
 | **MAWP** | the cornerstone media player and archive (music now; video, photos, e-reader later) |
-| **Catalyzer** | the developer hub: every repo on glass, its notes, its hidden terminal (the link), new projects, and the home of these principles |
+| **The Lab** (was Catalyzer) | the project hub for everything Aaron makes (software, music, stories, video, physical builds, business), across GitHub (code) and a OneDrive Lab folder (files); **Catalyzer** is its repo / GitHub component (every repo on glass, its notes, the link, new projects); home of these principles |
 | **Everything else** | utilities and apps, adopting the kit and these principles one by one |
 
 ## Principles
@@ -37,7 +37,8 @@ Beautiful and cool is a requirement, not a polish pass. But these are tools Aaro
 6. **Extensible, not hardwired.** Apps expose small, stable APIs and plugin points. Integrations (Nexus ↔ Catalyzer,
    themes, repos) live in plugins, not in base code.
 7. **Many devices, one system.** Settings sync, data is shared where it should be, installs are one step.
-8. **One hub for building.** Every app lives in its own GitHub repo, shows up in Catalyzer, and carries its own
-   notes and docs. Any machine and any chat can pick it up from there, even from the phone.
+8. **One hub for building: The Lab.** Every project, code or not, shows up in The Lab and carries its own notes and
+   docs. Code lives in its own GitHub repo (never inside OneDrive); files of every type live in the project's
+   OneDrive Lab folder. Any machine and any chat can pick it up from there, even from the phone.
 9. **It's a real product.** Even when built for one person, it's built so someone else could pick it up: docs,
    versioned APIs, clean installs, no secrets in the repo.

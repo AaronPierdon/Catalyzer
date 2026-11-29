@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what changed and **what an app must do**.
 
+## 7.1.0 — 2026-11-29
+**The Lab** (01 *The family*, principle 8). Catalyzer is being refactored into The Lab: one hub for every project,
+code or not, across two backends: GitHub for code and versions, and a OneDrive Lab folder for files of every type.
+Catalyzer becomes The Lab's repo / GitHub component. **Git repos never live inside OneDrive**: code stays in
+`source\repos`; the Lab folder gets zip backups. (Plan: Catalyzer ROADMAP → *Direction*, chunk F.)
+
+**What an app must do:** nothing yet. Keep the repo out of OneDrive. When The Lab ships Lab folders (R12), the app's
+card gets a LAB button with no change in the repo. Bump `.catalyzer-principles` to `7.1.0` when next touched.
+
 ## 7.0.0 — 2026-11-26
 **Nothing personal or machine-specific in the repo** (05 rule 12, new hard rule), so any repo can be made public.
 No IPs, host names, phone numbers, emails, real names, account ids, local user paths or keys in code or config.

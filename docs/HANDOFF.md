@@ -3,7 +3,16 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-11-26 (2)
+## Last session — 2026-11-29 (docs only)
+- **Direction decided: Catalyzer → The Lab.** One hub for every project type across GitHub (code) and a OneDrive
+  Lab folder (files); Catalyzer becomes the repo / GitHub component. Written into README, SUMMARY, ROADMAP
+  (*Direction* + chunk F: R11 types, R12 Lab folder, R13 backups, R14 focus mode, R15 files view, R16 rename;
+  R3, R7, R8 and *Decided against* updated) and principles 7.1.0 (01 family table + principle 8).
+- **No code changed.** Nothing to test.
+- **Next:** when Aaron picks The Lab up, start with R14 focus mode (small, and it serves the reason for all of this)
+  or R11 + R12 together.
+
+## Earlier — 2026-11-26 (2)
 - **Did (Catalyzer 1.5.0, API 4, Link 1.1.0): Aaron's notes of 08:24 and 08:26.**
   - **Edit a note** in place (double-click, or right-click → Edit): keeps its stamp and check box, finds it by text if
     the file moved, backs up first; Esc cancels. Synced notes too (auto-sync pushes the edit).

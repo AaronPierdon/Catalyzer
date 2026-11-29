@@ -1,4 +1,10 @@
-# Catalyzer
+# Catalyzer → The Lab
+
+> **Direction (2026-11-29):** Catalyzer is being refactored into **The Lab**: one place to manage every project
+> Aaron works on (software, music, stories, video, physical builds like the moss oven, business) across **two
+> backends**: GitHub for code and version control, and a OneDrive **Lab folder** for files of every type (media,
+> music, photos, designs, zip backups). Catalyzer becomes the component inside The Lab that manages repos and
+> GitHub. See [docs/ROADMAP.md](docs/ROADMAP.md) → *Direction* and chunk F.
 
 **The hub for making and maintaining Aaron's software.** Two things live in this repo:
 - **the app**, a project command center for Windows;

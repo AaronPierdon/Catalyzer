@@ -2,6 +2,11 @@
 
 What Catalyzer does for Aaron, in plain words. How it's built is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Direction: The Lab
+Catalyzer is becoming **The Lab** (ROADMAP → *Direction*, chunk F): every kind of project, not only code, on one
+board, across GitHub (code, versions) and a OneDrive Lab folder (files of every type). Catalyzer stays as the part
+that manages repos and GitHub. What's below is what's built today.
+
 ## In one paragraph
 Aaron builds several apps at once (Nexus, MAWP and its phone and TV siblings, utilities) across machines and chats.
 Catalyzer is the one place they all live: every repo as a glass card with its git state, its notes and a hidden
