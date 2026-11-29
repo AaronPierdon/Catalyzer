@@ -16,7 +16,10 @@ the lists true. History is in git, not here.
 - **Ready to test:** install, Settings → The Lab → SIGN IN WITH MICROSOFT, CHOOSE `OneDrive\[+] Me\The New Lab`;
   then the cloud test (`$env:LAB_CLOUD_PATH="[+] Me/The New Lab"; dotnet test tests/Catalyzer.Tests --filter
   LabCloud`); then R22, MOSS.
-- **Status doc for the live chat:** the Claude Doc "Lab Dev Status".
+- **Status doc for the live chat:** the Claude Doc "Lab Dev Status". Ideas from the live chat arrive in the Claude
+  Doc "Voice chat handover"; its last section (group repos, the Lab repo, git reading OneDrive, clean up) became
+  chunk K.
+- **Gotcha:** the Lab folder's `[+]` is a wildcard to PowerShell: always `-LiteralPath` in scripts.
 
 ## Earlier — 2026-11-29 (3, docs only)
 - **Agreed the next build: chunk H, Lab MVP1** (ROADMAP *Now*): R21 first-run setup (Lab folder, source folder,
@@ -114,8 +117,13 @@ the lists true. History is in git, not here.
   Visual Studio from a card's right-click menu.
 
 ## Next
-1. Install 1.6.0, sign in to OneDrive, choose the Lab folder, run the cloud test (*Last session*), then R22: MOSS.
-2. Stage 2 (ROADMAP chunk I): adoption, the parent README front door, importing the old idea folders.
+1. **Build chunk K** (ROADMAP *Now*, agreed 2026-11-29 from the voice handover): R28 Lab layout by type, R29 group
+   repos, R30 git reading OneDrive + group sync, R31 the Lab repo, R32 clean up and remove, R33 guardrails. Test only
+   on throwaway repos and `<Lab>/_LabTest` (the spike for R30 passed: `_devSpace/spike.ps1`).
+2. Aaron, once: Settings → The Lab → SIGN IN WITH MICROSOFT, CHOOSE `OneDrive\[+] Me\The New Lab`. Then the cloud
+   test, then R22 MOSS on the new layout. He tests 1.6.0 and chunk K together.
+3. Stage 2 (chunk I): adoption, moving between groups with history, the parent README front door, importing the
+   old idea folders.
 0. Before Catalyzer goes public: scan its whole git history for rule 12 (IPs, emails, user paths, keys).
 1. Aaron installs 1.2.0 (`tools\install.cmd`), pushes Catalyzer from its GIT chip, then the NOTES SYNC chip
    clears.
