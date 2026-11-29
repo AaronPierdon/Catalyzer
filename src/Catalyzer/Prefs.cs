@@ -47,6 +47,14 @@ namespace Catalyzer
         public bool FirstRunDone { get; set; }
         /// <summary>The GitHub login git's sign-in belongs to (display only; the key itself is never stored).</summary>
         public string GitHubLogin { get; set; }
+        /// <summary>The Lab: the folder project files go in, relative to the OneDrive root ("[+] Me/The Lab"); null = not set.</summary>
+        public string LabPath { get; set; }
+        /// <summary>Which OneDrive the Lab folder is in: "personal" or "business".</summary>
+        public string LabDrive { get; set; } = "personal";
+        /// <summary>The OneDrive account signed in (display only; tokens live in the encrypted MSAL cache, never here).</summary>
+        public string OneDriveUser { get; set; }
+        /// <summary>Another Azure app (client) id for OneDrive sign-in; null = The Lab's own registration.</summary>
+        public string OneDriveClientId { get; set; }
     }
 
     public sealed class CardColorPref

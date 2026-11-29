@@ -96,6 +96,7 @@ namespace Catalyzer
             InitApps();
             InitGitHub();
             InitDevSpace();
+            InitLab();
             Loaded += (s, e) => { if (!Prefs.Value.FirstRunDone && !Prefs.Offline) Dispatcher.BeginInvoke(new Action(Welcome), System.Windows.Threading.DispatcherPriority.Background); };
             Say("READY  //  F5 RESCAN  ·  CTRL+F SEARCH  ·  RIGHT-CLICK A CARD FOR MORE");
         }
@@ -260,9 +261,14 @@ namespace Catalyzer
                 new CzMenu.Item { Text = "Card colours", Glyph = "\uE790", Hint = "primary + secondary", Click = () => CardColors(c) },
                 new CzMenu.Item { Text = "Refresh git", Glyph = "\uE72C", Click = async () => { await Projects.LoadGit(p); c.Git(); Stats(); } },
                 new CzMenu.Item { Separator = true },
+            };
+            items.AddRange(LabMenuItems(p));
+            items.AddRange(new[]
+            {
+                new CzMenu.Item { Separator = true },
                 new CzMenu.Item { Text = "Move to the front", Glyph = "\uE74A", Click = () => { Prefs.Save(x => { x.Order.RemoveAll(o => string.Equals(o, p.Folder, StringComparison.OrdinalIgnoreCase)); x.Order.Insert(0, p.Folder); }); _board.Rescan(); } },
                 new CzMenu.Item { Text = "Hide this project", Glyph = "\uED1A", Hint = "settings bring it back", Click = () => { Prefs.Save(x => x.Hidden.Add(p.Folder)); _board.Rescan(); } },
-            };
+            });
             _menu.Show(c, p.Name, items);
         }
 

@@ -83,6 +83,21 @@ namespace Catalyzer
         public IReadOnlyList<(string plugin, PluginSetting setting)> Settings => _settings;
         public void AddSetting(ICatalyzerPlugin p, PluginSetting s) { if (s?.Get != null && s.Set != null) _settings.Add((p?.Name ?? "Plugin", s)); }
 
+        private readonly List<(string name, Func<string, bool> open)> _openers = new List<(string, Func<string, bool>)>();
+        public void AddFolderOpener(ICatalyzerPlugin p, string name, Func<string, bool> open) { if (open != null) _openers.Add((name ?? p?.Name ?? "plugin", open)); }
+        /// <summary>The file manager the LAB button will use (the newest opener), or "File Explorer".</summary>
+        public string FolderOpenerName => _openers.Count > 0 ? _openers[_openers.Count - 1].name : "File Explorer";
+        /// <summary>Open a folder: the newest opener that manages it, else File Explorer.</summary>
+        public void OpenFolder(string path)
+        {
+            for (int i = _openers.Count - 1; i >= 0; i--)
+            {
+                try { if (_openers[i].open(path)) return; }
+                catch (Exception ex) { Catalyzer.Log.Write("open folder (" + _openers[i].name + "): " + ex.Message); }
+            }
+            Launch.Shell("explorer.exe", "\"" + path + "\"");
+        }
+
         /// <summary>A plugin asked for its feed drawer (UI thread).</summary>
         public event Action<IFeed> FeedRequested;
         public void ShowFeed(IFeed f) { if (f != null) Application.Current?.Dispatcher.BeginInvoke(new Action(() => FeedRequested?.Invoke(f))); }

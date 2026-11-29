@@ -124,6 +124,13 @@ namespace Catalyzer
             b.Children.Add(close);
             b.Children.Add(Note("Helpers always stop if Catalyzer itself stops - nothing is left running behind your back."));
 
+            // ---------------- THE LAB
+            b.Children.Add(Section("The Lab", OneDriveOn ? "ONEDRIVE  //  SIGNED IN" : "ONEDRIVE  //  NOT SIGNED IN"));
+            b.Children.Add(LabSetup(() => { if (_drawerOpen) BuildSettings(); }));
+            b.Children.Add(Cz.Mono("SOURCE FOLDER (REPOS)", 10, "CzTextDimBrush").Also(t => t.Margin = new Thickness(0, 10, 0, 6)));
+            b.Children.Add(Cz.Mono(ProjectsRoot.ToUpperInvariant(), 11.5, "CzTextBrush").Also(t => { t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 0, 0, 4); }));
+            b.Children.Add(Note("Where code and documents live (git repos, never inside OneDrive). NEW PROJECT makes the repo here; Project folders below scans it."));
+
             // ---------------- VISUALS
             bool remote = Visuals.Remote;
             b.Children.Add(Section("Visuals", (remote ? "REMOTE DESKTOP" : "THIS PC") + "  //  " + Visuals.Level.ToString().ToUpperInvariant()));

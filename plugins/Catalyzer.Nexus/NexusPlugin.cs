@@ -16,7 +16,7 @@ namespace Catalyzer.Nexus
     {
         public string Id => "nexus";
         public string Name => "Nexus";
-        public string Version => "1.0.0";
+        public string Version => "1.1.0";
         public string Author => "Aaron Pierdon";
         public string Description => "Follows your live Nexus theme (colours, fonts, glow, backdrop) and opens projects in Nexus Explorer.";
         public int MinApi => 1;
@@ -36,8 +36,14 @@ namespace Catalyzer.Nexus
                 AppliesTo = p => File.Exists(Path.Combine(NexusPublicApi.InstallFolder, "Nexus.Files.exe")) && Directory.Exists(p.Folder),
                 Run = p => { if (!NexusPublicApi.OpenFolder(p.Folder)) host.Log(this, "Nexus Explorer isn't installed", true); },
             });
+            if (host.ApiVersion >= 5) AddOpener(host);
             host.Log(this, "following Nexus theme '" + NexusPublicApi.Look.ThemeName + "' (Nexus API " + NexusPublicApi.Version + ")");
         }
+
+        /// <summary>API 5: the LAB button opens Lab folders in Nexus Explorer (its own method, so an older Catalyzer never JITs it).</summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void AddOpener(ICatalyzerHost host) =>
+            host.AddFolderOpener(this, "Nexus Explorer", path => File.Exists(Path.Combine(NexusPublicApi.InstallFolder, "Nexus.Files.exe")) && NexusPublicApi.OpenFolder(path));
 
         public void Stop() { NexusPublicApi.LookChanged -= Push; }
 

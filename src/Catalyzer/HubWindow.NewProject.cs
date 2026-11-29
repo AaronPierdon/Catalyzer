@@ -2,21 +2,19 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
-using System.Text.RegularExpressions;
+using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
+using Catalyzer.Lab;
 using Catalyzer.Sdk;
 
 namespace Catalyzer
 {
     /// <summary>
-    /// NEW PROJECT: every project starts here. One dialog (name, what it's for, private), then Catalyzer:
-    ///   1. makes the folder in the projects folder from the principles' templates (docs, CLAUDE.md, catalyzer.json,
-    ///      tools\, .gitignore, the principles version), filled in;
-    ///   2. git init + the first commit;
-    ///   3. creates the GitHub repo and pushes;
-    ///   4. the card appears; then the Claude handoff: project instructions and the kickoff prompt, with COPY.
+    /// NEW PROJECT: every project starts here. One dialog (type, name, what it's for, what it sits inside, code or not,
+    /// Lab folder, GitHub), then <see cref="LabCreate"/> does the work: every check first, then the repo from the
+    /// principles' templates (by type), the first commit, the private GitHub repo and push, its topics, and its Lab
+    /// folder in OneDrive. Then the Claude handoff: project instructions and the kickoff prompt, with COPY.
     /// </summary>
     public sealed partial class HubWindow
     {
@@ -33,136 +31,189 @@ namespace Catalyzer
             return null;
         }
 
-        private void NewProject()
+        private bool _creating;
+
+        private void NewProject() => NewProject(null);
+
+        /// <summary>The dialog; <paramref name="inside"/> pre-picks the parent (from a card's menu).</summary>
+        private void NewProject(Project inside)
         {
-            var d = Dialog("New project", 620, onEsc: null);
-            d.Body.Children.Add(Para("Catalyzer makes the folder, fills in the repo from the principles' templates, creates it on GitHub, pushes the first commit, and hands you what to paste into Claude.", 13.5));
-            d.Body.Children.Add(Caption("name (folder and GitHub repo)"));
-            var (nameRow, name) = Field("e.g. GlassAlarm");
+            var d = Dialog("New project", 680, onEsc: null);
+            d.Body.Children.Add(Para("Pick what it is. The Lab makes its repo (documents, and code if it has any), puts it on GitHub, and gives it a folder in OneDrive for everything else.", 13.5));
+
+            var lab = LabNow;
+            var plan = new LabCreate.Plan { Type = "software", Code = true, Private = true, GitHub = true, LabFolder = lab.IsSet };
+            Project parent = inside;
+
+            // type
+            d.Body.Children.Add(Caption("what it is"));
+            var typeRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
+            d.Body.Children.Add(typeRow);
+            var typeHint = Para("", 12, "CzTextFaintBrush");
+            d.Body.Children.Add(typeHint);
+
+            // name, description
+            d.Body.Children.Add(Caption("name (folder, GitHub repo and Lab folder)"));
+            var (nameRow, name) = Field("e.g. MOSS");
             d.Body.Children.Add(nameRow);
             d.Body.Children.Add(Caption("what it's for (one line)"));
-            var (descRow, desc) = Field("e.g. A sci-fi alarm clock for the desk");
+            var (descRow, desc) = Field("e.g. An automated moss lab: sealed pods, cups as the product");
             d.Body.Children.Add(descRow);
-            bool priv = true, gh = true;
-            var toggles = new WrapPanel { Margin = new Thickness(0, 4, 0, 8) };
-            toggles.Children.Add(new CzToggle(true, v => priv = v, "Private on GitHub") { Margin = new Thickness(0, 0, 24, 0) });
-            toggles.Children.Add(new CzToggle(true, v => gh = v, "Create it on GitHub"));
+
+            // parent
+            d.Body.Children.Add(Caption("inside"));
+            var parentBtn = new CzButton("", null, "", height: 30) { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
+            d.Body.Children.Add(parentBtn);
+
+            // switches
+            var toggles = new WrapPanel { Margin = new Thickness(0, 6, 0, 8) };
             d.Body.Children.Add(toggles);
-            var root = ProjectsRoot;
-            d.Body.Children.Add(Cz.Mono("IN  " + root.ToUpperInvariant(), 10, "CzTextFaintBrush").Also(t => t.Margin = new Thickness(0, 0, 0, 8)));
+            var where = Cz.Mono("", 10, "CzTextFaintBrush"); where.TextWrapping = TextWrapping.Wrap; where.Margin = new Thickness(0, 0, 0, 8);
+            d.Body.Children.Add(where);
             var steps = new StackPanel(); d.Body.Children.Add(steps);
-            d.Buttons.Children.Add(Btn("CANCEL", d.Close));
-            var go = Btn("CREATE", null, "", primary: true);
+
+            void Refresh()
+            {
+                var t = LabTypes.Find(plan.Type);
+                typeRow.Children.Clear();
+                foreach (var lt in LabTypes.All)
+                {
+                    var x = lt;
+                    typeRow.Children.Add(new CzButton(lt.Label.ToUpperInvariant(), () =>
+                    {
+                        plan.Type = x.Id; plan.Code = x.CodeByDefault;
+                        Refresh();
+                    }, lt.Glyph, primary: lt.Id == plan.Type, height: 30, tip: lt.Hint.ToUpperInvariant()) { Margin = new Thickness(0, 0, 8, 8) });
+                }
+                typeHint.Text = t.Label + ": " + t.Hint + "." + (t.LabFolders.Count > 0 ? " Its Lab folder starts with " + string.Join(", ", t.LabFolders) + "." : " It holds other projects; its own repo keeps their shared notes and plans.");
+                parentBtn.SetLabel(parent == null ? "NOT INSIDE ANOTHER PROJECT  ▾" : "INSIDE " + parent.Name.ToUpperInvariant() + "  ▾");
+                toggles.Children.Clear();
+                if (t.Id != "software") toggles.Children.Add(new CzToggle(plan.Code, v => { plan.Code = v; Refresh(); }, "Has code") { Margin = new Thickness(0, 0, 24, 8), ToolTip = "ADDS SRC, TOOLS, ARCHITECTURE AND THE BUILD / INSTALL BUTTONS" });
+                toggles.Children.Add(new CzToggle(plan.LabFolder && lab.IsSet, v => { plan.LabFolder = v && lab.IsSet; if (v && !lab.IsSet) Say("SET THE LAB FOLDER FIRST  //  SETTINGS → THE LAB"); Refresh(); }, "Lab folder") { Margin = new Thickness(0, 0, 24, 8) });
+                toggles.Children.Add(new CzToggle(plan.GitHub, v => { plan.GitHub = v; Refresh(); }, "On GitHub") { Margin = new Thickness(0, 0, 24, 8) });
+                if (plan.GitHub) toggles.Children.Add(new CzToggle(plan.Private, v => plan.Private = v, "Private") { Margin = new Thickness(0, 0, 24, 8) });
+                var n = string.IsNullOrWhiteSpace(name.Text) ? "<NAME>" : name.Text.Trim().ToUpperInvariant();
+                where.Text = "REPO  " + Path.Combine(ProjectsRoot, n).ToUpperInvariant() +
+                    (plan.LabFolder && lab.IsSet ? "\nLAB   ONEDRIVE / " + string.Join(" / ", OneDrive.Segments(lab.Rel)).ToUpperInvariant() + " / " + n + (OneDriveOn ? "" : "   (NOT SIGNED IN: MADE IN THE SYNCED COPY)") : "\nLAB   " + (lab.IsSet ? "NONE" : "NONE  //  SETTINGS → THE LAB SETS ONE UP"));
+            }
+            name.TextChanged += (s, e) => Refresh();
+            parentBtn.Click = () =>
+            {
+                var items = new List<CzMenu.Item> { new CzMenu.Item { Text = "Not inside another project", Glyph = "", Check = parent == null, Click = () => { parent = null; Refresh(); } } };
+                foreach (var x in _board.Items.OrderBy(x => LabTypes.Find(FactsOf(x).Type) is LabType lt && (lt.Container || lt.Id == "business" || lt.Id == "organization") ? 0 : 1).ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
+                {
+                    var target = x; var xf = FactsOf(x);
+                    items.Add(new CzMenu.Item { Text = x.Name, Glyph = LabTypes.Find(xf.Type)?.Glyph ?? "", Hint = LabTypes.LabelOf(xf.Type)?.ToLowerInvariant(), Check = parent == x, Click = () => { parent = target; Refresh(); } });
+                }
+                new CzMenu { Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom }.Show(parentBtn, "INSIDE", items);
+            };
+            Refresh();
+
+            d.Buttons.Children.Add(Btn("CANCEL", () => { if (!_creating) d.Close(); }));
+            var go = Btn("CREATE", null, "", primary: true);
             d.Buttons.Children.Add(go);
             Dispatcher.BeginInvoke(new Action(() => name.Focus()), System.Windows.Threading.DispatcherPriority.Input);
 
             go.Click = async () =>
             {
+                if (_creating) return;
                 steps.Children.Clear();
-                var n = name.Text.Trim(); var what = desc.Text.Trim();
-                var (r0, s0) = Step(""); steps.Children.Add(r0);
-                if (!Regex.IsMatch(n, @"^[A-Za-z0-9._-]{1,80}$")) { s0("NAME: LETTERS, DIGITS, . _ - ONLY (NO SPACES)", Tone.Warn, false); return; }
-                var dir = Path.Combine(root, n);
-                if (Directory.Exists(dir)) { s0("A FOLDER CALLED " + n.ToUpperInvariant() + " IS ALREADY THERE", Tone.Warn, false); return; }
-                var pr = PrinciplesDir();
-                if (pr == null) { s0("CAN'T FIND THE PRINCIPLES' TEMPLATES (REINSTALL CATALYZER)", Tone.Danger, false); return; }
-                if (gh && Prefs.Value.GitHubLogin == null)
+                var lines = new Dictionary<string, Action<string, Tone, bool>>();
+                void Show(string key, string text, Tone tone, bool busy)
                 {
-                    s0("CHECKING GITHUB...", Tone.Select, true);
-                    try { var login = await GitHub.Login(); Prefs.Save(p => p.GitHubLogin = login); }
-                    catch (Exception ex) { s0("GITHUB: " + ex.Message.ToUpperInvariant() + "  //  OR SWITCH 'CREATE IT ON GITHUB' OFF", Tone.Warn, false); return; }
+                    Dispatcher.Invoke(() =>
+                    {
+                        if (!lines.TryGetValue(key, out var set)) { var (row, s) = Step(""); steps.Children.Add(row); lines[key] = set = s; }
+                        set(text, tone, busy);
+                    });
                 }
-                go.IsEnabled = false;
-                string url = null;
+                plan.Name = name.Text.Trim(); plan.Description = desc.Text.Trim();
+                plan.SourceRoot = ProjectsRoot; plan.PrinciplesDir = PrinciplesDir(); plan.Lab = lab;
+                plan.SignedInToOneDrive = OneDriveOn;
+                plan.TakenIds = _board.Items.Select(x => FactsOf(x).Id).Where(x => x != null).ToList();
+                if (plan.Type == "software") plan.Code = true;
+
+                _creating = true; go.IsEnabled = false;
                 try
                 {
-                    s0("MAKING THE FOLDER FROM THE TEMPLATES...", Tone.Select, true);
-                    var version = File.ReadAllText(Path.Combine(pr, "VERSION")).Trim();
-                    Scaffold(dir, n, what, version, pr);
-                    s0("FOLDER READY  //  " + dir.ToUpperInvariant(), Tone.Ok, false);
-
-                    var (r1, s1) = Step("FIRST COMMIT..."); steps.Children.Add(r1); s1("FIRST COMMIT...", Tone.Select, true);
-                    foreach (var a in new[] { "init -b main", "add -A", "commit -q -m \"" + n + ": a new project, started in Catalyzer from the principles' templates (" + version + ")\"" })
+                    // the parent needs an id before the child can name it
+                    plan.Parent = null;
+                    if (parent != null)
                     {
-                        var (c, o) = await GitHub.Git(dir, a);
-                        if (c != 0) throw new Exception("git " + a.Split(' ')[0] + ": " + GitHub.First(o));
+                        var pf = FactsOf(parent);
+                        if (pf.Id == null)
+                        {
+                            if (!Confirmable(parent)) { Show("check", "CAN'T GIVE " + parent.Name.ToUpperInvariant() + " A LAB ID (SEE THE FOOTER)", Tone.Warn, false); return; }
+                            var pid = LabTypes.NewId(parent.Name, plan.TakenIds.Append(LabTypes.Slug(plan.Name)));
+                            LabManifest.Set(parent.Folder, new Dictionary<string, JsonNode> { [LabManifest.KeyId] = pid });
+                            Show("parent", "GAVE " + parent.Name.ToUpperInvariant() + " ITS LAB ID: " + pid.ToUpperInvariant(), Tone.Ok, false);
+                            await CommitManifest(parent, parent.Name + ": a Lab id (" + pid + ")");
+                            pf.Id = pid;
+                            plan.TakenIds = plan.TakenIds.Append(pid).ToList();
+                        }
+                        plan.Parent = pf.Id;
                     }
-                    s1("FIRST COMMIT DONE", Tone.Ok, false);
+                    plan.Parents = _board.Items.Select(x => (x, f: FactsOf(x))).Where(t => t.f.Id != null).GroupBy(t => t.f.Id, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().x.Name, StringComparer.OrdinalIgnoreCase);
+                    if (plan.Parent != null && !plan.Parents.ContainsKey(plan.Parent)) ((Dictionary<string, string>)plan.Parents)[plan.Parent] = parent.Name;
 
-                    if (gh)
+                    if (plan.GitHub && Prefs.Value.GitHubLogin == null)
                     {
-                        var (r2, s2) = Step(""); steps.Children.Add(r2); s2("CREATING " + n.ToUpperInvariant() + " ON GITHUB...", Tone.Select, true);
-                        var repo = await GitHub.Create(n, what, priv);
-                        url = repo.HtmlUrl;
-                        var add = await GitHub.Git(dir, "remote add origin \"" + repo.CloneUrl + "\"");
-                        if (add.code != 0) throw new Exception(GitHub.First(add.output));
-                        var push = await GitHub.Git(dir, "push -u origin main", 300000);
-                        if (push.code != 0) throw new Exception("push: " + GitHub.First(push.output));
-                        s2("ON GITHUB  //  " + url.ToUpperInvariant(), Tone.Ok, false);
+                        Show("check", "CHECKING GITHUB...", Tone.Select, true);
+                        try { var login = await GitHub.Login(); Prefs.Save(p => p.GitHubLogin = login); }
+                        catch (Exception ex) { Show("check", "GITHUB: " + ex.Message.ToUpperInvariant() + "  //  OR SWITCH 'ON GITHUB' OFF", Tone.Warn, false); return; }
                     }
-                    Log.Write("new project " + n + " at " + dir + (url != null ? " / " + url : ""), show: true);
+
+                    var run = new LabCreate(plan, Show);
+                    var o = await run.Run(GitHub.Has, GitHub.Create, GitHub.SetLabTopics);
+                    foreach (var w in o.Warnings) Log.Write("new project " + plan.Name + ": " + w);
+                    if (!o.Ok)
+                    {
+                        if (o.Folder != null && Directory.Exists(o.Folder))
+                            steps.Children.Add(Para("What's done stays done (nothing is undone or deleted). Fix the cause, then finish by hand or ask a chat; the folder is " + o.Folder + ".", 12, "CzTextFaintBrush"));
+                        return;
+                    }
+                    Log.Write("new project " + plan.Name + " (" + plan.Type + ") at " + o.Folder + (o.GitHubUrl != null ? " / " + o.GitHubUrl : "") + (o.LabHow != null ? " / lab " + o.LabHow : ""), show: true);
                     _board.Rescan();
                     d.Close();
-                    Handoff(n, what, dir, url, version);
+                    Handoff(plan.Name, plan.Description, o.Folder, o.GitHubUrl, o.Version, plan.Code, LabTypes.LabelOf(plan.Type), o.Warnings);
                 }
-                catch (Exception ex)
+                catch (Exception ex) { Show("error", ex.Message.ToUpperInvariant(), Tone.Danger, false); }
+                finally
                 {
-                    var (re, se) = Step(""); steps.Children.Add(re); se(ex.Message.ToUpperInvariant(), Tone.Danger, false);
-                    steps.Children.Add(Para("What's done stays done (nothing is undone or deleted). Fix the cause, then finish by hand or ask a chat; the folder is " + dir + ".", 12, "CzTextFaintBrush"));
-                    go.IsEnabled = true; go.Click = d.Close; go.SetLabel("CLOSE");
+                    _creating = false;
+                    if (steps.Children.Count > 0 && _dialogHost.Visibility == Visibility.Visible) { go.IsEnabled = true; }
                 }
             };
         }
 
-        /// <summary>The new repo from the templates, with the name, purpose and principles version filled in.</summary>
-        private static void Scaffold(string dir, string name, string what, string version, string principles)
-        {
-            var t = Path.Combine(principles, "templates");
-            Directory.CreateDirectory(Path.Combine(dir, "docs"));
-            Directory.CreateDirectory(Path.Combine(dir, "tools"));
-            Directory.CreateDirectory(Path.Combine(dir, "src"));
-            Directory.CreateDirectory(Path.Combine(dir, "_devSpace"));
-            string Fill(string s) => s.Replace("<App>", name).Replace("<one line: what it is>", what == "" ? name : what)
-                                     .Replace("<one paragraph. The full feature list is in docs/SUMMARY.md>", (what == "" ? name : what) + " The full feature list is in docs/SUMMARY.md.");
-            void Copy(string from, string to) { var src = Path.Combine(t, from); if (File.Exists(src)) File.WriteAllText(Path.Combine(dir, to), Fill(File.ReadAllText(src)), new UTF8Encoding(false)); }
-            Copy("CLAUDE.md", "CLAUDE.md");
-            Copy(".gitignore", ".gitignore");
-            Copy("catalyzer.json", "catalyzer.json");
-            foreach (var doc in new[] { "NOTES", "SUMMARY", "ARCHITECTURE", "HANDOFF", "ROADMAP" }) Copy(doc + ".md", Path.Combine("docs", doc + ".md"));
-            foreach (var f in Directory.Exists(Path.Combine(t, "tools")) ? Directory.GetFiles(Path.Combine(t, "tools")) : Array.Empty<string>())
-                File.WriteAllText(Path.Combine(dir, "tools", Path.GetFileName(f)), Fill(File.ReadAllText(f)), new UTF8Encoding(false));
-            File.WriteAllText(Path.Combine(dir, ".catalyzer-principles"), version + "\n");
-            File.WriteAllText(Path.Combine(dir, "README.md"), "# " + name + "\n\n" + (what == "" ? "" : what + "\n\n") +
-                "Started in Catalyzer on " + DateTime.Now.ToString("yyyy-MM-dd") + ". Follows the Catalyzer Development Principles " + version + ".\n" +
-                "How to build, install and run: see CLAUDE.md (Build / install / run).\n", new UTF8Encoding(false));
-            var summary = Path.Combine(dir, "docs", "SUMMARY.md");
-            if (File.Exists(summary) && what != "") File.WriteAllText(summary, File.ReadAllText(summary).Replace("<who it's for, the problem it solves, what using it is like>", what), new UTF8Encoding(false));
-            var notes = Path.Combine(dir, "docs", "NOTES.md");
-            if (!File.Exists(notes)) new Notes(dir).Create(name);
-        }
-
         /// <summary>After NEW PROJECT: what to paste into Claude, with COPY buttons, and the few clicks that remain.</summary>
-        private void Handoff(string name, string what, string dir, string url, string version)
+        private void Handoff(string name, string what, string dir, string url, string version, bool code = true, string type = "Software", IList<string> warnings = null)
         {
             var gh = url != null ? url.Replace("https://", "") : "(not on GitHub yet)";
             var instructions =
                 "Project repo: " + gh + " (PC: " + dir + ")\n" +
                 "Rules: Catalyzer Development Principles, github.com/AaronPierdon/Catalyzer/tree/main/principles\n" +
                 "(PC: " + Path.Combine(ProjectsRoot, "Catalyzer", "principles") + ")\n\n" +
-                "Read CLAUDE.md first and follow it: it's this project's instructions. Check the Catalyzer link before running anything. " +
-                "End every piece of work by updating HANDOFF (and SUMMARY / ARCHITECTURE / ROADMAP if they changed), committing and pushing. " +
+                "Read CLAUDE.md first and follow it: it's this project's instructions." + (code ? " Check the Catalyzer link before running anything." : "") + " " +
+                "End every piece of work by updating HANDOFF (and SUMMARY" + (code ? " / ARCHITECTURE" : "") + " / ROADMAP if they changed), committing and pushing. " +
                 "Never edit docs/NOTES.md: it's mine.";
-            var kickoff =
-                "This is the first chat for " + name + ": " + (what == "" ? "(tell Claude what it's for)" : what) + "\n" +
-                "Catalyzer already made the repo from the principles' templates (" + version + "), pushed it" + (url != null ? " to " + gh : "") + ", and gave it a card.\n" +
-                "- Read the principles: README, 04-WORKFLOW, 05-RULES, 07-APP-REPO (\"Wiring an app to Catalyzer\").\n" +
-                "- Fill in SUMMARY from what I said (ask me what you need), then CLAUDE.md, ARCHITECTURE, ROADMAP and the tools\\ scripts for the stack we pick.\n" +
-                "- Ask me to click LINK on the " + name + " card, check it with --status, and run the first build through it.\n" +
-                "- Update HANDOFF, commit and push.\n" +
-                "- Then give me the Morning brief to schedule from inside this project (principles PROMPTS → Morning brief).";
+            var kickoff = code
+                ? "This is the first chat for " + name + ": " + (what == "" ? "(tell Claude what it's for)" : what) + "\n" +
+                  "The Lab already made the repo from the principles' templates (" + version + "), pushed it" + (url != null ? " to " + gh : "") + ", and gave it a card.\n" +
+                  "- Read the principles: README, 04-WORKFLOW, 05-RULES, 07-APP-REPO (\"Wiring an app to Catalyzer\").\n" +
+                  "- Fill in SUMMARY from what I said (ask me what you need), then CLAUDE.md, ARCHITECTURE, ROADMAP and the tools\\ scripts for the stack we pick.\n" +
+                  "- Ask me to click LINK on the " + name + " card, check it with --status, and run the first build through it.\n" +
+                  "- Update HANDOFF, commit and push.\n" +
+                  "- Then give me the Morning brief to schedule from inside this project (principles PROMPTS → Morning brief)."
+                : "This is the first chat for " + name + ", a " + type?.ToLowerInvariant() + " project in The Lab: " + (what == "" ? "(tell Claude what it's for)" : what) + "\n" +
+                  "The Lab made its repo from the principles' templates (" + version + "), pushed it" + (url != null ? " to " + gh : "") + ", and gave it a Lab folder in OneDrive for files.\n" +
+                  "- Read CLAUDE.md, then the principles README and 05-RULES.\n" +
+                  "- Fill in SUMMARY and ROADMAP from what I said (ask me what you need); if I've got notes or a Claude doc about it, I'll paste or link them and you distill them in.\n" +
+                  "- Update HANDOFF, commit and push (ask me to click LINK on the " + name + " card for git).";
 
             var d = Dialog(name + " is ready", 720, onEsc: null);
-            d.Body.Children.Add(Para("The folder, the docs and the first commit are done" + (url != null ? ", and it's on GitHub" : "") + ". Now Claude, in about a minute:", 13.5, "CzTextBrush"));
+            d.Body.Children.Add(Para("The repo, the docs and the first commit are done" + (url != null ? ", and it's on GitHub" : "") + ". Now Claude, in about a minute:", 13.5, "CzTextBrush"));
+            if (warnings != null) foreach (var w in warnings) d.Body.Children.Add(Para("Heads up: " + w, 12.5, "CzWarnBrush"));
             var how = new[]
             {
                 "In the Claude desktop app on this PC: Projects → New project → name it " + name + " → add the folder " + dir + ".",
@@ -175,7 +226,7 @@ namespace Catalyzer
             {
                 var head = new Grid { Margin = new Thickness(0, 10, 0, 6) };
                 head.Children.Add(Caption(label));
-                var copy = new CzButton("COPY", null, "", height: 26) { HorizontalAlignment = HorizontalAlignment.Right };
+                var copy = new CzButton("COPY", null, "", height: 26) { HorizontalAlignment = HorizontalAlignment.Right };
                 copy.Click = () => { try { Clipboard.SetText(text); copy.SetLabel("COPIED"); Say(label.ToUpperInvariant() + " COPIED"); } catch (Exception ex) { Log.Write("copy: " + ex.Message, show: true); } };
                 head.Children.Add(copy);
                 d.Body.Children.Add(head);
@@ -184,8 +235,8 @@ namespace Catalyzer
             }
             Block("project instructions", instructions);
             Block("kickoff", kickoff);
-            d.Buttons.Children.Add(Btn("OPEN FOLDER", () => Launch.Shell("explorer.exe", "\"" + dir + "\""), ""));
-            if (url != null) d.Buttons.Children.Add(Btn("GITHUB", () => Launch.Url(url), ""));
+            d.Buttons.Children.Add(Btn("OPEN FOLDER", () => Launch.Shell("explorer.exe", "\"" + dir + "\""), ""));
+            if (url != null) d.Buttons.Children.Add(Btn("GITHUB", () => Launch.Url(url), ""));
             d.Buttons.Children.Add(Btn("DONE", d.Close, primary: true));
         }
     }

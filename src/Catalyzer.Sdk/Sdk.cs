@@ -16,8 +16,10 @@ namespace Catalyzer.Sdk
         ///     <see cref="ICatalyzerHost.IsSnapshot"/>.
         /// 3 = plugin options in Settings (<see cref="PluginSetting"/>).
         /// 4 = a badge can set its whole card's mood (<see cref="BadgeState.Card"/>, <see cref="CardMood"/>).
+        /// 5 = folder openers (<see cref="ICatalyzerHost.AddFolderOpener"/>): the LAB button opens a folder in your file
+        ///     manager of choice.
         /// </summary>
-        public const int Version = 4;
+        public const int Version = 5;
     }
 
     /// <summary>
@@ -84,6 +86,13 @@ namespace Catalyzer.Sdk
 
         /// <summary>API 3. An on / off option of the plugin, shown in Settings → General (the plugin keeps the value).</summary>
         void AddSetting(ICatalyzerPlugin plugin, PluginSetting setting);
+
+        // ---------------------------------------------------------------- API 5
+
+        /// <summary>API 5. Offer to open folders (the LAB button uses it). <paramref name="open"/> gets a folder path and
+        /// returns true if it opened it; the most recently added opener is asked first, File Explorer is the fallback.
+        /// Check <see cref="ApiVersion"/> &gt;= 5 before calling (from a separate method, so older hosts never JIT it).</summary>
+        void AddFolderOpener(ICatalyzerPlugin plugin, string name, Func<string, bool> open);
     }
 
     /// <summary>API 3. An on / off option a plugin shows in Settings.</summary>

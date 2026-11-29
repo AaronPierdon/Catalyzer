@@ -16,7 +16,7 @@ namespace Catalyzer
         private void Welcome()
         {
             var d = Dialog("Welcome to Catalyzer", 640);
-            d.Body.Children.Add(Para("Every project you build, on one board: its git state, its notes, and a hidden terminal Claude can use. Two quick things first.", 14, "CzTextBrush"));
+            d.Body.Children.Add(Para("Every project you make, on one board: code and documents in its GitHub repo, files of every other kind in its Lab folder in OneDrive. Three quick things first.", 14, "CzTextBrush"));
 
             // 1. projects folder
             d.Body.Children.Add(Caption("1  //  where your projects live"));
@@ -49,6 +49,13 @@ namespace Catalyzer
             };
             d.Body.Children.Add(ghBtn);
             d.Body.Children.Add(Para("Uses the sign-in git already has on this PC (Git Credential Manager). If there isn't one, GitHub's own sign-in window opens. Catalyzer never stores or shows the key. It's for: listing your repos, cloning, publishing, NEW PROJECT.", 12.5, "CzTextFaintBrush"));
+
+            // 3. The Lab
+            d.Body.Children.Add(Caption("3  //  the lab (onedrive)"));
+            var labHost = new ContentControl();
+            void LabPanel() => labHost.Content = LabSetup(LabPanel);
+            LabPanel();
+            d.Body.Children.Add(labHost);
 
             d.Buttons.Children.Add(Btn("LATER", () => { Prefs.Save(p => p.FirstRunDone = true); d.Close(); }, tip: "SETTINGS  //  GENERAL HAS THIS AGAIN"));
             d.Buttons.Children.Add(Btn("START", () =>
