@@ -44,3 +44,12 @@ These are never broken. An app's CLAUDE.md can add rules but never loosen these.
       `_devSpace/`, Catalyzer adds it to each repo's `.git/info/exclude`, and its git drawer never lists or commits
       anything under it.
     - Before a repo goes public, scan its whole history for these (not just the current files).
+    - Not personal, so allowed: a public OAuth client id (an app registration such as The Lab's, which identifies
+      the app, not a person; public clients have no secret).
+13. **Retired repos and branches are renamed `RETIRE--<original name>`**, never deleted. `RETIRE` in capitals, two
+    hyphens, no spaces: `RETIRE--MOSS`, `RETIRE--feature/old-sync`.
+    - A repo: rename it on GitHub (GitHub keeps redirects from the old name), then archive it (read-only, and it can
+      be unarchived). Its card leaves The Lab's board when its folder goes; its history stays on GitHub.
+    - A branch: rename it (`git branch -m`, then push the new name and remove the old remote name only after Aaron
+      says yes, rule 8).
+    - New projects can't start with `RETIRE--` (The Lab refuses the name).

@@ -53,6 +53,7 @@ public sealed class HelloPlugin : ICatalyzerPlugin
 | `AddBadge(ProjectBadge)` *(API 2)* | a status chip on cards: `State(p)` → text, `Tone`, pulse, tip; `Menu(p)` → what clicking offers |
 | `UpdateBadges()` *(API 2)* | your state changed: cards read their chips again (any thread) |
 | `ShowFeed(IFeed)` *(API 2)* | open the live log drawer: `Title`, `State`, `Lines()`, `Actions()` (its buttons), `Changed` |
+| `AddFolderOpener(this, name, open)` *(API 5)* | open folders in your file manager (the LAB button) |
 | `AddBackgroundWork(IBackgroundWork)` *(API 2)* | something you keep running. Catalyzer shows it in the header, asks before closing while any of it runs, and offers stop in the tray |
 
 ## Plugin settings (API 3)
@@ -83,6 +84,12 @@ linked projects when Catalyzer starts*.
 Examples:
 - `plugins/Catalyzer.Helpers` uses badges and background work;
 - `plugins/Catalyzer.Link` uses `Click`, feeds and background work.
+
+## Folder openers (API 5)
+`host.AddFolderOpener(this, "Nexus Explorer", path => ...)`: offer to open folders. The LAB button asks the most
+recently added opener first; return `false` to pass. File Explorer is the fallback. NexusPlugin uses it so Lab
+folders open in Nexus Explorer. Call it only when `host.ApiVersion >= 5`, from a separate method (older hosts don't
+have it).
 
 ## Themes
 `host.Themes.Register(new CatalyzerTheme { Id = "mine", Name = "Mine", Accent = ..., Select = ..., ... })`

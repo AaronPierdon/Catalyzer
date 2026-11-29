@@ -3,9 +3,9 @@
 What Catalyzer does for Aaron, in plain words. How it's built is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Direction: The Lab
-Catalyzer is becoming **The Lab** (ROADMAP → *Direction*, chunk F): every kind of project, not only code, on one
-board, across GitHub (code, versions) and a OneDrive Lab folder (files of every type). Catalyzer stays as the part
-that manages repos and GitHub. What's below is what's built today.
+Catalyzer is becoming **The Lab** (ROADMAP → *Direction*): every kind of project, not only code, on one board, across
+GitHub (documents, code, versions) and a OneDrive Lab folder (files of every type). Stage 1 is built (1.6.0, below:
+*The Lab*); Stage 2 (adopting loose projects into a parent) is next.
 
 ## In one paragraph
 Aaron builds several apps at once (Nexus, MAWP and its phone and TV siblings, utilities) across machines and chats.
@@ -28,13 +28,31 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
   → full energy, its two colours shift through each other (MAWP's busy look); a serious problem (a conflict, a
   diverged branch, a failed install) → the whole card goes red / amber. Everything else stays on the chips and text.
 
+### The Lab (1.6.0)
+- **Nine project types**, named for what the project makes: Software, Hardware, Literature, Art, Video, Music,
+  Business, Organization, Collection (a bare container, e.g. the MAWP family).
+- **Settings → The Lab** (and the welcome's step 3): **SIGN IN WITH MICROSOFT** (the browser opens once; after that
+  it stays signed in) and **CHOOSE** the Lab folder, a folder inside OneDrive. It says whether the folder is kept on
+  this device (right-click → Always keep on this device, so project folders made in the cloud land on the PC too).
+- **NEW PROJECT** asks what it is (the type), a name, a line, what it sits **inside** (another project, or none),
+  **Has code**, **Lab folder**, **On GitHub**, **Private**, and shows where the repo and the Lab folder will go. It
+  checks everything first (name, folder, GitHub, the Lab), then makes the repo (documents only, or with code),
+  commits, creates the private GitHub repo, pushes, tags it (`lab-<type>`, `lab-in-<parent>`), and makes the Lab
+  folder in OneDrive with the type's starter folders (Hardware: Photos, CAD, Datasheets, Test logs, Parts). Not
+  signed in? It makes the folder in the synced copy and OneDrive takes it up. A Lab problem never undoes the project.
+- **LAB button** on each card with a Lab folder: opens it in Nexus Explorer (or File Explorer); if OneDrive hasn't
+  brought it down yet, opens it in OneDrive on the web.
+- **LAB chip** (type, and ↑ the parent): click to change the type, put the project inside another one or take it
+  out, make its Lab folder, or start a new project inside it. The same lines are in the card's right-click menu, so
+  existing repos (MAWP, Nexus...) can join The Lab. Each change commits `catalyzer.json` alone and pushes it.
+
 ### Starting and managing projects
 - **First-run welcome:** pick the projects folder; GitHub works through the PC's existing git sign-in (nothing
   stored).
 - **GitHub panel:** every repo on the account against this PC: CLONE what's missing, PUSH what's ahead, PUBLISH a
   local repo. Nothing is ever deleted.
-- **NEW PROJECT:** a name and a line about it → the folder from the principles' templates, the first commit, the
-  GitHub repo, the push, then the Claude handoff (project instructions and a kickoff prompt, each with COPY).
+- **NEW PROJECT:** see *The Lab* above; it ends with the Claude handoff (project instructions and a kickoff prompt,
+  each with COPY), worded for projects with or without code.
 
 ### Git on the card
 - A **GIT chip** on every card says where the repo stands against GitHub and what to do next, and clicking it does
@@ -112,12 +130,14 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
 | Notes backups | `%LOCALAPPDATA%\Catalyzer\notes-cache\<project>\` |
 | Update log | `%LOCALAPPDATA%\Catalyzer\update.log` |
 | Install | `%LOCALAPPDATA%\Programs\Catalyzer` (Apps & Features entry; `tools\uninstall.ps1`) |
+| OneDrive sign-in | `%LOCALAPPDATA%\Catalyzer\msal.cache` (encrypted for your Windows account; Settings → The Lab → SIGN OUT clears it) |
 
 In a repo it only writes `docs/NOTES.md` (from the notes drawer), `.catalyzer/` (the link mailbox, git-ignored) and,
 for NEW PROJECT, the new folder. It never deletes a repo, locally or on GitHub.
 
 ## Works with
-- **GitHub:** clone, pull, push, publish, notes sync, through the PC's git sign-in.
+- **GitHub:** clone, pull, push, publish, notes sync, topics, through the PC's git sign-in.
+- **OneDrive:** Lab folders, through Microsoft Graph with your Microsoft sign-in (files you own only).
 - **Visual Studio** (Community is fine): everything git that isn't a safe one-click case.
 - **Nexus:** the live Nexus look and the NEXUS button, through NexusPlugin. Catalyzer runs fine without it.
 - **Claude chats:** through the repo folder: the link mailbox, `docs/NOTES.md` and the principles.

@@ -58,6 +58,20 @@ doc someone reads, or a tool that builds or installs it. Here's the whole pictur
   a cleanup of files untouched since well before the last commit: it always shows the list first and never deletes
   silently.
 
+## Every project, not only apps (The Lab)
+The Lab (Catalyzer) holds every kind of project: Software, Hardware, Literature, Art, Video, Music, Business,
+Organization, and Collection (a bare container for related projects).
+- **Every project has a repo**, code or not. It holds the project's documents: the five docs, `README.md`,
+  `CLAUDE.md` (projects without code get [`templates/CLAUDE.docs.md`](templates/CLAUDE.docs.md)) and
+  `catalyzer.json`. Code joins the same repo when the project gets some (`"code": true` adds `src/`, `tools/`,
+  ARCHITECTURE and the build buttons).
+- **Files git shouldn't hold** (photos, media, CAD, drafts in other apps, backups) go in the project's **Lab folder**
+  in OneDrive: `<Lab>/<Project>`. **Never put a repo inside OneDrive** (its sync corrupts `.git`).
+- **Where it sits** is metadata, not folders: `catalyzer.json` names the project's `type` and its `parent` (another
+  project's `id`). Moving a project, or turning a Collection into a Business, is an edit to that file; nothing moves
+  on disk. Each repo is tagged on GitHub with `lab-<type>` and `lab-in-<parent>`, so a family is one topic click.
+- The Lab writes these keys itself (NEW PROJECT, the LAB chip). By hand, see Catalyzer's `docs/design/MANIFEST.md`.
+
 ## App families (one product across several repos)
 Some apps are a family: one product across several repos that talk to each other. MAWP is one: the PC app, the
 Android app and the TV app, sharing a backend and a device-link protocol.

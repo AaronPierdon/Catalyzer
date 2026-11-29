@@ -3,7 +3,22 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-11-29 (3, docs only)
+## Last session — 2026-11-29 (4): The Lab, Stage 1 (Catalyzer 1.6.0)
+- **Did:** Catalyzer → The Lab migration, Stage 1 (ROADMAP chunk H). Project types and the Lab keys in
+  `catalyzer.json` (`id`, `type`, `parent`, `lab`, `code`); OneDrive sign-in (MSAL, the Azure app "The Lab") and the
+  Lab folder in Settings → The Lab and the welcome; NEW PROJECT rebuilt on `LabCreate` (types, inside-a-project, has
+  code, Lab folder in OneDrive, private GitHub repo, `lab-*` topics); the LAB button (Nexus Explorer through SDK API 5
+  folder openers, NexusPlugin 1.1.0) and the LAB chip (type, parent, Lab folder, new project inside). Principles
+  7.2.0: `RETIRE--` (05 rule 13), every project in The Lab (07), two chats at once (04).
+- **Verified:** `tests/Catalyzer.Tests` (44): rules, manifest edits, OneDrive paths, and whole NEW PROJECT runs (docs
+  only, software, collection, failures that must make nothing, retries) against throwaway folders and bare repos.
+  Snapshots of NEW PROJECT, Settings and the welcome looked at.
+- **Ready to test:** install, Settings → The Lab → SIGN IN WITH MICROSOFT, CHOOSE `OneDrive\[+] Me\The New Lab`;
+  then the cloud test (`$env:LAB_CLOUD_PATH="[+] Me/The New Lab"; dotnet test tests/Catalyzer.Tests --filter
+  LabCloud`); then R22, MOSS.
+- **Status doc for the live chat:** the Claude Doc "Lab Dev Status".
+
+## Earlier — 2026-11-29 (3, docs only)
 - **Agreed the next build: chunk H, Lab MVP1** (ROADMAP *Now*): R21 first-run setup (Lab folder, source folder,
   GitHub account), R12's MVP slice (NEW PROJECT also makes `<Lab>\<Project>\` + a LAB button), then R22: create
   the MOSS project as the acceptance test. Design docs stay in the repo; the Lab folder holds files.
@@ -99,6 +114,8 @@ the lists true. History is in git, not here.
   Visual Studio from a card's right-click menu.
 
 ## Next
+1. Install 1.6.0, sign in to OneDrive, choose the Lab folder, run the cloud test (*Last session*), then R22: MOSS.
+2. Stage 2 (ROADMAP chunk I): adoption, the parent README front door, importing the old idea folders.
 0. Before Catalyzer goes public: scan its whole git history for rule 12 (IPs, emails, user paths, keys).
 1. Aaron installs 1.2.0 (`tools\install.cmd`), pushes Catalyzer from its GIT chip, then the NOTES SYNC chip
    clears.
@@ -111,6 +128,9 @@ the lists true. History is in git, not here.
 ## Bugs
 
 ## Known gaps
+- Editing a `catalyzer.json` that has `//` comments is refused (System.Text.Json would drop them); remove them first.
+- NEW PROJECT's GitHub check uses the PC's git sign-in account; a repo under another account isn't seen.
+- The LAB button can't open a Lab folder on a PC without the OneDrive app unless signed in (then OneDrive on the web).
 - A helper's (or link request's) grandchildren started in its first milliseconds could escape the job (it's
   assigned right after start); in practice PowerShell takes far longer to start.
 - The GitHub panel lists the repos the PC's git sign-in can see. A second account (StackView is under `Aetrocles`)

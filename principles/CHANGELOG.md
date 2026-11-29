@@ -2,6 +2,21 @@
 
 Newest first. Each entry says what changed and **what an app must do**.
 
+## 7.2.0 — 2026-11-29
+**Every project in The Lab, retiring, and two chats at once.**
+- **Every project, not only apps** (07, new section): nine types; every project has a repo for its documents (code
+  optional, `CLAUDE.docs.md` for projects without code); its other files go in its OneDrive Lab folder; where it
+  sits is `type` + `parent` in `catalyzer.json`, never folders. Catalyzer 1.6.0 does all of this from NEW PROJECT
+  and the LAB chip.
+- **`RETIRE--<name>`** (05 rule 13, new): retired repos and branches are renamed, then archived, never deleted.
+- **Two chats at once** (04, new section): a dev chat builds and keeps a `<App> Dev Status` Claude Doc current; a
+  live chat talks with Aaron and reads it when asked.
+- 05 rule 12: a public OAuth client id (an app registration, not a person) may ship in code.
+
+**What an app must do:** nothing in its files. Retire with `RETIRE--` from now on. To place an existing app in The
+Lab, use its card's LAB menu (type, parent); that writes `id`, `type` and `parent` into its `catalyzer.json` and
+commits it. Bump `.catalyzer-principles` to `7.2.0` when next touched.
+
 ## 7.1.0 — 2026-11-29
 **The Lab** (01 *The family*, principle 8). Catalyzer is being refactored into The Lab: one hub for every project,
 code or not, across two backends: GitHub for code and versions, and a OneDrive Lab folder for files of every type.

@@ -20,6 +20,24 @@ Put a `catalyzer.json` in a project's root folder. Every key is optional, and co
 }
 ```
 
+## The Lab — what it is and where it sits
+```jsonc
+"id": "moss-hw",        // stable, unique on the board: a-z 0-9 and hyphens (never changes once set)
+"type": "hardware",     // software | hardware | literature | art | video | music | business | organization | collection
+"parent": "moss",       // the id of the project it sits inside (none = top level)
+"lab": "MOSS-HW",       // its Lab folder: one folder name under the Lab root in OneDrive (Settings → The Lab)
+"code": false           // has code: src/, tools/, ARCHITECTURE and the build buttons
+```
+- The Lab writes these: NEW PROJECT, and the LAB chip / the card's menu (type, parent, Lab folder). Each change
+  rewrites the file atomically, keeps every other key, commits `catalyzer.json` alone and pushes it.
+- Hand-written comments (`//`, `/* */`) don't survive such an edit, so The Lab refuses to edit a file that has
+  them and says so. A file it can't read is never overwritten.
+- `parent` can't make a loop (a project inside its own descendant). An unknown `type`, a malformed `id` or `parent`,
+  or a `lab` value with a path in it is ignored.
+- The repo is tagged on GitHub with `lab-<type>` and `lab-in-<parent>`; other topics are left alone.
+- Lab folders sit side by side under the Lab root (one per project), whatever the parent: the tree lives here, not
+  in folders.
+
 ## `app` — where an installable app lives (the UPDATE chip)
 ```jsonc
 "app": {

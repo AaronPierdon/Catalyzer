@@ -92,6 +92,19 @@ Every chat works with **two repos**: its app, and Catalyzer (the hub, with these
   app's notes. Aaron's latest word becomes a rule here.
 - A thread being retired writes a **handover doc** plus a **prompt for the next thread** (see PROMPTS.md).
 
+## Two chats at once: build and talk
+When a chat is building something long (a dev chat with the link on) and Aaron wants to keep talking it through
+(often by voice, away from the PC), use **two chats in the same Claude project**:
+- **The dev chat** builds, tests and commits. At each milestone (a design settled, a part built, tests passing, an
+  install, a question for Aaron) it updates **one status doc**: a Claude Doc named `<App> Dev Status` with *Now*, the
+  checklist, *Waiting for Aaron*, and a *Log* (newest first). A Claude Doc, not a repo file, because a voice or phone
+  chat can read it and can't reach the PC.
+- **The live chat** talks with Aaron and reads the status doc when he asks ("how's the build going?"). It doesn't
+  poll it. Decisions made in the live chat go into the project's ROADMAP or the shop-talk notes doc; the dev chat
+  reads those at its next milestone.
+- Only the dev chat writes code, commits or installs. Questions for Aaron go in *Waiting for Aaron*, so neither chat
+  blocks on the other.
+
 ## Working with Aaron
 - He's often away or on his phone. Work unattended:
   - keep the task list current;

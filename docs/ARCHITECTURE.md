@@ -15,13 +15,16 @@ user is in [SUMMARY.md](SUMMARY.md). Contracts other code depends on are in `des
 | GitHub | REST through `HttpClient`, the token borrowed from Git Credential Manager per request | no `gh` dependency and no stored secret: the key is never written or logged |
 | Running things | Windows PowerShell 5.1, hidden, in a Job object (kill-on-close) | ships with Windows; the job guarantees nothing outlives Catalyzer |
 | Settings / JSON | `System.Text.Json` | built in; settings are written atomically (temp file + move) and read tolerantly |
+| OneDrive | MSAL.NET (system browser, `http://localhost`), Microsoft Graph over `HttpClient` | Microsoft's own sign-in library and its standard desktop flow; plain HTTP for the few Graph calls instead of the large Graph SDK |
 | Extensibility | plugins: .dlls loaded into the default context against `Catalyzer.Sdk` | simple and fast; the cost (no unloading, so plugin on/off needs a restart) is accepted |
 
 ## Parts
 | Part | Folder / project | Owns |
 |---|---|---|
 | **App** | `src/Catalyzer` | window, board, cards, drawers (settings, notes, feed, GitHub), dialogs (welcome, new project, cleanup), theme layer, tray, plugin host |
-| **SDK** | `src/Catalyzer.Sdk` | the plugin API (API 3): themes, card actions and badges, project sources, background work, feeds, plugin settings. Add-only |
+| **The Lab** | `src/Catalyzer/Lab/` + `HubWindow.Lab.cs`, `HubWindow.NewProject.cs` | project types, the Lab keys in `catalyzer.json`, OneDrive, NEW PROJECT's pipeline; the LAB button, chip and settings |
+| **Tests** | `tests/Catalyzer.Tests` | xUnit: The Lab's rules and whole NEW PROJECT runs against throwaway folders and bare repos; a cloud test on the PC |
+| **SDK** | `src/Catalyzer.Sdk` | the plugin API (API 5): themes, card actions and badges, project sources, background work, feeds, plugin settings. Add-only |
 | **NexusPlugin** | `plugins/Catalyzer.Nexus` | the live Nexus theme (through `NexusPublicApi`) and the NEXUS button |
 | **LinkPlugin** | `plugins/Catalyzer.Link` | LINK per card: a hidden Windows terminal through a mailbox in the repo |
 | **HelpersPlugin** | `plugins/Catalyzer.Helpers` | a project's long-running scripts (`helpers` in `catalyzer.json`) |
@@ -34,6 +37,7 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 | Library | Used for | Why this one |
 |---|---|---|
 | .NET 10 BCL (`System.Text.Json`, `HttpClient`, `FileSystemWatcher`, `Process`) | everything not UI | no third-party packages to update or audit |
+| `Microsoft.Identity.Client` + `.Extensions.Msal` 4.92 | OneDrive sign-in, the encrypted token cache (DPAPI) | Microsoft's supported library for Entra / Microsoft account sign-in; hand-rolled OAuth would be the risk. The app's only NuGet packages |
 | `Microsoft.VisualBasic.FileIO` | `_devSpace` cleanup to the Recycle Bin | the only built-in way to recycle rather than delete |
 | Nexus.Kit (NexusPlugin only) | the live Nexus look | Nexus publishes its theme there; the app itself stays independent |
 
@@ -51,7 +55,12 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 | `HubWindow.Git` | `HubWindow.Git.cs` | the GIT chip, the git drawer, FETCH ALL, Visual Studio on Git Changes |
 | `HubWindow.Apps` | `HubWindow.Apps.cs` | UPDATE / INSTALL on each app's card: repo `<Version>` vs installed exe, runs the app's `tools\install.ps1` hidden |
 | `HubWindow.Update` | `HubWindow.Update.cs` | the UPDATE chip: repo version vs running version, runs `tools\install.ps1 -Log` hidden |
-| `GitHub` | `GitHub.cs` | GitHub REST (repos, create) and hidden git for clone / push |
+| `GitHub` | `GitHub.cs` | GitHub REST (repos, create, `Has`, `SetLabTopics`) and hidden git for clone / push |
+| `LabTypes` | `Lab/LabTypes.cs` | the nine types and their Lab starter folders; name rules, ids (slugs), loop checks, topics |
+| `LabManifest` | `Lab/LabManifest.cs` | the Lab keys in `catalyzer.json`: read tolerantly, edit atomically keeping other keys |
+| `OneDrive` | `Lab/OneDrive.cs` | MSAL sign-in, Graph calls (item by path, create folder, children) with retries, local ↔ OneDrive paths |
+| `LabCreate`, `LabFolder`, `LabRoot` | `Lab/LabCreate.cs` | NEW PROJECT without UI: checks, templates by type, commit, GitHub, topics, the Lab folder (cloud first) |
+| `HubWindow.Lab` | `HubWindow.Lab.cs` | the LAB button and chip, type / parent changes, Settings → The Lab, the welcome's step 3 |
 | `PluginHost` | `Plugins.cs` | loads plugins, implements `ICatalyzerHost` |
 | `ThemeService`, `Cz` | `Theme.cs`, `Controls.cs` | theme roles as `Cz*` resources; the drawn controls (Glass, CzButton, Chip, CzMenu…) |
 | `Prefs`, `Log` | `Prefs.cs` | settings.json; the log (rolls at 1 MB) |
@@ -91,6 +100,21 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 4. Every action runs through `RunGit` (one at a time per repo, blocked while notes sync), then re-reads the repo,
    git and notes state.
 5. A 15-minute timer and FETCH ALL fetch every repo, three at a time.
+
+### NEW PROJECT (The Lab)
+1. The dialog fills a `LabCreate.Plan`. A chosen parent without an id gets one first (its `catalyzer.json`, committed).
+2. `LabCreate.Run`: `CheckLocal` (name, folder free, type, principles, parent, Lab set) and `CheckRemote` (GitHub
+   `Has`, the Lab folder free, in the cloud when signed in). Nothing is made until all pass.
+3. `Scaffold` copies the templates by type (`CLAUDE.docs.md` and no `src`/`tools`/ARCHITECTURE without code), then
+   `LabManifest.Set` writes `id`, `type`, `parent`, `lab`, `code`.
+4. `git init`, first commit; GitHub `Create` (private by default) and push; `SetLabTopics` (a failure is a warning).
+5. `LabFolder.Create`: signed in → Graph creates `<Lab>/<name>` and the starter folders (reusing any that exist);
+   else the synced local copy. A failure here is a warning: the project stays, the LAB chip can make it later.
+
+### Changing type or parent
+`ApplyLab` refuses a manifest with comments or one it can't read, gives ids to whoever lacks one, refuses loops
+(`LabTypes.MakesLoop` over the board's id → parent map), writes the keys, commits `catalyzer.json` alone through
+`RunGit` (`Repo.CommitFiles`, then `Push` if there's a remote), retags the GitHub topics, and rescans.
 
 ### Updating Catalyzer
 `CheckUpdate` (whenever the Catalyzer repo is re-read) compares `<Version>` in `src/Catalyzer/Catalyzer.csproj` with
@@ -138,6 +162,13 @@ Where each store lives is in [SUMMARY → Where its data lives](SUMMARY.md#where
 - **Updates build before they close.** A broken build never takes Catalyzer (or any app) away. The same install
   contract (principles 07) covers every app, so one chip and one code path update all of them; installs run as their
   own process, outside Catalyzer's job, so they survive Catalyzer restarting.
+- **The Lab's tree is metadata.** `parent` ids in each `catalyzer.json`, read on every scan; no index and no
+  database. Lab folders sit flat under the Lab root, so moving a project never moves files.
+- **Cloud first, local fallback.** Lab folders are made through Graph when signed in (the OneDrive client brings
+  them down, pinned like their parent); otherwise in the synced copy. Settings store the Lab folder relative to the
+  OneDrive root, so they work on any PC; the local root comes from the OneDrive client's registry entry.
+- **Tokens never touch settings or logs.** MSAL's cache is DPAPI-encrypted per Windows user; settings keep only the
+  account name for display.
 - **Never delete for the user.** GitHub actions don't delete; `_devSpace` cleanup lists first and recycles.
 - **The SDK is add-only.** `Api.Version` goes up when something arrives; nothing is renamed or removed, and plugins
   declare a `MinApi`.
@@ -152,5 +183,7 @@ Where each store lives is in [SUMMARY → Where its data lives](SUMMARY.md#where
 
 ## Outside connections
 - **GitHub:** git remotes and REST, with Aaron's credentials from Git Credential Manager.
+- **OneDrive:** Microsoft Graph (`Files.ReadWrite`, `User.Read`, delegated) through the Azure app registration
+  "The Lab" (a public client id in `OneDrive.DefaultClientId`; Settings can override it as `oneDriveClientId`).
 - **Nexus:** the settings bus and theme, through NexusPlugin only.
 - **Claude chats:** through the repo folder: `.catalyzer\link`, `docs\NOTES.md`, `principles/`.
