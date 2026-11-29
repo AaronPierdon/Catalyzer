@@ -1,0 +1,130 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace Catalyzer.Lab
+{
+    /// <summary>
+    /// The Lab's project types. A type names the product (not the activity): it picks the starter docs and the starter
+    /// folders inside the project's Lab folder. Pure data and rules, no UI, so it's tested on its own.
+    /// </summary>
+    public sealed class LabType
+    {
+        public string Id { get; init; } = "";
+        public string Label { get; init; } = "";
+        /// <summary>A Segoe Fluent Icons glyph.</summary>
+        public string Glyph { get; init; } = "";
+        /// <summary>One line for the picker.</summary>
+        public string Hint { get; init; } = "";
+        /// <summary>New projects of this type start with code (src, tools, ARCHITECTURE...). Others can switch it on.</summary>
+        public bool CodeByDefault { get; init; }
+        /// <summary>A container: it holds other projects and has no starter folders of its own.</summary>
+        public bool Container { get; init; }
+        /// <summary>Starter folders inside the project's Lab folder.</summary>
+        public IReadOnlyList<string> LabFolders { get; init; } = Array.Empty<string>();
+    }
+
+    public static class LabTypes
+    {
+        public static readonly IReadOnlyList<LabType> All = new List<LabType>
+        {
+            new LabType { Id = "software", Label = "Software", Glyph = "", Hint = "an app, a tool, a library", CodeByDefault = true, LabFolders = new[] { "Assets", "Screenshots", "Releases", "Backups" } },
+            new LabType { Id = "hardware", Label = "Hardware", Glyph = "", Hint = "a physical build, a device", LabFolders = new[] { "Photos", "CAD", "Datasheets", "Test logs", "Parts" } },
+            new LabType { Id = "literature", Label = "Literature", Glyph = "", Hint = "a book, a story, an essay", LabFolders = new[] { "Drafts", "Research", "Images", "Exports" } },
+            new LabType { Id = "art", Label = "Art", Glyph = "", Hint = "visual art, designs", LabFolders = new[] { "Sketches", "Works", "References", "Exports" } },
+            new LabType { Id = "video", Label = "Video", Glyph = "", Hint = "a film, a series, a channel", LabFolders = new[] { "Footage", "Audio", "Project files", "Exports" } },
+            new LabType { Id = "music", Label = "Music", Glyph = "", Hint = "a track, an album", LabFolders = new[] { "Projects", "Stems", "Samples", "Exports" } },
+            new LabType { Id = "business", Label = "Business", Glyph = "", Hint = "a venture; can hold other projects", LabFolders = new[] { "Branding", "Finance", "Legal", "Marketing" } },
+            new LabType { Id = "organization", Label = "Organization", Glyph = "", Hint = "a group of people, a nonprofit", LabFolders = new[] { "People", "Meetings", "Documents" } },
+            new LabType { Id = "collection", Label = "Collection", Glyph = "", Hint = "a bare container for related projects", Container = true },
+        };
+
+        public static LabType Find(string id) => All.FirstOrDefault(t => string.Equals(t.Id, id?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>The label of a type id, or null for an unknown / missing one.</summary>
+        public static string LabelOf(string id) => Find(id)?.Label;
+
+        // ------------------------------------------------------------------ names and ids
+
+        /// <summary>A project name is its folder and its GitHub repo name: letters, digits, '.', '_', '-' (GitHub's
+        /// own rule), 1..80, and not '.' or '..'. Returns null when it's fine, else why not (capitals, for the UI).</summary>
+        public static string NameProblem(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return "TYPE A NAME";
+            if (!Regex.IsMatch(name, @"^[A-Za-z0-9._-]{1,80}$")) return "NAME: LETTERS, DIGITS, . _ - ONLY (NO SPACES)";
+            if (name.Trim('.').Length == 0) return "NAME CAN'T BE ONLY DOTS";
+            if (name.EndsWith(".git", StringComparison.OrdinalIgnoreCase)) return "NAME CAN'T END IN .GIT";
+            if (name.StartsWith(RetirePrefix, StringComparison.OrdinalIgnoreCase)) return "RETIRE-- IS FOR RETIRED PROJECTS";
+            var reserved = new[] { "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9" };
+            if (reserved.Contains(name.Split('.')[0].ToUpperInvariant())) return "WINDOWS RESERVES THAT NAME";
+            return null;
+        }
+
+        /// <summary>The prefix every retired repo and branch gets (principles 05): RETIRE--MOSS.</summary>
+        public const string RetirePrefix = "RETIRE--";
+
+        /// <summary>"MOSS Oven_v2" → "moss-oven-v2": lower case, a-z 0-9 and single hyphens. Never empty.</summary>
+        public static string Slug(string name)
+        {
+            var sb = new StringBuilder();
+            foreach (var ch in (name ?? "").Normalize(NormalizationForm.FormKD))
+            {
+                var c = char.ToLowerInvariant(ch);
+                if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) sb.Append(c);
+                else if (char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+                else if (sb.Length > 0 && sb[sb.Length - 1] != '-') sb.Append('-');
+            }
+            var s = sb.ToString().Trim('-');
+            if (s.Length > 40) s = s.Substring(0, 40).Trim('-');
+            return s.Length == 0 ? "project" : s;
+        }
+
+        /// <summary>A project id that isn't taken yet: the slug, then slug-2, slug-3...</summary>
+        public static string NewId(string name, IEnumerable<string> taken)
+        {
+            var used = new HashSet<string>(taken.Where(t => t != null), StringComparer.OrdinalIgnoreCase);
+            var b = Slug(name);
+            if (!used.Contains(b)) return b;
+            for (int i = 2; ; i++) if (!used.Contains(b + "-" + i)) return b + "-" + i;
+        }
+
+        /// <summary>A valid id as written in a manifest (what <see cref="Slug"/> could produce).</summary>
+        public static bool IsId(string id) => id != null && Regex.IsMatch(id, @"^[a-z0-9]+(-[a-z0-9]+)*$") && id.Length <= 40;
+
+        // ------------------------------------------------------------------ the tree (ids → parent ids)
+
+        /// <summary>
+        /// Would giving <paramref name="child"/> the parent <paramref name="parent"/> make a loop? True when the parent
+        /// is the child itself or one of its descendants. <paramref name="parentOf"/> maps id → parent id as it is now.
+        /// </summary>
+        public static bool MakesLoop(string child, string parent, IReadOnlyDictionary<string, string> parentOf)
+        {
+            if (parent == null) return false;
+            if (string.Equals(child, parent, StringComparison.OrdinalIgnoreCase)) return true;
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (var p = parent; p != null && seen.Add(p); p = parentOf.TryGetValue(p, out var up) ? up : null)
+                if (string.Equals(p, child, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        /// <summary>The chain above a project, nearest first (stops at a missing parent or a loop already on disk).</summary>
+        public static List<string> Ancestors(string id, IReadOnlyDictionary<string, string> parentOf)
+        {
+            var list = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { id };
+            for (var p = parentOf.TryGetValue(id, out var x) ? x : null; p != null && seen.Add(p); p = parentOf.TryGetValue(p, out var up) ? up : null) list.Add(p);
+            return list;
+        }
+
+        /// <summary>GitHub topics for a project: lab-&lt;type&gt; and lab-in-&lt;parent&gt; (lower case, ≤ 50 chars).</summary>
+        public static List<string> Topics(string type, string parent)
+        {
+            var t = new List<string>();
+            if (Find(type) is LabType lt) t.Add("lab-" + lt.Id);
+            if (IsId(parent)) t.Add(("lab-in-" + parent).Length <= 50 ? "lab-in-" + parent : ("lab-in-" + parent).Substring(0, 50).Trim('-'));
+            return t;
+        }
+    }
+}

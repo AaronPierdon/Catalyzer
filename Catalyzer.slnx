@@ -8,4 +8,7 @@
     <Project Path="src/Catalyzer.Sdk/Catalyzer.Sdk.csproj" />
     <Project Path="src/Catalyzer/Catalyzer.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Catalyzer.Tests/Catalyzer.Tests.csproj" />
+  </Folder>
 </Solution>

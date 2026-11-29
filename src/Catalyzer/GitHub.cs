@@ -109,6 +109,24 @@ namespace Catalyzer
             return new Repo { Name = r.GetProperty("name").GetString(), FullName = r.GetProperty("full_name").GetString(), HtmlUrl = r.GetProperty("html_url").GetString(), CloneUrl = r.GetProperty("clone_url").GetString(), Private = isPrivate };
         }
 
+        /// <summary>Does the signed-in account already have a repo by this name? (GitHub answers 404 for "no".)</summary>
+        public static async Task<bool> Has(string name)
+        {
+            var login = await Login();
+            try { using var d = await Call(HttpMethod.Get, "repos/" + Uri.EscapeDataString(login) + "/" + Uri.EscapeDataString(name)); return true; }
+            catch (Exception ex) when (ex.Message.StartsWith("GitHub 404")) { return false; }
+        }
+
+        /// <summary>The Lab's topics on a repo (lab-&lt;type&gt;, lab-in-&lt;parent&gt;): replaces every lab-* topic, keeps the rest.</summary>
+        public static async Task SetLabTopics(string fullName, IList<string> lab)
+        {
+            var names = new List<string>();
+            using (var d = await Call(HttpMethod.Get, "repos/" + fullName + "/topics"))
+                if (d.RootElement.TryGetProperty("names", out var n)) names.AddRange(n.EnumerateArray().Select(x => x.GetString()).Where(x => x != null && !x.StartsWith("lab-")));
+            names.AddRange(lab ?? new List<string>());
+            using var _ = await Call(HttpMethod.Put, "repos/" + fullName + "/topics", new { names = names.Distinct().Take(20).ToArray() });
+        }
+
         /// <summary>"https://github.com/Me/X.git" and "git@github.com:me/x" → "me/x" (for matching cards to repos).</summary>
         public static string Key(string url)
         {
