@@ -14,7 +14,7 @@ the lists true. History is in git, not here.
 - **Next:** build R21 + R12 (MVP slice) with the link on; install at the end (it restarts Catalyzer; tell Aaron);
   then R22.
 
-## Last session — 2026-11-29 (docs only)
+## Earlier — 2026-11-29 (docs only)
 - **Direction decided: Catalyzer → The Lab.** One hub for every project type across GitHub (code) and a OneDrive
   Lab folder (files); Catalyzer becomes the repo / GitHub component. Written into README, SUMMARY, ROADMAP
   (*Direction* + chunk F: R11 types, R12 Lab folder, R13 backups, R14 focus mode, R15 files view, R16 rename;
