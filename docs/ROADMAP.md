@@ -19,6 +19,26 @@ Catalyzer is refactored into **The Lab**: Aaron's one interface for every projec
 - **A place that's fun to be in:** a wizard's library of glowing ideas, not a list (chunk G).
 
 ## Now
+### H — Lab MVP1 (agreed 2026-11-29: next build, about an hour or two, works for Aaron's setup)
+The smallest step that makes Catalyzer a place to start any project. The test that it works: **create the MOSS
+project** (moss propagation, seeded from the Claude doc "Moss Oven – Automated Moss Lab") and come away with a
+clean entry point for its ideas, files and code.
+- **R21 First-run setup**: Settings (and a first-run prompt) ask for three things: the **Lab folder** (where new
+  project folders go; recommended a OneDrive folder so it's everywhere, default `OneDrive\The Lab`), the **source
+  folder** (where code is built and run, default `source\repos`) and the **GitHub account**.
+  - Decided: only Aaron's environment has to work for now.
+  - Size: S
+- **R12 The Lab folder** (from chunk F, pulled into this chunk): NEW PROJECT creates the repo in the source folder
+  (as today) **and** `<Lab>\<Project>\` for files (photos, test logs, listings, designs); the card gets a **LAB**
+  button that opens it.
+  - Decided: design docs (ROADMAP, NOTES, HANDOFF, SUMMARY) stay **in the repo**, so they sync through GitHub and
+    the notes drawer works as today. The Lab folder holds everything git shouldn't (big files, media, backups).
+  - Open: whether a project with no code at all still gets a repo (simplest for MVP1: yes, docs-only repo).
+- **R22 The MOSS project**: after R21 + R12 ship, create MOSS through NEW PROJECT and flesh out its skeleton from
+  the Moss Oven doc (its "Start here" note says which sections are current). Then call it done.
+- Parked (not MVP1): an installer that runs The Lab as a small server on the PC to keep folders in sync across
+  devices when OneDrive isn't used — 2026-11-29.
+
 ### A — Every app on principles 5.0.0
 - **R1 Principles badge**: each card shows its repo's `.catalyzer-principles` (or old `.nexus-principles`) against
   the current principles VERSION; behind = warn, with a tip that names the Update prompt.
@@ -52,7 +72,7 @@ Catalyzer is refactored into **The Lab**: Aaron's one interface for every projec
   type has its own template: which docs, which folders, which design files, its backup rule.
   - Decided: templates live with the principles (`principles/templates/<type>/`); software keeps today's template.
   - Size: M
-- **R12 The Lab folder**: NEW PROJECT also creates the project's folder in the OneDrive Lab, and the card gets a
+- **R12 The Lab folder** (MVP1 slice moved to chunk H; the rest stays here): NEW PROJECT also creates the project's folder in the OneDrive Lab, and the card gets a
   **LAB** button that opens it. Non-git projects (only a Lab folder with a `catalyzer.json` and NOTES) show as cards
   too, and The Lab scans the Lab folder like `source\repos`.
   - Decided: the Lab root is a setting (default: `OneDrive\The Lab`); never put a git repo inside it.

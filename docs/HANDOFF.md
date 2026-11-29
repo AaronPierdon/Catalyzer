@@ -3,6 +3,17 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
+## Last session — 2026-11-29 (3, docs only)
+- **Agreed the next build: chunk H, Lab MVP1** (ROADMAP *Now*): R21 first-run setup (Lab folder, source folder,
+  GitHub account), R12's MVP slice (NEW PROJECT also makes `<Lab>\<Project>\` + a LAB button), then R22: create
+  the MOSS project as the acceptance test. Design docs stay in the repo; the Lab folder holds files.
+- **The moss plan is in one Claude doc:** "Moss Oven – Automated Moss Lab" (has a *Start here* note; latest sections:
+  sealed pods, cups are the product, end game automation, parts and sourcing, test design). It seeds MOSS.
+- **Parked:** a server installer for folder sync without OneDrive.
+- **No code changed.**
+- **Next:** build R21 + R12 (MVP slice) with the link on; install at the end (it restarts Catalyzer; tell Aaron);
+  then R22.
+
 ## Last session — 2026-11-29 (docs only)
 - **Direction decided: Catalyzer → The Lab.** One hub for every project type across GitHub (code) and a OneDrive
   Lab folder (files); Catalyzer becomes the repo / GitHub component. Written into README, SUMMARY, ROADMAP
