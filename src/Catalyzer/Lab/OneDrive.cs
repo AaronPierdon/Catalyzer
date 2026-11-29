@@ -227,6 +227,24 @@ namespace Catalyzer.Lab
             }
         }
 
+        /// <summary>A small text file (under 4 MB) into a folder; never replaces one that's there (false then).</summary>
+        public static async Task<bool> UploadTextIfMissing(string folderId, string name, string text, CancellationToken ct = default)
+        {
+            for (int attempt = 0; ; attempt++)
+            {
+                var token = await Token();
+                using var req = new HttpRequestMessage(HttpMethod.Put, GraphBase + "me/drive/items/" + Uri.EscapeDataString(folderId) + ":/" + Uri.EscapeDataString(name) + ":/content?@microsoft.graph.conflictBehavior=fail");
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                req.Content = new StringContent(text, Encoding.UTF8, "text/plain");
+                using var res = await Http.SendAsync(req, ct);
+                var code = (int)res.StatusCode;
+                if (code == 409) return false;
+                if ((code == 429 || code >= 502) && attempt < 3) { await Task.Delay(res.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(2 << attempt), ct); continue; }
+                if (!res.IsSuccessStatusCode) throw new GraphException(code, null, res.ReasonPhrase);
+                return true;
+            }
+        }
+
         /// <summary>Send the item at an OneDrive-relative path to OneDrive's recycle bin. False if nothing was there.</summary>
         public static async Task<bool> DeleteByPath(string rel, CancellationToken ct = default)
         {

@@ -138,6 +138,7 @@ namespace Catalyzer
             else lr.Children.Add(new CzButton("UPDATE NOW", () => _ = UpdateLabRepo(true), "\uE72C") { Margin = new Thickness(0, 0, 8, 8) });
             b.Children.Add(lr);
             b.Children.Add(Note("A small private repo for The Lab itself: its groups, settings that follow you to other PCs, and an index of every project for the phone. Rebuilt from each project's own catalyzer.json, never the truth."));
+            b.Children.Add(VaultSettings());
             b.Children.Add(LabSettingsEditor());
 
             // ---------------- VISUALS

@@ -65,6 +65,24 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
 - **Guardrails:** NEW PROJECT warns at 50 repos of a type and wants a deliberate *Make it anyway* at 100; a group
   warns at 800 MB and goes red at 1 GB.
 
+### Folders first: the vault (1.9.0)
+- **The vault:** every project with history (code repos and groups) is backed up into `The Lab\_Vault\<Name>\` as
+  ONE file, `<Name>.bundle` (its whole history, all branches and tags), refreshed when it changes (checked every 30
+  minutes, after each group sync, and when a project is made), plus a copy per month (12 kept by default) and
+  `docs\` with plain copies of its README, CLAUDE.md and docs to read or search anywhere. Restore without GitHub:
+  `git clone <Name>.bundle`. Settings → The Lab → THE VAULT: on / off, months kept, BACK UP NOW, OPEN.
+- **GitHub is optional:** NEW PROJECT's *Also on GitHub* is off by default (Settings can flip the default); groups
+  and the Lab repo are local + vault. Nothing already on GitHub changes.
+- **Business, Hardware, Records: one history each**, a folder per project (`Business\MOSS`). An own-repo project's
+  Lab folder in there is kept out of it. A folder you make by hand shows up as *new* ("make it a project?").
+- **Music:** `Music\Years\2026`, `Music\Albums\<name>`, `Music\Misc`, a history each. Software stays flat.
+- **New files:** after each sync, files that appeared in a project's folder are judged (include: notes, docs, small
+  images, DAW project files; ask: unknown; never asked: audio, video, caches, the DAW's own folders, over 50 MB). The
+  GROUP chip says *3 NEW*; *Review* lists them with INCLUDE / EXCLUDE / LATER. Answers are remembered.
+- **Searchable notes:** each project's Lab folder gets a README.md (what it is, its type, its repo), so OneDrive's
+  search finds "moss propagation" and shows the folder.
+- An idea inside a group can be a parent (MOSS-Firmware inside MOSS).
+
 ### The Lab's settings and layout (1.8.0)
 - **The Lab folder:** `OneDrive\[+] Me\The Lab` (Aaron's choice, set in Settings → The Lab), kept on the device. Its
   root: one folder per type (Software, Hardware, Literature, Art, Video, Music, Business, Organization, Records,

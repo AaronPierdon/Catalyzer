@@ -7,7 +7,12 @@ chunk ships, its objectives leave this file (SUMMARY and ARCHITECTURE describe w
 ## Direction — The Lab (decided 2026-11-29)
 Catalyzer is refactored into **The Lab**: Aaron's one interface for every project, so he stops juggling clunky apps.
 - **Every project type:** software, music, story / book, video, physical (e.g. the moss oven), business.
-- **Two backends:**
+- **Folders first (decided 2026-11-29 18:40):** Aaron thinks in folders, so The Lab does. Code in `source\repos`
+  (local git), everything else in `OneDrive\[+] Me\The Lab` (one folder per type: Software flat, Music in
+  Years / Albums / Misc, Business / Hardware / Records one history each with a folder per project). Every project's
+  history is backed up as ONE git bundle in `The Lab\_Vault` (plus monthly copies and loose doc copies). **GitHub is
+  optional per project** (showing off, cloud Claude); repos already on GitHub stay as they are.
+- **Two backends (before folders first; GitHub is now opt-in):**
   - **GitHub** for code, text and version control. Code repos stay in `source\repos`. **A git directory (`.git`) is
     never inside OneDrive** (OneDrive syncing `.git` locks files, makes conflicted copies and corrupts repos); a
     group repo's *files* may be, with its git directory in `source\repos\.lab` (R30).

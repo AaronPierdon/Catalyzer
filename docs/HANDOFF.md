@@ -3,7 +3,20 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-11-29 (6): settings and layout (Catalyzer 1.8.0)
+## Last session — 2026-11-29 (7): folders first (Catalyzer 1.9.0)
+- **Did:** Aaron's "folders first" decision: the vault (`Lab/Vault.cs`: one bundle per project in `The Lab\_Vault`,
+  verified then swapped in, monthly copies, loose doc copies, restore); GitHub opt-in (default off, existing repos
+  untouched); Business / Hardware / Records one history each (kind `all`); Music `Years / Albums / Misc`; the
+  new-files review (judging, INCLUDE / EXCLUDE / LATER, remembered; hand-made folders adopted); a README note in
+  each Lab folder for OneDrive search; ideas inside groups can be parents. Made `OneDrive\[+] Me\The Lab`, pinned.
+  Principles 8.0.0.
+- **Verified:** 95 tests (vault backup / skip / monthly trim / docs / restore with every commit, branch and tag /
+  damaged bundle; type-wide groups; adopting folders; own-repo Lab folders kept out; review); live: a group in the
+  real OneDrive sandbox. The settings drawer renders without errors.
+- **Ready to test:** Settings → The Lab → SIGN IN, CHOOSE `[+] Me\The Lab` (_Inbox, _Archive appear) → BACK UP NOW
+  (every repo lands in `_Vault`) → NEW PROJECT → Business → MOSS → then Music → a song.
+
+## Earlier — 2026-11-29 (6): settings and layout (Catalyzer 1.8.0)
 - **Did:** Aaron's decisions: the Lab at `OneDrive\[+] Me\The Lab`; Records type; `_Inbox` and `_Archive`; Settings
   → The Lab → per type (group or own repo, group kind, starter folders, tracked patterns + APPLY to existing groups)
   and group sync (interval, at start, apps whose closing triggers it), kept in TheLab's lab.json; nothing over 100 MB

@@ -41,6 +41,9 @@ Put a `catalyzer.json` in a project's root folder. Every key is optional, and co
 - **The Lab's settings** live in TheLab's `lab.json` → `settings`: `types.<type>` (`storage` group|repo, `kind`,
   `folders`, `tracked`) and `sync` (`minutes`, `atStart`, `apps`). A group's `.gitignore` has The Lab's part above
   the marker line and yours below it.
+- **Kinds:** `year`, `album`, `genre`, `series`, `universe`, `channel`, `area`, `misc`, and `all` (one group for the
+  whole type: Business, Hardware, Records). Paths: `Music/Years/2026`, `Music/Albums/<name>`, `Music/Misc`,
+  `Business`. Repo names: `Music-2026`, `Music-Album-<name>`, `Music-Misc`, `Business`.
 - **Group repos:** the group's own catalyzer.json (at its OneDrive folder's root) has `group`; each member is a
   sub-folder with its own catalyzer.json (`id`, `type`, `parent` = the group's id) and `notes.md`. The group's
   `.gitignore` is The Lab's allowlist (R30): add lines with the group chip's *Track files…*, or by hand.

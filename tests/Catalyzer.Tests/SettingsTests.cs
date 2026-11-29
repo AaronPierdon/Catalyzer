@@ -23,7 +23,7 @@ namespace Catalyzer.Tests
         public void DefaultsMatchTheTypes()
         {
             var s = new LabSettings();
-            Assert.True(s.Grouped("music")); Assert.True(s.Grouped("literature")); Assert.False(s.Grouped("software")); Assert.False(s.Grouped("records"));
+            Assert.True(s.Grouped("music")); Assert.True(s.Grouped("literature")); Assert.False(s.Grouped("software")); Assert.True(s.Grouped("records")); Assert.Equal("all", s.Kind("records"));
             Assert.Equal("year", s.Kind("music")); Assert.Equal("misc", s.Kind("literature"));
             Assert.Equal(LabTypes.Find("hardware").LabFolders, s.Folders("hardware"));
             Assert.Contains("*.bwproject", s.Tracked("music"));
@@ -85,6 +85,7 @@ namespace Catalyzer.Tests
         {
             var src = Path.Combine(_tmp, "repos"); var lab = Path.Combine(_tmp, "lab"); Directory.CreateDirectory(src); Directory.CreateDirectory(lab);
             var m = await GroupRepo.Create(new GroupRepo.Spec { Type = "music", Group = "Big", Kind = "misc", SourceRoot = src, Lab = new LabRoot { LocalOverride = lab }, TestRemote = Path.Combine(_tmp, "big.git") }, null);
+            Assert.True(m.Ok, m.Error);
             var g = new GroupRepo(m.WorkTree);
             var (_, _, dir, _) = await g.AddMember("Huge", "", new string[0]);
             using (var fs = File.Create(Path.Combine(dir, "Huge.bwproject"))) fs.SetLength(LabTypes.GitHubFileLimit + 1024);

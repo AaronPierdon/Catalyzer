@@ -61,6 +61,7 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 | `OneDrive` | `Lab/OneDrive.cs` | MSAL sign-in, Graph calls (item by path, create folder, children) with retries, local ↔ OneDrive paths |
 | `LabCreate`, `LabFolder`, `LabRoot` | `Lab/LabCreate.cs` | NEW PROJECT without UI: checks, templates by type, commit, GitHub, topics, the Lab folder (cloud first) |
 | `GroupRepo` | `Lab/GroupRepo.cs` | a group repo: create (separate git dir + relative pointer + allowlist), members, sync, attach, track, size |
+| `Vault` | `Lab/Vault.cs` | one git bundle per project in `<Lab>/_Vault` (verified, swapped in atomically, skipped when refs haven't moved), monthly copies, loose doc copies, restore |
 | `LabSettings` | `Lab/LabSettings.cs` | per-type and sync settings: tolerant JSON, safe values only, defaults from LabTypes |
 | `LabRepo` | `Lab/LabRepo.cs` | TheLab repo: lab.json + index.json, written on change, committed alone |
 | `LabRemove` | `Lab/LabRemove.cs` | retire or remove: the plan, its summary, the steps (the outside world passed in, so tests fake it) |
@@ -175,6 +176,9 @@ Where each store lives is in [SUMMARY → Where its data lives](SUMMARY.md#where
   own process, outside Catalyzer's job, so they survive Catalyzer restarting.
 - **The Lab's tree is metadata.** `parent` ids in each `catalyzer.json`, read on every scan; no index and no
   database. Lab folders sit flat under the Lab root, so moving a project never moves files.
+- **Folders first; the vault, not GitHub, is the backup.** A bundle is one finished file, so OneDrive syncs it
+  safely; git's live files never enter OneDrive. A bundle is built in %TEMP%, verified, then moved over the old one,
+  so a bad backup never replaces a good one. GitHub is an opt-in remote per project.
 - **Group repos: the work tree is the truth.** OneDrive moves the files between PCs; git only records versions. So a
   sync never merges or checks out: it moves HEAD and commits what's on disk. The git folder stays out of OneDrive.
 - **Cloud first, local fallback.** Lab folders are made through Graph when signed in (the OneDrive client brings

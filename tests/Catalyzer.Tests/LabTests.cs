@@ -249,6 +249,8 @@ namespace Catalyzer.Tests
             Assert.Equal(Git(dir, "rev-parse HEAD"), Git(Path.Combine(Remotes, "MOSS-HW.git"), "rev-parse main"));
             // the Lab folder with Hardware's starter folders
             foreach (var s in LabTypes.Find("hardware").LabFolders) Assert.True(Directory.Exists(Path.Combine(LabDir, "Hardware", "MOSS-HW", s)), s);
+            var note = File.ReadAllText(Path.Combine(LabDir, "Hardware", "MOSS-HW", "README.md"));   // what OneDrive's search finds
+            Assert.Contains("A test hardware", note); Assert.Contains("inside MOSS", note);
             Assert.Equal("local", o.LabHow);
             Assert.Contains(lines, l => l.StartsWith("check: CHECKS PASSED"));
         }

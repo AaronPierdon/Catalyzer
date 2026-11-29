@@ -80,13 +80,13 @@ namespace Catalyzer
             };
         }
 
-        private Project ById(string id) => id == null ? null : _board.Items.FirstOrDefault(x => string.Equals(FactsOf(x).Id, id, StringComparison.OrdinalIgnoreCase));
+        private Project ById(string id) => id == null ? null : _board.Items.Concat(_members).FirstOrDefault(x => string.Equals(FactsOf(x).Id, id, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>Id → parent id for every project on the board (for loop checks and the tree).</summary>
         private Dictionary<string, string> ParentMap()
         {
             var m = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var x in _board.Items) { var f = FactsOf(x); if (f.Id != null && f.Parent != null) m[f.Id] = f.Parent; }
+            foreach (var x in _board.Items.Concat(_members)) { var f = FactsOf(x); if (f.Id != null && f.Parent != null) m[f.Id] = f.Parent; }
             return m;
         }
 
@@ -99,7 +99,7 @@ namespace Catalyzer
                 new MenuEntry { Text = f.Parent != null ? "Parent: " + (ById(f.Parent)?.Name ?? f.Parent) : "Put it inside a project", Glyph = "", Hint = f.Parent != null ? "change" : "a parent", Run = () => PickParent(p) },
             };
             if (f.Parent != null) list.Add(new MenuEntry { Text = "Take it out of " + (ById(f.Parent)?.Name ?? f.Parent), Glyph = "", Hint = "no parent", Run = () => _ = ApplyLab(p, null, null, clearParent: true) });
-            var kids = _board.Items.Where(x => f.Id != null && string.Equals(FactsOf(x).Parent, f.Id, StringComparison.OrdinalIgnoreCase)).Select(x => x.Name).ToList();
+            var kids = _board.Items.Concat(_members).Where(x => f.Id != null && string.Equals(FactsOf(x).Parent, f.Id, StringComparison.OrdinalIgnoreCase)).Select(x => x.Name).ToList();
             if (kids.Count > 0) list.Add(new MenuEntry { Text = "Holds " + kids.Count + ": " + string.Join(", ", kids.Take(4)) + (kids.Count > 4 ? "…" : ""), Glyph = "" });
             list.Add(new MenuEntry { Text = "New project inside " + p.Name, Glyph = "\uE710", Hint = "type, repo, Lab folder", Run = () => NewProject(p) });
             list.Add(new MenuEntry { Separator = true });
@@ -129,7 +129,7 @@ namespace Catalyzer
             var f = FactsOf(p);
             var map = ParentMap();
             var items = new List<CzMenu.Item>();
-            foreach (var x in _board.Items.Where(x => x != p).OrderBy(x => LabTypes.Find(FactsOf(x).Type)?.Container == true || FactsOf(x).Type == "business" ? 0 : 1).ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
+            foreach (var x in _board.Items.Concat(_members).Where(x => x != p && !string.Equals(x.Folder, p.Folder, StringComparison.OrdinalIgnoreCase)).OrderBy(x => LabTypes.Find(FactsOf(x).Type)?.Container == true || FactsOf(x).Type == "business" ? 0 : 1).ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
             {
                 var xf = FactsOf(x);
                 if (f.Id != null && xf.Id != null && LabTypes.MakesLoop(f.Id, xf.Id, map)) continue;   // it's inside this project
@@ -153,7 +153,7 @@ namespace Catalyzer
             {
                 if (!Confirmable(p)) return;
                 var f = FactsOf(p);
-                var taken = _board.Items.Select(x => FactsOf(x).Id).Where(x => x != null).ToList();
+                var taken = _board.Items.Concat(_members).Select(x => FactsOf(x).Id).Where(x => x != null).ToList();
                 var id = f.Id ?? LabTypes.NewId(p.Name, taken);
                 string parentId = f.Parent;
                 if (clearParent) parentId = null;
@@ -245,6 +245,7 @@ namespace Catalyzer
             try
             {
                 var r = await LabFolder.Create(lab, name, f.Type != null ? LabSettings.Current.Folders(f.Type) : Array.Empty<string>(), OneDriveOn);
+                try { await LabFolder.WriteNote(lab, name, LabFolder.Note(p.Name, f.Type, p.Description, p.GitHub, f.Parent != null ? ById(f.Parent)?.Name : null), OneDriveOn); } catch (Exception ex) { Log.Write("lab note: " + ex.Message); }
                 if (f.Lab == null && Confirmable(p))
                 {
                     LabManifest.Set(p.Folder, new Dictionary<string, JsonNode> { [LabManifest.KeyLab] = name, [LabManifest.KeyId] = f.Id ?? LabTypes.NewId(p.Name, _board.Items.Select(x => FactsOf(x).Id).Where(x => x != null)) });

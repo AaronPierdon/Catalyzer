@@ -1,7 +1,8 @@
 # 07 — What every app repo contains
 
 Every app is built **with Catalyzer in mind**:
-- it's registered on GitHub;
+- it has local git history, backed up by The Lab's vault (one bundle per project in OneDrive); GitHub is optional
+  (for showing off and cloud work), per project;
 - it describes itself to Catalyzer (`catalyzer.json`);
 - it keeps its notes and docs in the repo, where Aaron, Catalyzer and every chat can read them.
 
@@ -71,6 +72,9 @@ Organization, and Collection (a bare container for related projects).
 - **The Lab folder's root** holds one folder per type, plus `_Inbox` (drop anything, sort later) and `_Archive`
   (retired and frozen projects). **Records** is the type for a file cabinet: lists, JSON, text, logs in a plain
   repo; nothing over 100 MB ever goes into git (GitHub's limit).
+- **Folders first (8.0.0):** every project's history is backed up as one git bundle in `<Lab>/_Vault/<Name>/`
+  (plus monthly copies and loose doc copies). GitHub is opt-in per project. Business, Hardware and Records are one
+  history each, a folder per project; Music is Years / Albums / Misc; Software is flat.
 - **Group repos** hold many small content projects (songs, books, art, videos) as folders: `<Lab>/Music/2026/<Song>`.
   The group's OneDrive folder is git's work tree; its git folder lives in `source\repos\.lab\<Type>-<Group>.git`,
   joined by a one-line relative `.git` pointer file. A `.gitignore` allowlist tracks only documents and project files

@@ -37,14 +37,14 @@ namespace Catalyzer.Lab
         public static readonly IReadOnlyList<LabType> All = new List<LabType>
         {
             new LabType { Id = "software", Label = "Software", Glyph = "", Hint = "an app, a tool, a library", CodeByDefault = true, LabFolders = new[] { "Assets", "Screenshots", "Releases", "Backups" } },
-            new LabType { Id = "hardware", Label = "Hardware", Glyph = "", Hint = "a physical build, a device", LabFolders = new[] { "Photos", "CAD", "Datasheets", "Test logs", "Parts" } },
+            new LabType { Id = "hardware", Label = "Hardware", Glyph = "", Hint = "a physical build, a device", LabFolders = new[] { "Photos", "CAD", "Datasheets", "Test logs", "Parts" }, Grouped = true, GroupKinds = new[] { "all" }, Tracked = new[] { "*.txt" } },
             new LabType { Id = "literature", Label = "Literature", Glyph = "", Hint = "a book, a story, an essay", LabFolders = new[] { "Drafts", "Research", "Images", "Exports" }, Grouped = true, GroupKinds = new[] { "series", "universe", "genre", "year", "area" }, Tracked = new[] { "*.txt", "*.docx", "*.odt", "*.rtf", "*.fountain" } },
             new LabType { Id = "art", Label = "Art", Glyph = "", Hint = "visual art, designs", LabFolders = new[] { "Sketches", "Works", "References", "Exports" }, Grouped = true, GroupKinds = new[] { "series", "genre", "year", "area" }, Tracked = new[] { "*.txt", "*.svg" } },
             new LabType { Id = "video", Label = "Video", Glyph = "", Hint = "a film, a series, a channel", LabFolders = new[] { "Footage", "Audio", "Project files", "Exports" }, Grouped = true, GroupKinds = new[] { "series", "channel", "year", "area" }, Tracked = new[] { "*.txt", "*.srt", "*.fountain" } },
             new LabType { Id = "music", Label = "Music", Glyph = "", Hint = "a track, an album", LabFolders = new[] { "Projects", "Stems", "Samples", "Exports" }, Grouped = true, GroupKinds = new[] { "year", "album", "genre" }, Tracked = new[] { "*.bwproject", "*.txt" } },
-            new LabType { Id = "business", Label = "Business", Glyph = "", Hint = "a venture; can hold other projects", LabFolders = new[] { "Branding", "Finance", "Legal", "Marketing" } },
+            new LabType { Id = "business", Label = "Business", Glyph = "", Hint = "a venture; can hold other projects", LabFolders = new[] { "Branding", "Finance", "Legal", "Marketing" }, Grouped = true, GroupKinds = new[] { "all" }, Tracked = new[] { "*.txt" } },
             new LabType { Id = "organization", Label = "Organization", Glyph = "", Hint = "a group of people, a nonprofit", LabFolders = new[] { "People", "Meetings", "Documents" } },
-            new LabType { Id = "records", Label = "Records", Glyph = "\uE7C3", Hint = "lists, data, logs, backups: a file cabinet AI can edit", LabFolders = new[] { "Backups", "Media" } },
+            new LabType { Id = "records", Label = "Records", Glyph = "\uE7C3", Hint = "lists, data, logs, backups: a file cabinet AI can edit", LabFolders = new[] { "Backups", "Media" }, Grouped = true, GroupKinds = new[] { "all" }, Tracked = new[] { "*.txt", "*.json", "*.csv" } },
             new LabType { Id = "collection", Label = "Collection", Glyph = "", Hint = "a bare container for related projects", Container = true },
         };
 
@@ -143,7 +143,13 @@ namespace Catalyzer.Lab
 
         // ------------------------------------------------------------------ groups and the layout (R28-R30)
 
-        public static IReadOnlyList<string> KindsOf(string type) => (Find(type)?.GroupKinds ?? Array.Empty<string>()).Concat(new[] { "misc" }).ToList();
+        /// <summary>The group kinds a type offers. "all" (Business, Hardware, Records) = ONE repo for the whole type, one folder
+        /// per project (Aaron, 2026-11-29: as few repos as possible); those types get no "misc".</summary>
+        public static IReadOnlyList<string> KindsOf(string type)
+        {
+            var k = Find(type)?.GroupKinds ?? Array.Empty<string>();
+            return k.Contains("all") ? k.ToList() : k.Concat(new[] { "misc" }).ToList();
+        }
 
         /// <summary>"Music" for music: the type container under the Lab root (R28).</summary>
         public static string Container(string type) => Find(type)?.Label ?? "Other";
@@ -151,8 +157,36 @@ namespace Catalyzer.Lab
         /// <summary>The Lab path (relative to the Lab root) of a project with its own repo: "Hardware/MOSS-HW".</summary>
         public static string LabPathFor(string type, string name) => Container(type) + "/" + name;
 
-        /// <summary>A group's repo name on GitHub: "Music-2026", "Literature-Unsorted".</summary>
-        public static string GroupRepoName(string type, string group) => Container(type) + "-" + group;
+        /// <summary>The folder a group's kind lives in: year → "Years", album → "Albums"; misc has none (it IS "Misc").</summary>
+        public static string KindFolder(string kind) => kind switch
+        {
+            "year" => "Years", "album" => "Albums", "genre" => "Genres", "series" => "Series", "universe" => "Universes",
+            "channel" => "Channels", "area" => "Areas", _ => null,
+        };
+
+        /// <summary>A group's Lab path (Aaron, 2026-11-29: set in stone for Music): Music/Years/2026, Music/Albums/Ambient,
+        /// Music/Misc. Folders a person can browse; each one is one group repo.</summary>
+        public static string GroupPath(string type, string kind, string group) =>
+            kind == "all" ? Container(type) : kind == "misc" || KindFolder(kind) == null ? Container(type) + "/Misc" : Container(type) + "/" + KindFolder(kind) + "/" + group;
+
+        /// <summary>A group's repo name on GitHub (GitHub has no folders, so the name carries the path): Music-2026 (a year),
+        /// Music-Album-Ambient, Music-Genre-Techno, Music-Misc.</summary>
+        public static string GroupRepoName(string type, string kind, string group) => kind switch
+        {
+            "year" => Container(type) + "-" + group,
+            "misc" => Container(type) + "-Misc",
+            "all" => Container(type),
+            _ => Container(type) + "-" + char.ToUpperInvariant(kind[0]) + kind.Substring(1) + "-" + group,
+        };
+
+        /// <summary>Why a group's name won't do for its kind (null = fine): a year is 4 digits, maybe a split letter (2027a).</summary>
+        public static string GroupNameProblem(string kind, string group)
+        {
+            if (kind == "misc" || kind == "all") return null;
+            if (NameProblem(group) is string np) return np;
+            if (kind == "year" && !Regex.IsMatch(group, @"^(19|20)\d\d[a-z]?$")) return "A YEAR GROUP IS NAMED LIKE 2026 (OR 2027A WHEN SPLIT)";
+            return null;
+        }
 
         /// <summary>The .gitignore allowlist for a group (R30): ignore everything, then let in the group's own files
         /// (README, catalyzer.json, docs) and, in each member folder, catalyzer.json, *.md and the type's own files.</summary>
@@ -163,7 +197,7 @@ namespace Catalyzer.Lab
                 "# The Lab (R30): git tracks only what's listed here; everything else in this folder stays a OneDrive file.",
                 "# More files: the project's TRACK FILES, or by hand: !/<member>/<path> or !/*/<pattern>.",
                 "/*",
-                "!/.gitignore", "!/README.md", "!/catalyzer.json", "!/docs/", "/docs/*", "!/docs/*.md",
+                "!/.gitignore", "!/README.md", "!/catalyzer.json", "!/lab-review.json", "!/docs/", "/docs/*", "!/docs/*.md",
                 "!/*/",
                 "/*/*",
                 "!/*/catalyzer.json", "!/*/*.md",

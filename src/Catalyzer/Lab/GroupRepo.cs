@@ -118,15 +118,20 @@ namespace Catalyzer.Lab
             var type = LabTypes.Find(s.Type);
             string Fail(string why) { say("group", why, Tone.Warn, false); m.Error = why; return why; }
             if (type == null) { Fail("PICK A TYPE"); return m; }
-            if (LabTypes.NameProblem(s.Group) is string np) { Fail("GROUP " + np); return m; }
             if (!LabTypes.KindsOf(type.Id).Contains(s.Kind)) { Fail("PICK WHAT KIND OF GROUP"); return m; }
+            if (s.Kind == "misc") s.Group = "Misc";
+            if (LabTypes.GroupNameProblem(s.Kind, s.Group) is string np) { Fail("GROUP " + np); return m; }
             if (s.Lab == null || !s.Lab.IsSet || s.Lab.Local() is not string labLocal || !Directory.Exists(labLocal)) { Fail("THE LAB FOLDER ISN'T ON THIS PC (SETTINGS → THE LAB)"); return m; }
             if (string.IsNullOrEmpty(s.SourceRoot) || !Directory.Exists(s.SourceRoot)) { Fail("THE SOURCE FOLDER ISN'T THERE"); return m; }
-            m.RepoName = LabTypes.GroupRepoName(type.Id, s.Group);
-            var rel = LabTypes.LabPathFor(type.Id, s.Group);
+            m.RepoName = LabTypes.GroupRepoName(type.Id, s.Kind, s.Group);
+            var rel = LabTypes.GroupPath(type.Id, s.Kind, s.Group);
             m.WorkTree = s.Lab.LocalOf(rel);
             m.GitDir = GitDirFor(s.SourceRoot, m.RepoName);
-            if (Directory.Exists(m.WorkTree) && Directory.EnumerateFileSystemEntries(m.WorkTree).Any()) { Fail("THE LAB ALREADY HAS " + rel.ToUpperInvariant()); return m; }
+            if (File.Exists(Path.Combine(m.WorkTree, ".git")) || Directory.Exists(Path.Combine(m.WorkTree, ".git"))) { Fail(rel.ToUpperInvariant() + " ALREADY HAS HISTORY (A .GIT) HERE"); return m; }
+            // a type-wide group ("all": Business, Hardware, Records) may start in a folder that already holds things: they're
+            // left exactly as they are and kept out of git until you say otherwise; any other group needs an empty folder
+            var existing = Directory.Exists(m.WorkTree) ? Directory.GetDirectories(m.WorkTree).Select(Path.GetFileName).ToList() : new List<string>();
+            if (s.Kind != "all" && Directory.Exists(m.WorkTree) && Directory.EnumerateFileSystemEntries(m.WorkTree).Any()) { Fail("THE LAB ALREADY HAS " + rel.ToUpperInvariant()); return m; }
             if (Directory.Exists(m.GitDir)) { Fail("A GIT FOLDER FOR " + m.RepoName.ToUpperInvariant() + " IS ALREADY IN SOURCE\\REPOS\\.LAB"); return m; }
             if (s.GitHub && s.TestRemote == null && gitHubHas != null)
             {
@@ -146,6 +151,7 @@ namespace Catalyzer.Lab
                 g.WritePointer(m.GitDir);
                 var utf8 = new UTF8Encoding(false);
                 File.WriteAllText(Path.Combine(m.WorkTree, ".gitignore"), LabTypes.Allowlist(type.Id), utf8);
+                foreach (var d in existing.Where(d => !File.Exists(Path.Combine(m.WorkTree, d, LabManifest.FileName)) && !d.StartsWith("."))) g.ExcludeFolder(d);
                 LabManifest.Set(m.WorkTree, new Dictionary<string, JsonNode>
                 {
                     ["name"] = m.RepoName,
@@ -190,6 +196,31 @@ namespace Catalyzer.Lab
             }
             catch (Exception ex) { m.Error = ex.Message; say("error", ex.Message.ToUpperInvariant(), Tone.Danger, false); }
             return m;
+        }
+
+        /// <summary>Every group under a Lab folder: &lt;Type&gt;/Misc and &lt;Type&gt;/&lt;Kind folder&gt;/&lt;group&gt; (also &lt;Type&gt;/&lt;group&gt; from
+        /// 1.7.0). A folder counts when it has the ".git" pointer and a catalyzer.json naming a group kind.</summary>
+        public static List<string> FindGroups(string labLocal)
+        {
+            var found = new List<string>();
+            if (labLocal == null || !Directory.Exists(labLocal)) return found;
+            static bool Skip(string n) => n.StartsWith("_") || n.StartsWith(".") || n.StartsWith(LabTypes.RetirePrefix, StringComparison.OrdinalIgnoreCase);
+            static bool IsGroup(string d) => File.Exists(Path.Combine(d, ".git")) && LabManifest.Read(ReadExtra(d)).Group != null;
+            foreach (var t in LabTypes.All)
+            {
+                var c = Path.Combine(labLocal, t.Label);
+                if (!Directory.Exists(c)) continue;
+                string[] lv1; try { lv1 = Directory.GetDirectories(c); } catch { continue; }
+                foreach (var d in lv1)
+                {
+                    if (Skip(Path.GetFileName(d))) continue;
+                    if (IsGroup(d)) { found.Add(d); continue; }                       // Music/Misc (or a 1.7.0 Music/2026)
+                    if (File.Exists(Path.Combine(d, LabManifest.FileName))) continue;    // a project's own Lab folder: don't look inside
+                    string[] lv2; try { lv2 = Directory.GetDirectories(d); } catch { continue; }
+                    foreach (var g in lv2) if (!Skip(Path.GetFileName(g)) && IsGroup(g)) found.Add(g);   // Music/Years/2026
+                }
+            }
+            return found;
         }
 
         public const string FrontDoorStart = "<!-- lab:members:start (The Lab keeps this list; edit outside it) -->";
@@ -385,6 +416,152 @@ namespace Catalyzer.Lab
         }
 
         private static string Esc(string seg) => seg.Replace("\\", "\\\\").Replace("[", "\\[").Replace("]", "\\]").Replace("*", "\\*").Replace("?", "\\?");
+
+        // ------------------------------------------------------------------ new files: include, exclude, or ask (Aaron, 2026-11-29)
+
+        public enum Advice { Skip, Exclude, Include, Ask }
+
+        public sealed class NewFile
+        {
+            public string Path; public long Size; public Advice Advice; public string Why;
+        }
+
+        /// <summary>The group's answers that aren't in the allowlist: files you said to leave out. Tracked, so every PC knows.</summary>
+        public const string ReviewFile = "lab-review.json";
+
+        private static readonly HashSet<string> Junk = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "thumbs.db", "desktop.ini", ".ds_store", ".bitwig-project" };
+        private static readonly HashSet<string> JunkFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        { "recordings", "samples", "bounce", "bounces", "stems", "renders", "freeze", "frozen", "cache", "caches", "backup", "backups", "auto-backups", "autosave", "autosaves", "ableton project info", "audio files", "media" };
+        private static readonly HashSet<string> AudioVideo = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        { ".wav", ".aif", ".aiff", ".flac", ".mp3", ".ogg", ".m4a", ".aac", ".wma", ".opus", ".mid", ".midi", ".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v", ".rx2", ".rex", ".bwclip", ".bwpreset" };
+        private static readonly HashSet<string> Docs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".md", ".txt", ".json", ".csv", ".pdf", ".docx", ".rtf", ".xml", ".yaml", ".yml", ".odt" };
+        private static readonly HashSet<string> Images = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif" };
+        private static readonly HashSet<string> DawProjects = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".bwproject", ".als", ".flp", ".rpp", ".cpr", ".song", ".ptx", ".band" };
+        private static readonly HashSet<string> Archives = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".zip", ".rar", ".7z", ".tar", ".gz", ".iso", ".dmg" };
+
+        /// <summary>What to suggest for a new file (path relative to the group, '/'-separated). Skip = obvious, never asked
+        /// (audio, video, caches, the DAW's own folders, over 50 MB); Include / Exclude = a suggestion you can change; Ask = no idea.</summary>
+        public static (Advice advice, string why) Judge(string rel, long size)
+        {
+            var segs = rel.Split('/');
+            var name = segs[^1];
+            var ext = System.IO.Path.GetExtension(name).ToLowerInvariant();
+            if (Junk.Contains(name) || name.StartsWith("~$") || name.StartsWith(".~") || ext is ".tmp" or ".temp" or ".lock" or ".partial" or ".crdownload" || name.EndsWith(".bak", StringComparison.OrdinalIgnoreCase))
+                return (Advice.Skip, "a temporary or system file");
+            if (segs.Take(segs.Length - 1).Skip(1).Any(s => JunkFolders.Contains(s))) return (Advice.Skip, "in the app's own media or backup folder");
+            if (AudioVideo.Contains(ext)) return (Advice.Skip, "audio or video: stays a OneDrive file");
+            if (size > Repo.BigFile) return (Advice.Skip, "over 50 MB: stays a OneDrive file");
+            if (Archives.Contains(ext)) return (Advice.Exclude, "an archive: keep it in OneDrive");
+            if (DawProjects.Contains(ext)) return size <= 20L << 20 ? (Advice.Include, "a project file: worth versioning") : (Advice.Exclude, "a large project file");
+            if (Docs.Contains(ext)) return size <= 10L << 20 ? (Advice.Include, "a document or note") : (Advice.Exclude, "a large document");
+            if (Images.Contains(ext)) return size <= 5L << 20 ? (Advice.Include, "a small image (cover, sketch)") : (Advice.Exclude, "a large image");
+            if (ext is ".exe" or ".dll" or ".msi" or ".vst3" or ".so" or ".dylib") return (Advice.Exclude, "a program or plugin");
+            return (Advice.Ask, "not sure: your call");
+        }
+
+        /// <summary>Files you said to leave out (paths relative to the group).</summary>
+        public HashSet<string> Excluded()
+        {
+            var set = new HashSet<string>(StringComparer.Ordinal);
+            try
+            {
+                var f = System.IO.Path.Combine(WorkTree, ReviewFile);
+                if (File.Exists(f) && JsonNode.Parse(File.ReadAllText(f)) is JsonObject o && o["excluded"] is JsonArray a)
+                    foreach (var x in a) if (x?.GetValueKind() == System.Text.Json.JsonValueKind.String) set.Add(x.GetValue<string>());
+            }
+            catch { }
+            return set;
+        }
+
+        private void SaveExcluded(HashSet<string> set)
+        {
+            var o = new JsonObject
+            {
+                ["about"] = "The Lab: new files you chose to keep out of git (they stay OneDrive files). Remove a line to be asked again.",
+                ["excluded"] = new JsonArray(set.OrderBy(x => x, StringComparer.Ordinal).Select(x => (JsonNode)x).ToArray()),
+            };
+            LabManifest.WriteAtomic(System.IO.Path.Combine(WorkTree, ReviewFile), o.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) + "\n");
+        }
+
+        /// <summary>New files in the projects' folders that git isn't keeping and nobody has decided about yet (Skip ones left
+        /// out). Newest first.</summary>
+        public async Task<List<NewFile>> NewFiles()
+        {
+            var list = new List<NewFile>();
+            if (!Attached) return list;
+            var (c, o) = await G("ls-files --others --ignored --exclude-standard -z", 60000);
+            if (c != 0) return list;
+            var excluded = Excluded();
+            // a folder made by hand (no catalyzer.json yet): "make it a project here?"
+            foreach (var d in Directory.GetDirectories(WorkTree))
+            {
+                var n = System.IO.Path.GetFileName(d);
+                if (n.StartsWith("_") || n.StartsWith(".") || n.StartsWith(LabTypes.RetirePrefix, StringComparison.OrdinalIgnoreCase)) continue;
+                if (string.Equals(n, "docs", StringComparison.OrdinalIgnoreCase)) continue;   // the group's own docs
+                if (File.Exists(System.IO.Path.Combine(d, LabManifest.FileName)) || excluded.Contains(n + "/") || IsExcludedFolder(n)) continue;
+                if (LabTypes.MemberNameProblem(n) != null) continue;
+                list.Add(new NewFile { Path = n + "/", Size = 0, Advice = Advice.Include, Why = "a new folder: make it a project here?" });
+            }
+            foreach (var rel in o.Split('\0', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (!rel.Contains('/') || excluded.Contains(rel)) continue;                     // root files are the group's own
+                var top = rel.Substring(0, rel.IndexOf('/'));
+                if (top.StartsWith("_") || top.StartsWith(".") || top.StartsWith(LabTypes.RetirePrefix, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!File.Exists(System.IO.Path.Combine(WorkTree, top, LabManifest.FileName))) continue;   // not a project folder
+                long size; try { size = new FileInfo(System.IO.Path.Combine(WorkTree, rel)).Length; } catch { continue; }
+                var (advice, why) = Judge(rel, size);
+                if (advice == Advice.Skip) continue;
+                list.Add(new NewFile { Path = rel, Size = size, Advice = advice, Why = why });
+            }
+            return list.OrderByDescending(f => { try { return File.GetLastWriteTimeUtc(System.IO.Path.Combine(WorkTree, f.Path)); } catch { return DateTime.MinValue; } }).ToList();
+        }
+
+        /// <summary>Your answers: include → into the allowlist (TRACK FILES); exclude → remembered in lab-review.json; then sync.</summary>
+        public async Task<SyncResult> Review(IEnumerable<string> include, IEnumerable<string> exclude, int retryDelayMs = 15000)
+        {
+            var inc = (include ?? Enumerable.Empty<string>()).ToList();
+            var exc = (exclude ?? Enumerable.Empty<string>()).ToList();
+            foreach (var f in inc.Where(x => x.EndsWith("/"))) Adopt(f.TrimEnd('/'));
+            if (inc.Any(x => !x.EndsWith("/"))) Track(inc.Where(x => !x.EndsWith("/")));
+            foreach (var f in exc.Where(x => x.EndsWith("/"))) ExcludeFolder(f.TrimEnd('/'));
+            if (exc.Count > 0) { var set = Excluded(); foreach (var x in exc) set.Add(x.Replace('\\', '/')); SaveExcluded(set); }
+            return await Sync(System.IO.Path.GetFileName(WorkTree) + ": new files reviewed (" + inc.Count + " in, " + exc.Count + " out) (The Lab)", retryDelayMs);
+        }
+
+        /// <summary>A folder made by hand becomes a project of the group: its catalyzer.json (id, type, parent = the group) and a
+        /// notes.md if it has none. Its files stay as they are; the next sync takes in what the allowlist lets in.</summary>
+        public string Adopt(string name)
+        {
+            var dir = System.IO.Path.Combine(WorkTree, name);
+            if (!Directory.Exists(dir) || File.Exists(System.IO.Path.Combine(dir, LabManifest.FileName))) return null;
+            var gf = LabManifest.Read(ReadExtra(WorkTree));
+            var taken = Members(true).Select(m => LabManifest.Read(ReadExtra(m)).Id).Where(x => x != null).Append(gf.Id);
+            var id = LabTypes.NewId(name, taken);
+            LabManifest.Set(dir, new Dictionary<string, JsonNode> { ["name"] = name, [LabManifest.KeyId] = id, [LabManifest.KeyType] = gf.Type, [LabManifest.KeyParent] = gf.Id });
+            var notes = System.IO.Path.Combine(dir, "notes.md");
+            if (!File.Exists(notes) && !Directory.GetFiles(dir, "*.md").Any())
+                File.WriteAllText(notes, "# " + name + "\n\nMade a project in The Lab on " + DateTime.Now.ToString("yyyy-MM-dd") + ".\n", new UTF8Encoding(false));
+            return id;
+        }
+
+        /// <summary>Keep a folder in the group's tree out of git entirely (a project with its own history, or one you said no
+        /// to): a "/name/" line below the marker. True if it was added.</summary>
+        public bool ExcludeFolder(string name)
+        {
+            var gi = System.IO.Path.Combine(WorkTree, ".gitignore");
+            var lines = File.Exists(gi) ? File.ReadAllLines(gi).ToList() : new List<string>();
+            var line = "/" + Esc(name) + "/";
+            if (lines.Contains(line)) return false;
+            lines.Add(line);
+            File.WriteAllText(gi, string.Join("\n", lines) + "\n", new UTF8Encoding(false));
+            return true;
+        }
+
+        private bool IsExcludedFolder(string name)
+        {
+            var gi = System.IO.Path.Combine(WorkTree, ".gitignore");
+            return File.Exists(gi) && File.ReadAllLines(gi).Contains("/" + Esc(name) + "/");
+        }
 
         /// <summary>Rewrite the Lab's part of the allowlist from the current settings, keeping every line below the marker
         /// (and, in a list made before the marker existed, every line that isn't the Lab's own). True if it changed.</summary>

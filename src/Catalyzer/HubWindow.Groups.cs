@@ -21,30 +21,33 @@ namespace Catalyzer
     {
         private readonly Dictionary<string, GroupRepo.SyncResult> _groupSync = new Dictionary<string, GroupRepo.SyncResult>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _groupBusy = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        private DispatcherTimer _groupTimer, _bitwigTimer, _labRepoSoon;
+        /// <summary>New files waiting for an include / exclude answer, per group (found after each sync).</summary>
+        private readonly Dictionary<string, List<GroupRepo.NewFile>> _groupNew = new Dictionary<string, List<GroupRepo.NewFile>>(StringComparer.OrdinalIgnoreCase);
+        private DispatcherTimer _groupTimer, _bitwigTimer, _labRepoSoon, _vaultTimer;
+        /// <summary>The projects inside groups (not cards), as Projects so they can be parents and be found by id.</summary>
+        private List<Project> _members = new List<Project>();
+        private bool _vaultBusy;
+        private string _vaultSaid;
+        private DateTime? _vaultWhen;
+
+        private void RefreshMembers()
+        {
+            var list = new List<Project>();
+            foreach (var g in Groups().ToList())
+                foreach (var m in new GroupRepo(g.Folder).Members())
+                {
+                    var ex = GroupRepo.ReadExtra(m);
+                    list.Add(new Project { Id = m.ToLowerInvariant(), Folder = m, Name = ex.TryGetValue("name", out var n) && !string.IsNullOrWhiteSpace(n) ? n : Path.GetFileName(m), Extra = ex, Origin = "member" });
+                }
+            _members = list;
+        }
         private bool _bitwigWasOpen, _groupsStarted;
 
         /// <summary>The board's source for groups: every &lt;Lab&gt;/&lt;Type&gt;/&lt;group&gt; with a catalyzer.json naming a group kind.</summary>
         private sealed class LabGroupSource : IProjectSource
         {
             public string Name => "lab";
-            public IEnumerable<string> Folders()
-            {
-                var local = LabNow.Local();
-                if (local == null || !Directory.Exists(local)) yield break;
-                foreach (var t in LabTypes.All)
-                {
-                    var c = Path.Combine(local, t.Label);
-                    if (!Directory.Exists(c)) continue;
-                    string[] dirs; try { dirs = Directory.GetDirectories(c); } catch { continue; }
-                    foreach (var d in dirs)
-                    {
-                        var n = Path.GetFileName(d);
-                        if (n.StartsWith("_") || n.StartsWith(".") || n.StartsWith(LabTypes.RetirePrefix, StringComparison.OrdinalIgnoreCase)) continue;
-                        if (File.Exists(Path.Combine(d, ".git")) && LabManifest.Read(GroupRepo.ReadExtra(d)).Group != null) yield return d;
-                    }
-                }
-            }
+            public IEnumerable<string> Folders() => GroupRepo.FindGroups(LabNow.Local());
         }
 
         private void InitGroups()
@@ -60,12 +63,23 @@ namespace Catalyzer
             if (Prefs.Offline) return;
             _board.Changed += () =>
             {
-                if (!_groupsStarted) { _groupsStarted = true; if (LabSettings.Current.SyncAtStart) Dispatcher.BeginInvoke(new Action(() => _ = SyncGroups("start", null)), DispatcherPriority.Background); }
+                RefreshMembers();
+                if (!_groupsStarted)
+                {
+                    _groupsStarted = true;
+                    if (LabSettings.Current.SyncAtStart) Dispatcher.BeginInvoke(new Action(() => _ = SyncGroups("start", null)), DispatcherPriority.Background);
+                    var first = new DispatcherTimer { Interval = TimeSpan.FromMinutes(2) };   // after start-up settles
+                    first.Tick += (s, e) => { first.Stop(); _ = BackupAll(false); };
+                    first.Start();
+                }
                 LabRepoSoon();
             };
             _groupTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(10) };
             _groupTimer.Tick += (s, e) => _ = SyncGroups("timer", null);
             ApplySyncSettings();
+            _vaultTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(30) };
+            _vaultTimer.Tick += (s, e) => _ = BackupAll(false);
+            _vaultTimer.Start();
             _bitwigTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
             _bitwigTimer.Tick += (s, e) =>
             {
@@ -102,7 +116,7 @@ namespace Catalyzer
             var g = new GroupRepo(p.Folder);
             var f = FactsOf(p);
             int n = g.Members().Count;
-            var head = n + " " + Noun(f.Type);
+            var head = n + " " + Noun(f.Type) + (_groupNew.TryGetValue(p.Folder, out var nf) && nf.Count > 0 ? "  ·  " + nf.Count + " NEW" : "");
             if (!g.Attached) return new BadgeState { Text = head + "  ·  ATTACH", Tone = Tone.Warn, Tip = "THIS GROUP'S GIT FOLDER ISN'T ON THIS PC  //  CLICK → ATTACH" };
             if (_groupBusy.Contains(p.Folder)) return new BadgeState { Text = head + "  ·  SYNCING", Tone = Tone.Select, Pulse = true, Card = CardMood.Working };
             if (_groupSync.TryGetValue(p.Folder, out var r))
@@ -122,6 +136,8 @@ namespace Catalyzer
             var list = new List<MenuEntry>();
             if (!g.Attached) list.Add(new MenuEntry { Text = "Attach on this PC", Glyph = "", Hint = "from GitHub", Run = () => _ = AttachGroup(p) });
             else list.Add(new MenuEntry { Text = "Sync now", Glyph = "", Hint = "commit + push what changed", Run = () => _ = SyncGroup(p, "manual") });
+            if (_groupNew.TryGetValue(p.Folder, out var nf) && nf.Count > 0)
+                list.Insert(0, new MenuEntry { Text = "Review " + nf.Count + " new file(s)…", Glyph = "\uE8FD", Hint = "include in git or not", Run = () => ReviewDialog(p) });
             list.Add(new MenuEntry { Text = "New " + (LabTypes.LabelOf(f.Type) ?? "project").ToLowerInvariant() + " here", Glyph = "", Run = () => NewProject(p) });
             list.Add(new MenuEntry { Text = "Track files…", Glyph = "", Hint = "add files to git", Run = () => TrackFiles(p) });
             list.Add(new MenuEntry { Separator = true });
@@ -169,11 +185,15 @@ namespace Catalyzer
                 if (lv > 0) r.Warn = (r.Warn != null ? r.Warn + "  //  " : "") + p.Name.ToUpperInvariant() + " IS " + (size >> 20) + " MB" + (lv == 2 ? ": OVER 1 GB, SPLIT IT (E.G. 2027A / 2027B)" : ": NEARING 1 GB");
             }
             catch (Exception ex) { r = new GroupRepo.SyncResult { Ok = false, Say = ex.Message, Warn = ex.Message }; }
+            int had = _groupNew.TryGetValue(p.Folder, out var before) ? before.Count : 0;
+            try { _groupNew[p.Folder] = await new GroupRepo(p.Folder).NewFiles(); } catch (Exception ex) { Log.Write(p.Name + " new files: " + ex.Message); }
             _groupBusy.Remove(p.Folder);
             _groupSync[p.Folder] = r;
+            var now = _groupNew.TryGetValue(p.Folder, out var nl) ? nl.Count : 0;
+            if (now > had) Say(now + " NEW FILE(S) IN " + p.Name.ToUpperInvariant() + "  //  CLICK ITS GROUP CHIP → REVIEW (INCLUDE IN GIT OR NOT)");
             Log.Write(p.Name + " group sync (" + why + "): " + r.Say + (r.Warn != null ? "  //  " + r.Warn : ""), show: why == "manual" || (r.Warn != null && !r.Offline));
             PluginHost.I?.UpdateBadges();
-            if (r.Committed) { await Projects.LoadGit(p); _board.Touch(p); }
+            if (r.Committed) { await Projects.LoadGit(p); _board.Touch(p); _ = BackupOne(p); }
         }
 
         private async Task AttachGroup(Project p)
@@ -195,6 +215,119 @@ namespace Catalyzer
             var n = new GroupRepo(p.Folder).Track(rel);
             Say(n + " FILE(S) ADDED TO " + p.Name.ToUpperInvariant() + "'S TRACKED FILES");
             _ = SyncGroup(p, "manual");
+        }
+
+        /// <summary>New files: one row each with the suggestion (INCLUDE / EXCLUDE / LATER), then APPLY.</summary>
+        private void ReviewDialog(Project p)
+        {
+            var files = _groupNew.TryGetValue(p.Folder, out var nf) ? nf.ToList() : new List<GroupRepo.NewFile>();
+            if (files.Count == 0) { Say("NOTHING NEW IN " + p.Name.ToUpperInvariant()); return; }
+            var choice = files.ToDictionary(f => f.Path, f => f.Advice == GroupRepo.Advice.Include ? "in" : f.Advice == GroupRepo.Advice.Exclude ? "out" : "later");
+            var d = Dialog("New files in " + p.Name, 760, onEsc: null);
+            d.Body.Children.Add(Para("Files that showed up in its projects' folders. INCLUDE puts one in git (versioned, on GitHub); EXCLUDE keeps it a OneDrive file and stops asking; LATER asks again next time. The suggestions are a start: change any of them.", 13));
+            var rows = new StackPanel(); d.Body.Children.Add(rows);
+            void Build()
+            {
+                rows.Children.Clear();
+                foreach (var f in files.Take(60))
+                {
+                    var g = new Grid { Margin = new Thickness(0, 4, 0, 4) };
+                    g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                    var left = new StackPanel();
+                    left.Children.Add(Cz.Mono(f.Path, 11, "CzTextBrush").Also(t => t.TextTrimming = TextTrimming.CharacterEllipsis));
+                    left.Children.Add(Cz.Mono(Size(f.Size) + "  //  " + f.Why.ToUpperInvariant(), 9.5, f.Advice == GroupRepo.Advice.Ask ? "CzWarnBrush" : "CzTextFaintBrush"));
+                    g.Children.Add(left);
+                    var btns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                    foreach (var (key, label) in new[] { ("in", "INCLUDE"), ("out", "EXCLUDE"), ("later", "LATER") })
+                    { var k = key; var path = f.Path; btns.Children.Add(new CzButton(label, () => { choice[path] = k; Build(); }, null, primary: choice[f.Path] == k, height: 24) { Margin = new Thickness(6, 0, 0, 0) }); }
+                    Grid.SetColumn(btns, 1); g.Children.Add(btns);
+                    rows.Children.Add(g);
+                }
+                if (files.Count > 60) rows.Children.Add(Para("… and " + (files.Count - 60) + " more: they'll be here next time.", 12, "CzTextFaintBrush"));
+            }
+            Build();
+            d.Buttons.Children.Add(Btn("LATER", d.Close));
+            var go = Btn("APPLY", null, "\uE73E", primary: true);
+            d.Buttons.Children.Add(go);
+            go.Click = async () =>
+            {
+                go.IsEnabled = false;
+                var inc = choice.Where(kv => kv.Value == "in").Select(kv => kv.Key).ToList();
+                var exc = choice.Where(kv => kv.Value == "out").Select(kv => kv.Key).ToList();
+                if (inc.Count + exc.Count == 0) { d.Close(); return; }
+                var r = await new GroupRepo(p.Folder).Review(inc, exc);
+                Log.Write(p.Name + ": " + inc.Count + " file(s) included, " + exc.Count + " excluded  //  " + r.Say, show: true);
+                d.Close();
+                await SyncGroup(p, "review");
+            };
+        }
+
+        // ------------------------------------------------------------------ the vault (folders first)
+
+        /// <summary>A project's name in the vault: a group's repo name (Music-2026), else its folder's name.</summary>
+        private static string VaultName(Project p) => FactsOf(p).Group != null ? p.Name : Path.GetFileName(p.Folder);
+
+        private static bool HasHistory(string folder) => Directory.Exists(Path.Combine(folder, ".git")) || File.Exists(Path.Combine(folder, ".git"));
+
+        private async Task BackupOne(Project p)
+        {
+            if (!LabSettings.Current.VaultOn || Vault.Root(LabNow) is not string root || !Directory.Exists(LabNow.Local())) return;
+            Vault.KeepMonthly = LabSettings.Current.VaultMonths;
+            var r = await Vault.Backup(p.Folder, VaultName(p), root);
+            if (!r.Ok) Log.Write("vault " + p.Name + ": " + r.Say, show: true);
+        }
+
+        /// <summary>Every project with history into the vault (unchanged ones are skipped in a moment each).</summary>
+        private async Task BackupAll(bool loud)
+        {
+            if (_vaultBusy || Prefs.Offline) return;
+            if (!LabSettings.Current.VaultOn) { if (loud) Say("THE VAULT IS OFF  //  SETTINGS → THE LAB"); return; }
+            var root = Vault.Root(LabNow);
+            if (root == null || !Directory.Exists(LabNow.Local())) { if (loud) Say("SET THE LAB FOLDER FIRST  //  SETTINGS → THE LAB"); return; }
+            _vaultBusy = true;
+            Vault.KeepMonthly = LabSettings.Current.VaultMonths;
+            int done = 0, wrote = 0, failed = 0;
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var todo = _board.Items.Where(p => HasHistory(p.Folder)).Select(p => (folder: p.Folder, name: VaultName(p))).ToList();
+            if (LabRepo.Exists(ProjectsRoot)) todo.Add((LabRepo.Folder(ProjectsRoot), LabRepo.Name));
+            if (loud) Say("BACKING UP " + todo.Count + " PROJECT(S) INTO THE VAULT...");
+            foreach (var (folder, name0) in todo)
+            {
+                var name = name0;
+                for (int i = 2; !names.Add(name); i++) name = name0 + "-" + i;   // two projects with one name never share a bundle
+                try
+                {
+                    var r = await Vault.Backup(folder, name, root);
+                    done++; if (r.Written) wrote++;
+                    if (!r.Ok && !r.Say.StartsWith("NOT A GIT")) { failed++; Log.Write("vault " + name + ": " + r.Say); }
+                }
+                catch (Exception ex) { failed++; Log.Write("vault " + name + ": " + ex.Message); }
+            }
+            _vaultBusy = false;
+            _vaultWhen = DateTime.Now;
+            _vaultSaid = done + " CHECKED  //  " + wrote + " NEW BACKUP(S)" + (failed > 0 ? "  //  " + failed + " FAILED (SEE THE LOG)" : "");
+            Log.Write("vault: " + _vaultSaid, show: loud || failed > 0);
+            if (_drawerOpen) BuildSettings();
+        }
+
+        /// <summary>Settings → The Lab → the vault.</summary>
+        private FrameworkElement VaultSettings()
+        {
+            var box = new StackPanel();
+            var S = LabSettings.Current;
+            box.Children.Add(Cz.Mono("THE VAULT (BACKUPS IN ONEDRIVE)", 10, "CzTextDimBrush").Also(t => t.Margin = new Thickness(0, 12, 0, 6)));
+            box.Children.Add(new CzToggle(S.VaultOn, v => { S.VaultOn = v; SaveLabSettings(); BuildSettings(); }, "Back up every project's history into the vault") { Margin = new Thickness(0, 2, 0, 8) });
+            var row = new WrapPanel();
+            foreach (var m in new[] { 6, 12, 24, 60 }) { var mm = m; row.Children.Add(new CzButton("KEEP " + m + " MONTHS", () => { S.VaultMonths = mm; SaveLabSettings(); BuildSettings(); }, null, primary: S.VaultMonths == m, height: 26) { Margin = new Thickness(0, 0, 6, 6) }); }
+            box.Children.Add(row);
+            var acts = new WrapPanel();
+            acts.Children.Add(new CzButton(_vaultBusy ? "BACKING UP..." : "BACK UP NOW", () => _ = BackupAll(true), "\uE8F7", primary: true, height: 28) { Margin = new Thickness(0, 0, 8, 8) });
+            if (Vault.Root(LabNow) is string vr && Directory.Exists(LabNow.Local())) acts.Children.Add(new CzButton("OPEN", () => { Directory.CreateDirectory(vr); PluginHost.I?.OpenFolder(vr); }, "\uE838", height: 28) { Margin = new Thickness(0, 0, 8, 8) });
+            box.Children.Add(acts);
+            if (_vaultSaid != null) box.Children.Add(Cz.Mono("LAST: " + _vaultWhen?.ToString("HH:mm") + "  //  " + _vaultSaid, 10, "CzTextFaintBrush").Also(t => { t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 0, 0, 6); }));
+            box.Children.Add(Note("Each project's whole history in ONE file (a git bundle) in The Lab\\_Vault, refreshed when it changes, plus a copy each month, plus its docs as plain copies you can read anywhere. Restore any project without GitHub: git clone <name>.bundle. GitHub stays optional, per project."));
+            box.Children.Add(new CzToggle(S.GitHubByDefault, v => { S.GitHubByDefault = v; SaveLabSettings(); }, "New projects go on GitHub too") { Margin = new Thickness(0, 6, 0, 4), ToolTip = "OFF: FOLDERS FIRST (THE VAULT BACKS THEM UP); SWITCH GITHUB ON PER PROJECT IN NEW PROJECT" });
+            return box;
         }
 
         // ------------------------------------------------------------------ the Lab repo (R31)
@@ -250,11 +383,10 @@ namespace Catalyzer
         {
             try
             {
-                if (Prefs.Value.GitHubLogin == null) { var login = await GitHub.Login(); Prefs.Save(x => x.GitHubLogin = login); }
-                if (await GitHub.Has(LabRepo.Name)) { Say("GITHUB ALREADY HAS " + LabRepo.Name.ToUpperInvariant() + "  //  CLONE IT FROM THE GITHUB PANEL"); return; }
+
                 var e = LabEntriesNow();
-                var why = await LabRepo.Create(ProjectsRoot, LabRepo.LabJson(Prefs.Value.LabPath, e, LabSettings.Current), LabRepo.IndexJson(e), GitHub.Create);
-                Log.Write(why ?? "THE LAB REPO IS MADE (PRIVATE, " + LabRepo.Name + ")", show: true);
+                var why = await LabRepo.Create(ProjectsRoot, LabRepo.LabJson(Prefs.Value.LabPath, e, LabSettings.Current), LabRepo.IndexJson(e), null);   // folders first: local + the vault
+                Log.Write(why ?? "THE LAB REPO IS MADE (" + LabRepo.Name + ", ON THIS PC + THE VAULT)", show: true);
             }
             catch (Exception ex) { Log.Write("lab repo: " + ex.Message, show: true); }
             if (_drawerOpen) BuildSettings();

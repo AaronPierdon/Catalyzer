@@ -26,6 +26,11 @@ namespace Catalyzer.Lab
         public bool SyncAtStart = true;
         /// <summary>Apps whose closing triggers a sync of the groups (matched against process names, spaces ignored).</summary>
         public List<string> SyncApps = new List<string> { "Bitwig" };
+        /// <summary>The vault: every project's history bundled into &lt;Lab&gt;/_Vault (on by default), and how many monthly copies to keep.</summary>
+        public bool VaultOn = true;
+        public int VaultMonths = 12;
+        /// <summary>New projects go on GitHub too (off: folders first; switch it on per project in NEW PROJECT).</summary>
+        public bool GitHubByDefault = false;
 
         public static LabSettings Current { get; set; } = new LabSettings();
 
@@ -42,7 +47,7 @@ namespace Catalyzer.Lab
             var k = T(type)?.Kind;
             var kinds = LabTypes.KindsOf(type);
             if (k != null && kinds.Contains(k)) return k;
-            return type == "music" ? "year" : "misc";
+            return kinds.Contains("all") ? "all" : type == "music" ? "year" : "misc";
         }
 
         public IReadOnlyList<string> Folders(string type) => Clean(T(type)?.Folders) ?? LabTypes.Find(type)?.LabFolders ?? Array.Empty<string>();
@@ -88,6 +93,8 @@ namespace Catalyzer.Lab
             {
                 ["types"] = types,
                 ["sync"] = new JsonObject { ["minutes"] = SyncMinutes, ["atStart"] = SyncAtStart, ["apps"] = new JsonArray(SyncApps.Select(x => (JsonNode)x).ToArray()) },
+                ["vault"] = new JsonObject { ["on"] = VaultOn, ["months"] = VaultMonths },
+                ["gitHubByDefault"] = GitHubByDefault,
             };
         }
 
@@ -117,6 +124,12 @@ namespace Catalyzer.Lab
                 try { if (sy["atStart"] is JsonValue a && a.TryGetValue<bool>(out var ab)) s.SyncAtStart = ab; } catch { }
                 if (L(sy["apps"]) is List<string> apps) s.SyncApps = apps.Where(x => x.Trim().Length > 0).Take(20).ToList();
             }
+            if (o["vault"] is JsonObject v)
+            {
+                try { if (v["on"] is JsonValue on && on.TryGetValue<bool>(out var b)) s.VaultOn = b; } catch { }
+                try { if (v["months"] is JsonValue mo && mo.TryGetValue<int>(out var m) && m >= 1 && m <= 120) s.VaultMonths = m; } catch { }
+            }
+            try { if (o["gitHubByDefault"] is JsonValue gh && gh.TryGetValue<bool>(out var g)) s.GitHubByDefault = g; } catch { }
             return s;
         }
 

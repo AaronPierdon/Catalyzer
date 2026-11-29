@@ -34,6 +34,25 @@ namespace Catalyzer.Lab
     {
         public sealed class Result { public string How, WebUrl, Local; public bool Existed; }
 
+        /// <summary>The note in a project's Lab folder (README.md): what it is, its type, where its repo is. OneDrive's search
+        /// finds a project by the words in it ("moss propagation") and shows its folder. Never replaces one that's there.</summary>
+        public static string Note(string name, string type, string description, string repo, string parent) =>
+            "# " + name + "\n\n" + (string.IsNullOrWhiteSpace(description) ? "" : description.Trim() + "\n\n") +
+            "A " + (LabTypes.LabelOf(type) ?? "Lab").ToLowerInvariant() + " project in The Lab" + (parent != null ? ", inside " + parent : "") + ". This folder holds its files of every kind;\n" +
+            "its documents (plans, notes, roadmap) are in its repo: " + (repo ?? "(not on GitHub yet)") + ".\n\nStarted " + DateTime.Now.ToString("yyyy-MM-dd") + ".\n";
+
+        public static async Task WriteNote(LabRoot lab, string rel, string text, bool signedIn, CancellationToken ct = default)
+        {
+            if (lab.Cloud && signedIn)
+            {
+                var it = await OneDrive.ItemByPath(OneDrive.Join(lab.Rel, rel), ct);
+                if (it != null) { await OneDrive.UploadTextIfMissing(it.Id, "README.md", text, ct); return; }
+            }
+            var local = lab.LocalOf(rel);
+            if (local != null && Directory.Exists(local) && !File.Exists(Path.Combine(local, "README.md")))
+                File.WriteAllText(Path.Combine(local, "README.md"), text, new UTF8Encoding(false));
+        }
+
         /// <summary>Is there something by that name in the Lab already? Cloud when signed in, local otherwise.</summary>
         public static async Task<bool> Exists(LabRoot lab, string name, bool signedIn, CancellationToken ct = default)
         {
@@ -224,8 +243,14 @@ namespace Catalyzer.Lab
                 _say("lab", "MAKING THE LAB FOLDER" + (_p.Lab.Cloud && _p.SignedInToOneDrive ? " IN ONEDRIVE" : "") + "...", Tone.Select, true);
                 try
                 {
+                    // its type folder may be a type-wide group (Business, Hardware, Records): this project has its own
+                    // history, so its Lab folder stays out of the group's
+                    if (_p.Lab.LocalOf(LabTypes.Container(type.Id)) is string tc && File.Exists(Path.Combine(tc, ".git")))
+                        new GroupRepo(tc).ExcludeFolder(_p.Name);
                     var r = await LabFolder.Create(_p.Lab, LabTypes.LabPathFor(type.Id, _p.Name), LabSettings.Current.Folders(type.Id), _p.SignedInToOneDrive, ct);
                     o.LabLocal = r.Local; o.LabWeb = r.WebUrl; o.LabHow = r.How;
+                    try { await LabFolder.WriteNote(_p.Lab, LabTypes.LabPathFor(type.Id, _p.Name), LabFolder.Note(_p.Name, type.Id, _p.Description, o.GitHubUrl, _p.Parent != null && _p.Parents.TryGetValue(_p.Parent, out var pn) ? pn : null), _p.SignedInToOneDrive, ct); }
+                    catch (Exception ex) { o.Warnings.Add("Lab folder note: " + ex.Message); }
                     _say("lab", "LAB FOLDER READY  //  " + (r.How == "cloud" ? "ONEDRIVE: " + OneDrive.Join(_p.Lab.Rel, LabTypes.LabPathFor(type.Id, _p.Name)).ToUpperInvariant() + "  (SYNCS DOWN IN A MOMENT)" : r.Local.ToUpperInvariant()), Tone.Ok, false);
                 }
                 catch (Exception ex)

@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what changed and **what an app must do**.
 
+## 8.0.0 — 2026-11-29
+**Folders first** (07). Projects are folders; git history is local and backed up by The Lab's **vault**: one git
+bundle per project in `OneDrive\[+] Me\The Lab\_Vault`, monthly copies, and loose copies of its docs. **GitHub is no
+longer required**: it's an opt-in remote per project, for showing off and for cloud work. Business, Hardware and
+Records are one history each (a folder per project); Music is Years / Albums / Misc; Software stays flat.
+
+**What an app must do:** nothing to its files. Repos already on GitHub stay. New ones go on GitHub only when Aaron
+wants them there. Bump `.catalyzer-principles` to `8.0.0` when next touched.
+
 ## 7.4.0 — 2026-11-29
 **Records, the Lab root, and the 100 MB rule** (07): a Records type for file-cabinet repos; `_Inbox` and `_Archive` at
 the Lab folder's root; nothing over 100 MB is ever committed (GitHub refuses it; it stays in the Lab folder).
