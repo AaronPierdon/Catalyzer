@@ -14,6 +14,9 @@ Catalyzer is refactored into **The Lab**: Aaron's one interface for every projec
     zip backups of source.
 - **Catalyzer is a component inside The Lab:** the part that manages repos, git and GitHub (what it does today).
 - **Focus first:** The Lab helps Aaron work on a few projects at a time, not track everything at once.
+- **No setup tax:** starting work on an idea must cost one click. Building folders, assets and tools by hand used to
+  eat the energy before the idea was ever touched; The Lab does that part.
+- **A place that's fun to be in:** a wizard's library of glowing ideas, not a list (chunk G).
 
 ## Now
 ### A — Every app on principles 5.0.0
@@ -69,6 +72,32 @@ Catalyzer is refactored into **The Lab**: Aaron's one interface for every projec
     in principles 04 so the two don't clash.
   - Size: M
 
+### G — The idea library
+- **R17 The library of orbs**: every idea (including the existing folders of story, business, art and song ideas)
+  sits on a shelf as a softly glowing orb. Pick one up and it becomes active and brightens; work on it and it grows
+  more intricate and lit; put it back and it keeps everything done to it. Only a few orbs in hand at once (R14).
+  In the starship look (01), energy dial applies.
+  - Decided: an orb is a Lab project (R12); turning it into real work is one click (folders, notes, repo if code).
+  - Open: how the existing idea folders are imported (one orb per file, or per folder).
+  - Size: L
+- **R18 Project IDs and links**: every project gets a stable unique id in its `catalyzer.json`. Notes and roadmap
+  lines link to another project with a tag (`@moss-oven`). The Lab scans on start and builds the link web in memory;
+  linked orbs share a hue and lean toward each other, and tapping a link shows the notes that connect them ("why").
+  - Decided: the files are the truth; **no database** for this. If speed ever needs one, it's a cache rebuilt from
+    the files, never the source.
+  - Size: M
+- **R19 The Lab on the phone**: a phone client for on-the-go notes and browsing the library. It talks straight to
+  GitHub (notes, roadmaps, ids) and OneDrive (Lab files) through their APIs: **no server of our own** at first.
+  - Decided: notes already sync through GitHub (Catalyzer's notes sync), so the phone mostly reads and writes those
+    files.
+  - Open: a server of our own (on the file server) only if needed later: running things on the PC from the phone
+    (link, builds), live push between devices, heavy indexing.
+  - Size: L
+- **R20 Could it be a product?** Build it for Aaron first. Then post a short video of the library (orbs glowing and
+  linking); if people keep asking where to get it, that's the signal to think about selling it. Polishing for
+  strangers (installers, support, other setups) is a different job, only taken on by choice.
+  - Size: S
+
 ## Later
 ### D — The dev kit identity
 - **R7 Devkit**: a home for the principles plus reusable assets (themes, controls, scripts, templates), with
@@ -79,8 +108,8 @@ Catalyzer is refactored into **The Lab**: Aaron's one interface for every projec
   - Size: M
 
 ### E — More than one machine, more than one repo
-- **R8 Cross-device Lab**: the same board on the laptop (maybe the phone later), GitHub and the OneDrive Lab folder
-  as the backends, each PC running its own link.
+- **R8 Cross-device Lab**: the same board on the laptop, GitHub and the OneDrive Lab folder as the backends, each PC
+  running its own link. The phone is R19.
   - Open: per-machine settings vs shared; how a card shows "not cloned here".
   - Size: L
 - **R9 Project groups**: work on several repos as one (MAWP PC + Android + TV): a group card, linked together, the
@@ -96,7 +125,8 @@ Catalyzer is refactored into **The Lab**: Aaron's one interface for every projec
   using a folder; scheduled tasks (Morning brief) do the job — 2026-11-23
 - Being a code editor or a git client — Catalyzer launches the real ones and shows state — 2026-11-22
 - A custom backend database or file sync — GitHub (code) and the OneDrive Lab folder (files) are the backends;
-  The Lab uses them, it never syncs files itself — 2026-11-22, updated 2026-11-29
+  The Lab uses them, it never syncs files itself. A database may only ever be a cache rebuilt from the files
+  (R18) — 2026-11-22, updated 2026-11-29
 - Git repos inside OneDrive — OneDrive syncing `.git` corrupts repos; code lives in `source\repos`, the Lab folder
   gets zip backups — 2026-11-29
 - A hard dependency on Nexus — Nexus only arrives through a plugin — 2026-11-22

@@ -8,6 +8,13 @@ the lists true. History is in git, not here.
   Lab folder (files); Catalyzer becomes the repo / GitHub component. Written into README, SUMMARY, ROADMAP
   (*Direction* + chunk F: R11 types, R12 Lab folder, R13 backups, R14 focus mode, R15 files view, R16 rename;
   R3, R7, R8 and *Decided against* updated) and principles 7.1.0 (01 family table + principle 8).
+- **Then (same day):** chunk G, the idea library: R17 orbs on shelves, R18 project ids and `@links` (no database;
+  the files are the truth), R19 phone client straight to GitHub + OneDrive (no server of our own at first), R20
+  the product test (build for Aaron, show a video, see if people ask). Direction gained "no setup tax" and "fun to
+  be in"; R8 and *Decided against* aligned.
+- **Aaron's NOTES checked** (2026-11-28 14:14 card chips overflow; 14:16 paste screenshots into notes + hex trace
+  visuals): no conflict with The Lab, left as they are. For the screenshot note, the project's Lab folder (R12) is
+  now a candidate home for pasted images, next to a local cache; discuss with Aaron before building, as he asked.
 - **No code changed.** Nothing to test.
 - **Next:** when Aaron picks The Lab up, start with R14 focus mode (small, and it serves the reason for all of this)
   or R11 + R12 together.
