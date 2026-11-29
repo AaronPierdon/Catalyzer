@@ -66,7 +66,13 @@ Organization, and Collection (a bare container for related projects).
   `catalyzer.json`. Code joins the same repo when the project gets some (`"code": true` adds `src/`, `tools/`,
   ARCHITECTURE and the build buttons).
 - **Files git shouldn't hold** (photos, media, CAD, drafts in other apps, backups) go in the project's **Lab folder**
-  in OneDrive: `<Lab>/<Project>`. **Never put a repo inside OneDrive** (its sync corrupts `.git`).
+  in OneDrive, under its type: `<Lab>/<Type>/<Project>` (`Hardware/MOSS-HW`).
+- **A `.git` folder is never inside OneDrive** (its sync corrupts it). Code repos live in `source\repos`.
+- **Group repos** hold many small content projects (songs, books, art, videos) as folders: `<Lab>/Music/2026/<Song>`.
+  The group's OneDrive folder is git's work tree; its git folder lives in `source\repos\.lab\<Type>-<Group>.git`,
+  joined by a one-line relative `.git` pointer file. A `.gitignore` allowlist tracks only documents and project files
+  (music: `*.bwproject`, `*.md`, `catalyzer.json`); audio and the rest stay OneDrive files. The Lab commits and
+  pushes a group by itself (at start, every 10 minutes, when Bitwig closes). One repo per song: never.
 - **Where it sits** is metadata, not folders: `catalyzer.json` names the project's `type` and its `parent` (another
   project's `id`). Moving a project, or turning a Collection into a Business, is an edit to that file; nothing moves
   on disk. Each repo is tagged on GitHub with `lab-<type>` and `lab-in-<parent>`, so a family is one topic click.

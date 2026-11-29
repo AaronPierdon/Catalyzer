@@ -25,7 +25,8 @@ Put a `catalyzer.json` in a project's root folder. Every key is optional, and co
 "id": "moss-hw",        // stable, unique on the board: a-z 0-9 and hyphens (never changes once set)
 "type": "hardware",     // software | hardware | literature | art | video | music | business | organization | collection
 "parent": "moss",       // the id of the project it sits inside (none = top level)
-"lab": "MOSS-HW",       // its Lab folder: one folder name under the Lab root in OneDrive (Settings → The Lab)
+"group": "year",        // only on a group repo: what kind (year, album, genre, series, universe, channel, area, misc)
+"lab": "Hardware/MOSS-HW", // its Lab folder, relative to the Lab root (Settings → The Lab): <Type>/<name>
 "code": false           // has code: src/, tools/, ARCHITECTURE and the build buttons
 ```
 - The Lab writes these: NEW PROJECT, and the LAB chip / the card's menu (type, parent, Lab folder). Each change
@@ -35,8 +36,11 @@ Put a `catalyzer.json` in a project's root folder. Every key is optional, and co
 - `parent` can't make a loop (a project inside its own descendant). An unknown `type`, a malformed `id` or `parent`,
   or a `lab` value with a path in it is ignored.
 - The repo is tagged on GitHub with `lab-<type>` and `lab-in-<parent>`; other topics are left alone.
-- Lab folders sit side by side under the Lab root (one per project), whatever the parent: the tree lives here, not
-  in folders.
+- Lab folders sit under their type container (`Hardware/MOSS-HW`), whatever the parent: the tree lives here, not in
+  folders. A single folder name (1.6.0) still works.
+- **Group repos:** the group's own catalyzer.json (at its OneDrive folder's root) has `group`; each member is a
+  sub-folder with its own catalyzer.json (`id`, `type`, `parent` = the group's id) and `notes.md`. The group's
+  `.gitignore` is The Lab's allowlist (R30): add lines with the group chip's *Track files…*, or by hand.
 
 ## `app` — where an installable app lives (the UPDATE chip)
 ```jsonc

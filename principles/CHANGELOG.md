@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what changed and **what an app must do**.
 
+## 7.3.0 — 2026-11-29
+**Group repos, and the OneDrive rule made exact** (07). Content projects (songs, books, art, videos) live as folders
+in group repos (a year, an album, a series, or Unsorted), not a repo each. The rule is now: **a `.git` folder is never
+inside OneDrive**; a group repo's files may be (its git folder stays in `source\repos\.lab`, joined by a one-line
+pointer). Lab folders sit under their type: `<Lab>/<Type>/<Project>`. Retiring is a menu item: Catalyzer 1.7.0's
+*Retire or remove* (Retire = `RETIRE--` + archive, 05 rule 13).
+
+**What an app must do:** nothing. Bump `.catalyzer-principles` to `7.3.0` when next touched.
+
 ## 7.2.0 — 2026-11-29
 **Every project in The Lab, retiring, and two chats at once.**
 - **Every project, not only apps** (07, new section): nine types; every project has a repo for its documents (code

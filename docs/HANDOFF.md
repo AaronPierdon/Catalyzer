@@ -3,7 +3,17 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-11-29 (4): The Lab, Stage 1 (Catalyzer 1.6.0)
+## Last session — 2026-11-29 (5): chunk K (Catalyzer 1.7.0)
+- **Did:** group repos (R29) with git reading straight from OneDrive (R30: git dir in `source\repos\.lab`, relative
+  `.git` pointer, allowlist), group sync (start, 10 min, Bitwig closing), the Lab repo `TheLab` (R31), Retire or
+  remove (R32), guardrails (R33), Lab layout by type (R28). Principles 7.3.0.
+- **Verified:** 68 tests: groups, the allowlist, two-PC sync (behind, diverged, offline), attach, track files, the
+  Lab repo, remove (standalone, group, member, refusals); live on this PC: a group in `OneDrive\[+] Me\The New
+  Lab\_LabTest` and a real GitHub retire of a throwaway repo (`RETIRE--LabTest-…`, two, archived: Aaron can delete).
+- **Ready to test:** install 1.7.0; sign in + CHOOSE the Lab folder; Settings → The Lab → THE LAB REPO → CREATE; NEW
+  PROJECT → Music (in a group: 2026) → a song; open Bitwig there, save, close it: the GROUP chip says ✓; then MOSS.
+
+## Earlier — 2026-11-29 (4): The Lab, Stage 1 (Catalyzer 1.6.0)
 - **Did:** Catalyzer → The Lab migration, Stage 1 (ROADMAP chunk H). Project types and the Lab keys in
   `catalyzer.json` (`id`, `type`, `parent`, `lab`, `code`); OneDrive sign-in (MSAL, the Azure app "The Lab") and the
   Lab folder in Settings → The Lab and the welcome; NEW PROJECT rebuilt on `LabCreate` (types, inside-a-project, has
@@ -117,9 +127,7 @@ the lists true. History is in git, not here.
   Visual Studio from a card's right-click menu.
 
 ## Next
-1. **Build chunk K** (ROADMAP *Now*, agreed 2026-11-29 from the voice handover): R28 Lab layout by type, R29 group
-   repos, R30 git reading OneDrive + group sync, R31 the Lab repo, R32 clean up and remove, R33 guardrails. Test only
-   on throwaway repos and `<Lab>/_LabTest` (the spike for R30 passed: `_devSpace/spike.ps1`).
+1. Aaron tests 1.6.0 + 1.7.0 together (*Last session* → Ready to test), then R22 MOSS.
 2. Aaron, once: Settings → The Lab → SIGN IN WITH MICROSOFT, CHOOSE `OneDrive\[+] Me\The New Lab`. Then the cloud
    test, then R22 MOSS on the new layout. He tests 1.6.0 and chunk K together.
 3. Stage 2 (chunk I): adoption, moving between groups with history, the parent README front door, importing the
@@ -136,6 +144,9 @@ the lists true. History is in git, not here.
 ## Bugs
 
 ## Known gaps
+- Deleting a GitHub repo from The Lab needs `delete_repo`, which git's sign-in lacks (it opens the settings page).
+- Moving a project between groups (with history) is Stage 2 (R23).
+- Group members aren't cards (by design); the GROUP chip lists the first 25, the folder has the rest.
 - Editing a `catalyzer.json` that has `//` comments is refused (System.Text.Json would drop them); remove them first.
 - NEW PROJECT's GitHub check uses the PC's git sign-in account; a repo under another account isn't seen.
 - The LAB button can't open a Lab folder on a PC without the OneDrive app unless signed in (then OneDrive on the web).

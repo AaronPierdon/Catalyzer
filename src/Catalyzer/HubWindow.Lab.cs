@@ -46,6 +46,7 @@ namespace Catalyzer
                 State = LabBadge,
                 Menu = LabEntries,
             });
+            InitGroups();
             _odUser = Prefs.Value.OneDriveUser;   // shown at once; confirmed (or cleared) quietly below
             if (!Prefs.Offline) _ = CheckOneDrive();
         }
@@ -106,7 +107,13 @@ namespace Catalyzer
         }
 
         /// <summary>The Lab's lines for the card's right-click menu.</summary>
-        private List<CzMenu.Item> LabMenuItems(Project p) => CzMenu.From(LabEntries(p), "lab");
+        private List<CzMenu.Item> LabMenuItems(Project p)
+        {
+            var items = CzMenu.From(LabEntries(p), "lab");
+            items.Add(new CzMenu.Item { Separator = true });
+            items.Add(new CzMenu.Item { Text = "Retire or remove…", Glyph = "\uE74D", Hint = "a summary first", Danger = true, Click = () => RemoveDialog(p) });
+            return items;
+        }
 
         private void PickType(Project p)
         {
@@ -231,7 +238,7 @@ namespace Catalyzer
             var lab = LabNow;
             if (!lab.IsSet) { Drawer(true); Say("SET THE LAB FOLDER FIRST  //  SETTINGS → THE LAB"); return; }
             var f = FactsOf(p);
-            var name = f.Lab ?? LabManifest.LabFolderName(p.Name) ?? LabTypes.Slug(p.Name);
+            var name = f.Lab ?? LabTypes.LabPathFor(f.Type, LabManifest.LabFolderName(p.Name) ?? LabTypes.Slug(p.Name));
             Say("MAKING THE LAB FOLDER FOR " + p.Name.ToUpperInvariant() + "...");
             try
             {
@@ -241,7 +248,7 @@ namespace Catalyzer
                     LabManifest.Set(p.Folder, new Dictionary<string, JsonNode> { [LabManifest.KeyLab] = name, [LabManifest.KeyId] = f.Id ?? LabTypes.NewId(p.Name, _board.Items.Select(x => FactsOf(x).Id).Where(x => x != null)) });
                     await CommitManifest(p, p.Name + ": its Lab folder (" + name + ")");
                 }
-                Say((r.Existed ? "LAB FOLDER WAS ALREADY THERE" : "LAB FOLDER MADE") + "  //  " + (r.How == "cloud" ? "ONEDRIVE: " + lab.Rel.ToUpperInvariant() + "/" + name.ToUpperInvariant() : r.Local.ToUpperInvariant()));
+                Say((r.Existed ? "LAB FOLDER WAS ALREADY THERE" : "LAB FOLDER MADE") + "  //  " + (r.How == "cloud" ? "ONEDRIVE: " + OneDrive.Join(lab.Rel, name).ToUpperInvariant() : r.Local.ToUpperInvariant()));
                 _board.Rescan();
             }
             catch (Exception ex) { Log.Write(p.Name + " lab folder: " + ex.Message, show: true); }

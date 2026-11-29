@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using Catalyzer.Lab;
@@ -44,6 +45,18 @@ namespace Catalyzer
             var lab = LabNow;
             var plan = new LabCreate.Plan { Type = "software", Code = true, Private = true, GitHub = true, LabFolder = lab.IsSet };
             Project parent = inside;
+            // R29: content types go in a group repo by default
+            bool inGroup = false; Project grp = null; string newKind = null; bool overrideRed = false;
+            if (inside != null && FactsOf(inside).Group != null) { grp = inside; parent = null; inGroup = true; plan.Type = FactsOf(inside).Type ?? plan.Type; plan.Code = false; }
+            void DefaultGroup()
+            {
+                var t0 = LabTypes.Find(plan.Type);
+                if (!t0.Grouped || LabNow.Local() == null) { inGroup = false; grp = null; newKind = null; return; }
+                inGroup = true;
+                var groups = Groups(t0.Id).ToList();
+                grp = t0.Id == "music" ? groups.FirstOrDefault(g => Path.GetFileName(g.Folder) == DateTime.Now.Year.ToString()) : groups.OrderByDescending(g => g.Git?.LastWhen ?? DateTime.MinValue).FirstOrDefault();
+                newKind = grp == null ? (t0.Id == "music" ? "year" : "misc") : null;
+            }
 
             // type
             d.Body.Children.Add(Caption("what it is"));
@@ -60,8 +73,17 @@ namespace Catalyzer
             var (descRow, desc) = Field("e.g. An automated moss lab: sealed pods, cups as the product");
             d.Body.Children.Add(descRow);
 
+            // where it's stored (content types): a group repo or its own
+            var storeCap = Caption("stored");
+            d.Body.Children.Add(storeCap);
+            var storeRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
+            d.Body.Children.Add(storeRow);
+            var (groupNameRow, groupName) = Field("the group's name, e.g. Ambient");
+            d.Body.Children.Add(groupNameRow);
+
             // parent
-            d.Body.Children.Add(Caption("inside"));
+            var insideCap = Caption("inside");
+            d.Body.Children.Add(insideCap);
             var parentBtn = new CzButton("", null, "", height: 30) { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
             d.Body.Children.Add(parentBtn);
 
@@ -82,12 +104,46 @@ namespace Catalyzer
                     typeRow.Children.Add(new CzButton(lt.Label.ToUpperInvariant(), () =>
                     {
                         plan.Type = x.Id; plan.Code = x.CodeByDefault;
+                        DefaultGroup();
                         Refresh();
                     }, lt.Glyph, primary: lt.Id == plan.Type, height: 30, tip: lt.Hint.ToUpperInvariant()) { Margin = new Thickness(0, 0, 8, 8) });
                 }
                 typeHint.Text = t.Label + ": " + t.Hint + "." + (t.LabFolders.Count > 0 ? " Its Lab folder starts with " + string.Join(", ", t.LabFolders) + "." : " It holds other projects; its own repo keeps their shared notes and plans.");
                 parentBtn.SetLabel(parent == null ? "NOT INSIDE ANOTHER PROJECT  ▾" : "INSIDE " + parent.Name.ToUpperInvariant() + "  ▾");
+                // storage
+                storeRow.Children.Clear();
+                bool canGroup = t.Grouped && LabNow.Local() != null;
+                storeCap.Visibility = storeRow.Visibility = canGroup ? Visibility.Visible : Visibility.Collapsed;
+                if (canGroup)
+                {
+                    storeRow.Children.Add(new CzButton("IN A GROUP", () => { if (!inGroup) { DefaultGroup(); } Refresh(); }, "\uE8F1", primary: inGroup, height: 30, tip: "A FOLDER IN A GROUP REPO (NO REPO OF ITS OWN)") { Margin = new Thickness(0, 0, 8, 8) });
+                    storeRow.Children.Add(new CzButton("ITS OWN REPO", () => { inGroup = false; grp = null; newKind = null; Refresh(); }, "\uE8B7", primary: !inGroup, height: 30) { Margin = new Thickness(0, 0, 16, 8) });
+                    if (inGroup)
+                    {
+                        var gb = new CzButton(grp != null ? grp.Name.ToUpperInvariant() + "  ▾" : "NEW " + newKind.ToUpperInvariant() + " GROUP  ▾", null, LabTypes.Find(plan.Type).Glyph, height: 30) { Margin = new Thickness(0, 0, 8, 8) };
+                        gb.Click = () =>
+                        {
+                            var items = Groups(t.Id).OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase).Select(g => { var gg = g; return new CzMenu.Item { Text = g.Name, Glyph = t.Glyph, Hint = FactsOf(g).Group, Check = grp == g, Click = () => { grp = gg; newKind = null; Refresh(); } }; }).ToList();
+                            items.Add(new CzMenu.Item { Separator = true });
+                            foreach (var k in LabTypes.KindsOf(t.Id)) { var kk = k; items.Add(new CzMenu.Item { Text = "New " + k + " group", Glyph = "\uE710", Hint = k == "year" ? DateTime.Now.Year.ToString() : k == "misc" ? "Unsorted" : "name it below", Check = grp == null && newKind == k, Click = () => { grp = null; newKind = kk; groupName.Text = kk == "year" ? DateTime.Now.Year.ToString() : kk == "misc" ? "Unsorted" : ""; Refresh(); } }); }
+                            new CzMenu { Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom }.Show(gb, "GROUP", items);
+                        };
+                        storeRow.Children.Add(gb);
+                    }
+                }
+                if (inGroup && grp == null && newKind != null && groupName.Text == "") groupName.Text = newKind == "year" ? DateTime.Now.Year.ToString() : newKind == "misc" ? "Unsorted" : "";
+                groupNameRow.Visibility = inGroup && grp == null ? Visibility.Visible : Visibility.Collapsed;
+                insideCap.Visibility = parentBtn.Visibility = inGroup ? Visibility.Collapsed : Visibility.Visible;
                 toggles.Children.Clear();
+                if (inGroup)
+                {
+                    var gname = grp?.Name ?? LabTypes.GroupRepoName(t.Id, string.IsNullOrWhiteSpace(groupName.Text) ? "<GROUP>" : groupName.Text.Trim());
+                    var n0 = string.IsNullOrWhiteSpace(name.Text) ? "<NAME>" : name.Text.Trim();
+                    var gpath = grp != null ? FactsOf(grp).Lab : LabTypes.LabPathFor(t.Id, string.IsNullOrWhiteSpace(groupName.Text) ? "<GROUP>" : groupName.Text.Trim());
+                    where.Text = "FOLDER  ONEDRIVE / " + string.Join(" / ", OneDrive.Segments(lab.Rel)).ToUpperInvariant() + " / " + (gpath ?? "").ToUpperInvariant().Replace("/", " / ") + " / " + n0.ToUpperInvariant() +
+                                 "\nREPO    " + gname.ToUpperInvariant() + (grp == null ? "  (NEW, PRIVATE ON GITHUB)" : "") + "  //  GIT KEEPS ITS NOTES AND PROJECT FILES; EVERYTHING ELSE STAYS IN ONEDRIVE";
+                    return;
+                }
                 if (t.Id != "software") toggles.Children.Add(new CzToggle(plan.Code, v => { plan.Code = v; Refresh(); }, "Has code") { Margin = new Thickness(0, 0, 24, 8), ToolTip = "ADDS SRC, TOOLS, ARCHITECTURE AND THE BUILD / INSTALL BUTTONS" });
                 toggles.Children.Add(new CzToggle(plan.LabFolder && lab.IsSet, v => { plan.LabFolder = v && lab.IsSet; if (v && !lab.IsSet) Say("SET THE LAB FOLDER FIRST  //  SETTINGS → THE LAB"); Refresh(); }, "Lab folder") { Margin = new Thickness(0, 0, 24, 8) });
                 toggles.Children.Add(new CzToggle(plan.GitHub, v => { plan.GitHub = v; Refresh(); }, "On GitHub") { Margin = new Thickness(0, 0, 24, 8) });
@@ -95,8 +151,17 @@ namespace Catalyzer
                 var n = string.IsNullOrWhiteSpace(name.Text) ? "<NAME>" : name.Text.Trim().ToUpperInvariant();
                 where.Text = "REPO  " + Path.Combine(ProjectsRoot, n).ToUpperInvariant() +
                     (plan.LabFolder && lab.IsSet ? "\nLAB   ONEDRIVE / " + string.Join(" / ", OneDrive.Segments(lab.Rel)).ToUpperInvariant() + " / " + n + (OneDriveOn ? "" : "   (NOT SIGNED IN: MADE IN THE SYNCED COPY)") : "\nLAB   " + (lab.IsSet ? "NONE" : "NONE  //  SETTINGS → THE LAB SETS ONE UP"));
+                var own = _board.Items.Count(x => FactsOf(x) is var xf && string.Equals(xf.Type, t.Id) && xf.Group == null && Directory.Exists(Path.Combine(x.Folder, ".git"))) + Groups(t.Id).Count();
+                var lvl = LabTypes.RepoLevel(own + 1);
+                if (lvl > 0)
+                {
+                    where.Text += "\n" + (lvl == 2 ? "RED: " : "HEADS UP: ") + (own + 1) + " " + t.Label.ToUpperInvariant() + " REPOS" + (t.Grouped ? "  //  PUT IT IN A GROUP INSTEAD" : "");
+                    if (lvl == 2) toggles.Children.Add(new CzToggle(overrideRed, v => overrideRed = v, "Make it anyway") { Margin = new Thickness(0, 0, 24, 8), ToolTip = "PAST " + LabTypes.RepoRed + " REPOS OF ONE TYPE: A DELIBERATE OVERRIDE" });
+                }
             }
             name.TextChanged += (s, e) => Refresh();
+            groupName.TextChanged += (s, e) => Refresh();
+            if (!inGroup) DefaultGroup();
             parentBtn.Click = () =>
             {
                 var items = new List<CzMenu.Item> { new CzMenu.Item { Text = "Not inside another project", Glyph = "", Check = parent == null, Click = () => { parent = null; Refresh(); } } };
@@ -133,7 +198,16 @@ namespace Catalyzer
                 plan.TakenIds = _board.Items.Select(x => FactsOf(x).Id).Where(x => x != null).ToList();
                 if (plan.Type == "software") plan.Code = true;
 
+                if (!inGroup && toggles.Children.OfType<CzToggle>().Any() && LabTypes.RepoLevel(_board.Items.Count(x => FactsOf(x) is var xf && xf.Type == plan.Type && xf.Group == null) + Groups(plan.Type).Count() + 1) == 2 && !overrideRed)
+                { Show("check", "PAST " + LabTypes.RepoRed + " " + LabTypes.LabelOf(plan.Type).ToUpperInvariant() + " REPOS  //  PUT IT IN A GROUP, OR SWITCH 'MAKE IT ANYWAY' ON", Tone.Warn, false); return; }
                 _creating = true; go.IsEnabled = false;
+                if (inGroup)
+                {
+                    try { await CreateInGroup(plan, grp, newKind, groupName.Text.Trim(), Show, d); }
+                    catch (Exception ex) { Show("error", ex.Message.ToUpperInvariant(), Tone.Danger, false); }
+                    finally { _creating = false; go.IsEnabled = true; }
+                    return;
+                }
                 try
                 {
                     // the parent needs an id before the child can name it
@@ -184,6 +258,39 @@ namespace Catalyzer
                     if (steps.Children.Count > 0 && _dialogHost.Visibility == Visibility.Visible) { go.IsEnabled = true; }
                 }
             };
+        }
+
+        /// <summary>NEW PROJECT in a group (R29): make the group first if it's new (its OneDrive folder, git directory, GitHub
+        /// repo), then the member folder, then sync (commit + push).</summary>
+        private async Task CreateInGroup(LabCreate.Plan plan, Project grp, string newKind, string groupName, LabCreate.Progress show, DialogParts d)
+        {
+            if (LabTypes.MemberNameProblem(plan.Name) is string np) { show("check", np, Tone.Warn, false); return; }
+            var t = LabTypes.Find(plan.Type);
+            string work = grp?.Folder;
+            var taken = plan.TakenIds.ToList();
+            foreach (var g in Groups()) foreach (var m in new GroupRepo(g.Folder).Members(true)) if (LabManifest.Read(GroupRepo.ReadExtra(m)).Id is string mid) taken.Add(mid);
+            if (grp == null)
+            {
+                if (Prefs.Value.GitHubLogin == null)
+                {
+                    show("check", "CHECKING GITHUB...", Tone.Select, true);
+                    try { var login = await GitHub.Login(); Prefs.Save(x => x.GitHubLogin = login); }
+                    catch (Exception ex) { show("check", "GITHUB: " + ex.Message.ToUpperInvariant(), Tone.Warn, false); return; }
+                }
+                var made = await GroupRepo.Create(new GroupRepo.Spec { Type = t.Id, Group = groupName, Kind = newKind, SourceRoot = ProjectsRoot, Lab = LabNow, TakenIds = taken, GitHub = true, Private = true }, show, GitHub.Has, GitHub.Create, GitHub.SetLabTopics);
+                if (!made.Ok) return;
+                work = made.WorkTree; taken.Add(made.Id);
+                foreach (var w in made.Warnings) Log.Write("group " + made.RepoName + ": " + w);
+            }
+            show("member", "ADDING " + plan.Name.ToUpperInvariant() + "...", Tone.Select, true);
+            var (ok, id, dir, say) = await new GroupRepo(work).AddMember(plan.Name, plan.Description, taken);
+            if (!ok) { show("member", say, Tone.Warn, false); return; }
+            show("member", plan.Name.ToUpperInvariant() + " IS IN " + Path.GetFileName(work).ToUpperInvariant() + "  //  " + say, Tone.Ok, false);
+            Log.Write("new " + t.Id + " " + plan.Name + " in " + work + ": " + say, show: true);
+            _board.Rescan();
+            LabRepoSoon();
+            d.Close();
+            PluginHost.I?.OpenFolder(dir);
         }
 
         /// <summary>After NEW PROJECT: what to paste into Claude, with COPY buttons, and the few clicks that remain.</summary>

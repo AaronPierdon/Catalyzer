@@ -60,6 +60,10 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 | `LabManifest` | `Lab/LabManifest.cs` | the Lab keys in `catalyzer.json`: read tolerantly, edit atomically keeping other keys |
 | `OneDrive` | `Lab/OneDrive.cs` | MSAL sign-in, Graph calls (item by path, create folder, children) with retries, local ↔ OneDrive paths |
 | `LabCreate`, `LabFolder`, `LabRoot` | `Lab/LabCreate.cs` | NEW PROJECT without UI: checks, templates by type, commit, GitHub, topics, the Lab folder (cloud first) |
+| `GroupRepo` | `Lab/GroupRepo.cs` | a group repo: create (separate git dir + relative pointer + allowlist), members, sync, attach, track, size |
+| `LabRepo` | `Lab/LabRepo.cs` | TheLab repo: lab.json + index.json, written on change, committed alone |
+| `LabRemove` | `Lab/LabRemove.cs` | retire or remove: the plan, its summary, the steps (the outside world passed in, so tests fake it) |
+| `HubWindow.Groups` | `HubWindow.Groups.cs` | group cards (a project source over `<Lab>/<Type>/*`), the GROUP chip, sync triggers, the Lab repo, the REMOVE dialog |
 | `HubWindow.Lab` | `HubWindow.Lab.cs` | the LAB button and chip, type / parent changes, Settings → The Lab, the welcome's step 3 |
 | `PluginHost` | `Plugins.cs` | loads plugins, implements `ICatalyzerHost` |
 | `ThemeService`, `Cz` | `Theme.cs`, `Controls.cs` | theme roles as `Cz*` resources; the drawn controls (Glass, CzButton, Chip, CzMenu…) |
@@ -116,6 +120,12 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 (`LabTypes.MakesLoop` over the board's id → parent map), writes the keys, commits `catalyzer.json` alone through
 `RunGit` (`Repo.CommitFiles`, then `Push` if there's a remote), retags the GitHub topics, and rescans.
 
+### Group sync
+`GroupRepo.Sync` (one at a time per group): `fetch` → if GitHub is ahead, `reset --mixed @{u}` (HEAD moves, no file
+changes: OneDrive already brought them; a diverged HEAD is kept as `refs/lab-backup/<time>`) → `add -A` (retried while
+OneDrive holds a lock) → commit what differs → push (one more round if GitHub moved meanwhile). Offline: commit now,
+push next time. Triggered at the first scan, every 10 minutes, 5 s after Bitwig's process goes away, and by hand.
+
 ### Updating Catalyzer
 `CheckUpdate` (whenever the Catalyzer repo is re-read) compares `<Version>` in `src/Catalyzer/Catalyzer.csproj` with
 the running assembly. UPDATE runs `tools\install.ps1 -Log %LOCALAPPDATA%\Catalyzer\update.log` hidden: it builds
@@ -164,6 +174,8 @@ Where each store lives is in [SUMMARY → Where its data lives](SUMMARY.md#where
   own process, outside Catalyzer's job, so they survive Catalyzer restarting.
 - **The Lab's tree is metadata.** `parent` ids in each `catalyzer.json`, read on every scan; no index and no
   database. Lab folders sit flat under the Lab root, so moving a project never moves files.
+- **Group repos: the work tree is the truth.** OneDrive moves the files between PCs; git only records versions. So a
+  sync never merges or checks out: it moves HEAD and commits what's on disk. The git folder stays out of OneDrive.
 - **Cloud first, local fallback.** Lab folders are made through Graph when signed in (the OneDrive client brings
   them down, pinned like their parent); otherwise in the synced copy. Settings store the Lab folder relative to the
   OneDrive root, so they work on any PC; the local root comes from the OneDrive client's registry entry.

@@ -122,19 +122,22 @@ namespace Catalyzer
         public static async Task<string> Retire(string fullName)
         {
             var name = fullName.Substring(fullName.IndexOf('/') + 1);
-            var owner = fullName.Substring(0, fullName.IndexOf('/'));
             var target = name.StartsWith("RETIRE--", StringComparison.OrdinalIgnoreCase) ? name : "RETIRE--" + name;
-            string now = fullName;
+            bool archived;
             using (var d = await Call(HttpMethod.Get, "repos/" + fullName))
             {
-                bool archived = d.RootElement.TryGetProperty("archived", out var a) && a.GetBoolean();
-                if (archived && target != name)
-                    using (var _u = await Call(new HttpMethod("PATCH"), "repos/" + fullName, new { archived = false })) { }   // an archived repo can't be renamed
+                archived = d.RootElement.TryGetProperty("archived", out var a) && a.GetBoolean();
+                fullName = d.RootElement.GetProperty("full_name").GetString();   // follows a redirect from an old name
+                name = fullName.Substring(fullName.IndexOf('/') + 1);
             }
+            if (target == name && archived) return fullName;                       // already retired: nothing to do
             if (target != name)
-                using (var r = await Call(new HttpMethod("PATCH"), "repos/" + fullName, new { name = target })) now = r.RootElement.GetProperty("full_name").GetString();
-            using (var r2 = await Call(new HttpMethod("PATCH"), "repos/" + now, new { archived = true })) { }
-            return now ?? owner + "/" + target;
+            {
+                if (archived) using (var _u = await Call(new HttpMethod("PATCH"), "repos/" + fullName, new { archived = false })) { }   // an archived repo can't be renamed
+                using (var r = await Call(new HttpMethod("PATCH"), "repos/" + fullName, new { name = target })) fullName = r.RootElement.GetProperty("full_name").GetString();
+            }
+            using (var r2 = await Call(new HttpMethod("PATCH"), "repos/" + fullName, new { archived = true })) { }
+            return fullName;
         }
 
         /// <summary>Delete a repo for good. Needs the delete_repo permission, which git's sign-in usually lacks: then

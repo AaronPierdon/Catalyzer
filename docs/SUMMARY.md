@@ -46,6 +46,25 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
   out, make its Lab folder, or start a new project inside it. The same lines are in the card's right-click menu, so
   existing repos (MAWP, Nexus...) can join The Lab. Each change commits `catalyzer.json` alone and pushes it.
 
+### Group repos and clean up (1.7.0)
+- **Group repos:** Music, Literature, Art and Video projects go **in a group** by default (Music: this year's), one
+  folder each in OneDrive (`<Lab>/Music/2026/Song A`), with no repo of their own; NEW PROJECT lists the type's groups
+  and makes a new one (year, album, genre, series... or Unsorted) when asked. Names can have spaces.
+- **Git reads straight from OneDrive:** a group keeps only its documents and project files in git (music: the
+  `.bwproject`, notes); audio stays in OneDrive. Its git folder lives beside the repos, never in OneDrive.
+- **Group sync** commits and pushes by itself when Catalyzer starts (catching up after a crash), every 10 minutes and
+  when Bitwig closes; a PC that was behind catches up without touching a file. The GROUP chip shows the count and the
+  last sync (✓ 3M, SYNC ✗, ATTACH on a PC where it isn't set up yet); its menu syncs now, starts a new song here,
+  *Track files…*, and lists the members (open, notes, retire or remove).
+- **Retire or remove** (every card's menu, and each group member): one summary of everything that will happen, then
+  one button. Retire (default) renames the repo `RETIRE--<name>` and archives it; Delete needs the typed name (and a
+  GitHub permission git's sign-in doesn't have: it opens the repo's settings instead); the folder goes to the
+  Recycle Bin, the Lab folder to OneDrive's recycle bin; unpushed work stops it; projects inside are taken out.
+- **The Lab repo** (Settings → The Lab → CREATE): `TheLab`, private: the groups, settings that follow you to other
+  PCs, and an index of every project for the phone; kept current by itself.
+- **Guardrails:** NEW PROJECT warns at 50 repos of a type and wants a deliberate *Make it anyway* at 100; a group
+  warns at 800 MB and goes red at 1 GB.
+
 ### Starting and managing projects
 - **First-run welcome:** pick the projects folder; GitHub works through the PC's existing git sign-in (nothing
   stored).

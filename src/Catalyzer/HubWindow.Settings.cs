@@ -129,7 +129,15 @@ namespace Catalyzer
             b.Children.Add(LabSetup(() => { if (_drawerOpen) BuildSettings(); }));
             b.Children.Add(Cz.Mono("SOURCE FOLDER (REPOS)", 10, "CzTextDimBrush").Also(t => t.Margin = new Thickness(0, 10, 0, 6)));
             b.Children.Add(Cz.Mono(ProjectsRoot.ToUpperInvariant(), 11.5, "CzTextBrush").Also(t => { t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 0, 0, 4); }));
-            b.Children.Add(Note("Where code and documents live (git repos, never inside OneDrive). NEW PROJECT makes the repo here; Project folders below scans it."));
+            b.Children.Add(Note("Where code and documents live: git repos, and the git folders of group repos (never inside OneDrive). NEW PROJECT makes the repo here; Project folders below scans it."));
+            b.Children.Add(Cz.Mono("THE LAB REPO", 10, "CzTextDimBrush").Also(t => t.Margin = new Thickness(0, 10, 0, 6)));
+            var lr = new WrapPanel();
+            bool hasLabRepo = Lab.LabRepo.Exists(ProjectsRoot);
+            lr.Children.Add(Cz.Mono(hasLabRepo ? Lab.LabRepo.Name.ToUpperInvariant() + "  //  KEPT CURRENT   " : "NOT MADE YET   ", 11, hasLabRepo ? "CzOkBrush" : "CzTextFaintBrush").Also(t => { t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(0, 0, 8, 8); }));
+            if (!hasLabRepo) lr.Children.Add(new CzButton("CREATE", () => _ = CreateLabRepo(), "\uE710", primary: true) { Margin = new Thickness(0, 0, 8, 8) });
+            else lr.Children.Add(new CzButton("UPDATE NOW", () => _ = UpdateLabRepo(true), "\uE72C") { Margin = new Thickness(0, 0, 8, 8) });
+            b.Children.Add(lr);
+            b.Children.Add(Note("A small private repo for The Lab itself: its groups, settings that follow you to other PCs, and an index of every project for the phone. Rebuilt from each project's own catalyzer.json, never the truth."));
 
             // ---------------- VISUALS
             bool remote = Visuals.Remote;

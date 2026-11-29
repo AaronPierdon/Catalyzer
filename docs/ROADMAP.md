@@ -46,57 +46,11 @@ the Lab folder; LAB button), R11's types (nine, product words), the Lab keys (`i
     until its chat does this.
   - Size: M
 
-### K — Lab Stage 1.5: group repos, the Lab repo, clean up (agreed 2026-11-29, next build)
-From the voice handover ("Decided after MVP1 shipped"). The rule: **too many repos is the problem, not too many
-projects in a repo.** Content projects (songs, books, art, videos) live as folders in **group repos**; git reads them
-straight from OneDrive. Tested only on throwaway repos and `<Lab>/_LabTest`.
-- **R28 Lab layout by type**: one project, one folder, under a type container: `<Lab>/<Type>/<project or group>/...`
-  (`Hardware/MOSS-HW`, `Music/2026/Song A`). `lab` in catalyzer.json becomes a relative path; a single name still
-  works.
-  - Decided: 1.6.0 hasn't made real Lab folders yet (MOSS waits for this), so nothing moves.
-  - Size: S
-- **R29 Group repos**: a group is a project with `"group": "<kind>"` (music: year, album, genre; books and other
-  content: series, universe, genre, year, area; every type: misc, an "Unsorted" bin). Its work tree is its OneDrive
-  folder (`<Lab>/Music/2026`), its members are sub-folders with their own catalyzer.json (`parent` = the group's
-  id), and its GitHub repo is `<Type>-<Group>` (private).
-  - Decided: `parent` stays the logical tree (MOSS holds MOSS-HW, separate repos); a group is storage. Both are read
-    from the manifests: no index is the truth.
-  - Decided: NEW PROJECT for Music, Literature, Art, Video defaults to "in a group" (Music: this year's), with
-    "its own repo" one click away; the others default to their own repo. It lists the type's groups + *new group*.
-  - Decided: groups show as cards; members don't (a group chip lists them: "42 SONGS", open folder).
-  - Size: L
-- **R30 Git reads straight from OneDrive**: the group's git directory lives in `source\repos\.lab\<repo>.git`
-  (never in OneDrive); the OneDrive folder holds only a one-line `.git` file with a *relative* path (works on any PC
-  with the same layout under the profile). A `.gitignore` allowlist tracks only what belongs in git (music:
-  `*.bwproject`, `*.md`, catalyzer.json; audio and Bitwig's own files stay OneDrive files); a file picker adds more.
-  - **Group sync**: fetch → if GitHub is ahead, `reset --mixed` to it (OneDrive already brought the files; nothing on
-    disk changes) → commit what differs → push. The work tree is the truth; a diverged history is kept as a local
-    backup ref, never lost. Runs on start (catches up after a crash or a closed Catalyzer), every 10 minutes, and
-    when Bitwig closes. Files OneDrive has locked mid-sync: retried, warned only if it keeps failing.
-  - **Attach on another PC**: a group whose `.git` file points nowhere gets ATTACH: clone the GitHub repo into its git
-    directory and `reset --mixed`.
-  - Spike done 2026-11-29 on `_LabTest`: separate git dir, relative `.git` file through `[+]`, the allowlist, and the
-    behind-PC `reset --mixed` all worked.
-  - Size: L
-- **R31 The Lab repo**: one small private repo, `TheLab` in source\repos: `lab.json` (groups per type, where their
-  work trees are, Lab-wide settings that follow Aaron across PCs: Lab root, guardrails, allowlists) and `index.json`
-  (every project's id, name, type, parent, group, folder, last changed: the phone's cache). Written and pushed by The
-  Lab; never the truth for who belongs where (each project's own file is); REBUILD remakes it from the files.
-  - Size: M
-- **R32 Clean up and remove** (day one, must work): REMOVE on a project's menu opens one summary of everything that
-  will go, approved first:
-  - GitHub: **Retire** (default: rename `RETIRE--<name>`, then archive; reversible) · **Delete** (typed name; needs
-    the GitHub delete permission, which git's sign-in usually lacks: then it opens the repo's settings page) · keep;
-  - this PC: the local clone to the Recycle Bin (refused with unpushed or uncommitted work unless typed) · keep;
-  - OneDrive: the Lab folder to OneDrive's recycle bin (~30 days) · keep;
-  - a project in a group: Retire renames its folder `RETIRE--<name>`; Remove sends it to the recycle bin; both
-    commit in the group (history keeps it);
-  - children are listed, and are taken out of it (parent cleared) or the removal stops.
-  - Size: M
-- **R33 Guardrails**: repos per type (own repos + groups): a warning at 50, red at 100 with a deliberate override in
-  NEW PROJECT; a group repo warns at 800 MB and goes red at 1 GB (suggests splitting, e.g. 2027a / 2027b).
-  - Size: S
-- Then **R22 MOSS** (chunk H) on the new layout.
+### K — Lab Stage 1.5 (built in 1.7.0)
+R28 layout by type, R29 group repos, R30 git reading OneDrive + group sync, R31 the Lab repo, R32 retire or remove,
+R33 guardrails: built and tested (SUMMARY, ARCHITECTURE). Left: R22 MOSS (chunk H) on the new layout.
+- Known limit: deleting a GitHub repo needs the `delete_repo` permission, which git's sign-in doesn't carry; Delete
+  opens the repo's settings page instead. Retire works.
 
 ## Next
 ### I — Lab Stage 2: adoption (agreed 2026-11-29)
