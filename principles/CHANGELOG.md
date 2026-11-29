@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what changed and **what an app must do**.
 
+## 7.4.0 — 2026-11-29
+**Records, the Lab root, and the 100 MB rule** (07): a Records type for file-cabinet repos; `_Inbox` and `_Archive` at
+the Lab folder's root; nothing over 100 MB is ever committed (GitHub refuses it; it stays in the Lab folder).
+
+**What an app must do:** nothing. Bump `.catalyzer-principles` to `7.4.0` when next touched.
+
 ## 7.3.0 — 2026-11-29
 **Group repos, and the OneDrive rule made exact** (07). Content projects (songs, books, art, videos) live as folders
 in group repos (a year, an album, a series, or Unsorted), not a repo each. The rule is now: **a `.git` folder is never

@@ -302,8 +302,12 @@ namespace Catalyzer.Lab
                 await Task.Delay(retryDelayMs);
             }
             if (add.code != 0) { r.Warn = r.Say = "FILES STAYED LOCKED (ONEDRIVE STILL SYNCING?): " + GitHub.First(add.output); return r; }
-            var st = await G("status --porcelain=v1 -z");
-            var changed = st.output.Split('\0', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Length > 3 ? x.Substring(3) : x).ToList();
+            // GitHub refuses files over 100 MB: never commit one (it stays a OneDrive file), and say so
+            var staged = (await G("diff --cached --name-only -z")).output.Split('\0', StringSplitOptions.RemoveEmptyEntries);
+            var tooBig = staged.Where(f => { try { var fi = new FileInfo(Path.Combine(WorkTree, f)); return fi.Exists && fi.Length > LabTypes.GitHubFileLimit; } catch { return false; } }).ToList();
+            foreach (var f in tooBig) await G("reset -q -- \"" + f + "\"");
+            if (tooBig.Count > 0) r.Warn = "LEFT OUT (OVER 100 MB, GITHUB'S LIMIT): " + string.Join(", ", tooBig.Take(3));
+            var changed = (await G("diff --cached --name-only -z")).output.Split('\0', StringSplitOptions.RemoveEmptyEntries).ToList();
             if (changed.Count > 0)
             {
                 var msg = message ?? AutoMessage(changed);
@@ -335,7 +339,7 @@ namespace Catalyzer.Lab
                     else { r.Warn = "PUSH FAILED: " + GitHub.First(p.output); }
                 }
             }
-            r.Ok = r.Warn == null || r.Offline;
+            r.Ok = r.Warn == null || r.Offline || r.Warn.StartsWith("LEFT OUT");
             r.Say = (r.Committed ? "COMMITTED" : "NOTHING NEW") + (r.Pushed ? " + PUSHED" : "") + (r.MovedToRemote ? "  //  CAUGHT UP WITH GITHUB" : "") +
                     (r.KeptBackup ? "  //  OLD LOCAL HISTORY KEPT (REFS/LAB-BACKUP)" : "") + (r.Offline ? "  //  OFFLINE: PUSHES NEXT TIME" : "") + (r.Warn != null && !r.Offline ? "  //  " + r.Warn : "");
             return r;
@@ -381,6 +385,27 @@ namespace Catalyzer.Lab
         }
 
         private static string Esc(string seg) => seg.Replace("\\", "\\\\").Replace("[", "\\[").Replace("]", "\\]").Replace("*", "\\*").Replace("?", "\\?");
+
+        /// <summary>Rewrite the Lab's part of the allowlist from the current settings, keeping every line below the marker
+        /// (and, in a list made before the marker existed, every line that isn't the Lab's own). True if it changed.</summary>
+        public bool RefreshAllowlist(string type)
+        {
+            var gi = Path.Combine(WorkTree, ".gitignore");
+            var old = File.Exists(gi) ? File.ReadAllLines(gi).ToList() : new List<string>();
+            var head = LabTypes.Allowlist(type).TrimEnd('\n').Split('\n').ToList();
+            int at = old.IndexOf(LabTypes.AllowlistMarker);
+            List<string> tail;
+            if (at >= 0) tail = old.Skip(at + 1).ToList();
+            else
+            {
+                var labOwn = new HashSet<string>(head);
+                tail = old.Where(l => l.Trim().Length > 0 && !l.StartsWith("#") && !labOwn.Contains(l) && !(l.StartsWith("!/*/") && !l.Substring(4).Contains('/'))).ToList();
+            }
+            var text = string.Join("\n", head.Concat(tail)) + "\n";
+            if (File.Exists(gi) && File.ReadAllText(gi).Replace("\r\n", "\n") == text) return false;
+            File.WriteAllText(gi, text, new UTF8Encoding(false));
+            return true;
+        }
 
         /// <summary>Add lines to the allowlist (TRACK FILES): "!/Song A/mix notes.pdf". Returns how many were new.</summary>
         public int Track(IEnumerable<string> relFiles)

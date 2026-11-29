@@ -61,6 +61,7 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 | `OneDrive` | `Lab/OneDrive.cs` | MSAL sign-in, Graph calls (item by path, create folder, children) with retries, local ↔ OneDrive paths |
 | `LabCreate`, `LabFolder`, `LabRoot` | `Lab/LabCreate.cs` | NEW PROJECT without UI: checks, templates by type, commit, GitHub, topics, the Lab folder (cloud first) |
 | `GroupRepo` | `Lab/GroupRepo.cs` | a group repo: create (separate git dir + relative pointer + allowlist), members, sync, attach, track, size |
+| `LabSettings` | `Lab/LabSettings.cs` | per-type and sync settings: tolerant JSON, safe values only, defaults from LabTypes |
 | `LabRepo` | `Lab/LabRepo.cs` | TheLab repo: lab.json + index.json, written on change, committed alone |
 | `LabRemove` | `Lab/LabRemove.cs` | retire or remove: the plan, its summary, the steps (the outside world passed in, so tests fake it) |
 | `HubWindow.Groups` | `HubWindow.Groups.cs` | group cards (a project source over `<Lab>/<Type>/*`), the GROUP chip, sync triggers, the Lab repo, the REMOVE dialog |

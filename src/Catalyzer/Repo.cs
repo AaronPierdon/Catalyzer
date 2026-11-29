@@ -158,6 +158,7 @@ namespace Catalyzer
                 var name = Path.GetFileName(c.Path).ToLowerInvariant();
                 var full = Path.Combine(Folder, c.Path.Replace('/', Path.DirectorySeparatorChar));
                 if (SecretNames.Contains(name) || name.StartsWith(".env.") || SecretExt.Any(x => name.EndsWith(x)) || name.Contains("secret") || name.Contains("password")) c.Risk = "MIGHT HOLD A SECRET";
+                else if (File.Exists(full) && new FileInfo(full).Length > Lab.LabTypes.GitHubFileLimit) c.Risk = "TOO BIG FOR GITHUB (" + (new FileInfo(full).Length >> 20) + " MB, LIMIT 100): KEEP IT IN THE LAB FOLDER";
                 else if (File.Exists(full) && new FileInfo(full).Length > BigFile) c.Risk = "BIG FILE (" + (new FileInfo(full).Length >> 20) + " MB)";
                 else if (c.Code == " M" && eolChecks++ < 150 && Git("diff --ignore-cr-at-eol --quiet -- \"" + c.Path + "\"").code == 0) c.Risk = "ONLY LINE ENDINGS CHANGED";
             }
@@ -272,6 +273,8 @@ namespace Catalyzer
             if (!s.CanCommit) return (false, "NOT COMMITTED  //  " + (s.LockedBy ?? s.Why));
             var known = new HashSet<string>(s.Changes.Select(c => c.Path), StringComparer.Ordinal);
             var list = paths.Where(p => known.Contains(p) && !IsScratch(p)).Distinct().ToList();
+            var tooBig = list.Where(p => { try { var fi = new FileInfo(Path.Combine(Folder, p)); return fi.Exists && fi.Length > Lab.LabTypes.GitHubFileLimit; } catch { return false; } }).ToList();
+            if (tooBig.Count > 0) return (false, "NOT COMMITTED  //  OVER 100 MB, GITHUB WOULD REFUSE IT: " + string.Join(", ", tooBig.Take(2)).ToUpperInvariant() + "  //  KEEP IT IN THE LAB FOLDER");
             if (list.Count == 0) return (false, "THOSE FILES HAVE NO CHANGES ANY MORE  //  REFRESH");
             var tmp = Path.Combine(Path.GetTempPath(), "catalyzer-" + Guid.NewGuid().ToString("N"));
             try

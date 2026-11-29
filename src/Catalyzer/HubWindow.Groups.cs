@@ -60,28 +60,37 @@ namespace Catalyzer
             if (Prefs.Offline) return;
             _board.Changed += () =>
             {
-                if (!_groupsStarted) { _groupsStarted = true; Dispatcher.BeginInvoke(new Action(() => _ = SyncGroups("start", null)), DispatcherPriority.Background); }
+                if (!_groupsStarted) { _groupsStarted = true; if (LabSettings.Current.SyncAtStart) Dispatcher.BeginInvoke(new Action(() => _ = SyncGroups("start", null)), DispatcherPriority.Background); }
                 LabRepoSoon();
             };
             _groupTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(10) };
             _groupTimer.Tick += (s, e) => _ = SyncGroups("timer", null);
-            _groupTimer.Start();
+            ApplySyncSettings();
             _bitwigTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
             _bitwigTimer.Tick += (s, e) =>
             {
                 bool open;
-                try { open = Process.GetProcesses().Any(x => { try { return x.ProcessName.StartsWith("Bitwig", StringComparison.OrdinalIgnoreCase); } catch { return false; } }); }
+                if (LabSettings.Current.SyncApps.Count == 0) { _bitwigWasOpen = false; return; }
+                try { open = Process.GetProcesses().Any(x => { try { return LabSettings.Current.ClosingTriggers(x.ProcessName); } catch { return false; } }); }
                 catch { return; }
                 if (_bitwigWasOpen && !open)
                 {
-                    Log.Write("Bitwig closed: syncing the music groups");
+                    Log.Write("a sync app closed (" + string.Join(", ", LabSettings.Current.SyncApps) + "): syncing the groups");
                     var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };   // let it finish writing
-                    t.Tick += (s2, e2) => { t.Stop(); _ = SyncGroups("bitwig", "music"); };
+                    t.Tick += (s2, e2) => { t.Stop(); _ = SyncGroups("app closed", null); };
                     t.Start();
                 }
                 _bitwigWasOpen = open;
             };
             _bitwigTimer.Start();
+        }
+
+        /// <summary>The interval from the settings (0 = off).</summary>
+        private void ApplySyncSettings()
+        {
+            if (_groupTimer == null) return;
+            _groupTimer.Stop();
+            if (LabSettings.Current.SyncMinutes > 0) { _groupTimer.Interval = TimeSpan.FromMinutes(LabSettings.Current.SyncMinutes); _groupTimer.Start(); }
         }
 
         private IEnumerable<Project> Groups(string type = null) => _board.Items.Where(p => FactsOf(p) is var f && f.Group != null && (type == null || f.Type == type));
@@ -231,7 +240,7 @@ namespace Catalyzer
             try
             {
                 var e = LabEntriesNow();
-                var say = await LabRepo.Update(ProjectsRoot, LabRepo.LabJson(Prefs.Value.LabPath, e), LabRepo.IndexJson(e));
+                var say = await LabRepo.Update(ProjectsRoot, LabRepo.LabJson(Prefs.Value.LabPath, e, LabSettings.Current), LabRepo.IndexJson(e));
                 if (say != null || loud) Log.Write(say ?? "THE LAB REPO IS UP TO DATE", show: loud);
             }
             catch (Exception ex) { Log.Write("lab repo: " + ex.Message, show: loud); }
@@ -244,7 +253,7 @@ namespace Catalyzer
                 if (Prefs.Value.GitHubLogin == null) { var login = await GitHub.Login(); Prefs.Save(x => x.GitHubLogin = login); }
                 if (await GitHub.Has(LabRepo.Name)) { Say("GITHUB ALREADY HAS " + LabRepo.Name.ToUpperInvariant() + "  //  CLONE IT FROM THE GITHUB PANEL"); return; }
                 var e = LabEntriesNow();
-                var why = await LabRepo.Create(ProjectsRoot, LabRepo.LabJson(Prefs.Value.LabPath, e), LabRepo.IndexJson(e), GitHub.Create);
+                var why = await LabRepo.Create(ProjectsRoot, LabRepo.LabJson(Prefs.Value.LabPath, e, LabSettings.Current), LabRepo.IndexJson(e), GitHub.Create);
                 Log.Write(why ?? "THE LAB REPO IS MADE (PRIVATE, " + LabRepo.Name + ")", show: true);
             }
             catch (Exception ex) { Log.Write("lab repo: " + ex.Message, show: true); }

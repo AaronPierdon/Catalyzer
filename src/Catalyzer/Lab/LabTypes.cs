@@ -44,6 +44,7 @@ namespace Catalyzer.Lab
             new LabType { Id = "music", Label = "Music", Glyph = "", Hint = "a track, an album", LabFolders = new[] { "Projects", "Stems", "Samples", "Exports" }, Grouped = true, GroupKinds = new[] { "year", "album", "genre" }, Tracked = new[] { "*.bwproject", "*.txt" } },
             new LabType { Id = "business", Label = "Business", Glyph = "", Hint = "a venture; can hold other projects", LabFolders = new[] { "Branding", "Finance", "Legal", "Marketing" } },
             new LabType { Id = "organization", Label = "Organization", Glyph = "", Hint = "a group of people, a nonprofit", LabFolders = new[] { "People", "Meetings", "Documents" } },
+            new LabType { Id = "records", Label = "Records", Glyph = "\uE7C3", Hint = "lists, data, logs, backups: a file cabinet AI can edit", LabFolders = new[] { "Backups", "Media" } },
             new LabType { Id = "collection", Label = "Collection", Glyph = "", Hint = "a bare container for related projects", Container = true },
         };
 
@@ -167,10 +168,18 @@ namespace Catalyzer.Lab
                 "/*/*",
                 "!/*/catalyzer.json", "!/*/*.md",
             };
-            foreach (var t in Find(type)?.Tracked ?? Array.Empty<string>()) lines.Add("!/*/" + t);
+            foreach (var t in LabSettings.Current.Tracked(type)) lines.Add("!/*/" + t);
+            lines.Add(AllowlistMarker);
             foreach (var x in extra ?? Enumerable.Empty<string>()) if (!string.IsNullOrWhiteSpace(x)) lines.Add(x.Trim());
             return string.Join("\n", lines) + "\n";
         }
+
+        /// <summary>Lines below this one in a group's .gitignore are yours (TRACK FILES or by hand): The Lab keeps them when it
+        /// rewrites the list above (Settings → The Lab → what git tracks → APPLY TO EXISTING GROUPS).</summary>
+        public const string AllowlistMarker = "# --- yours: TRACK FILES adds here; The Lab keeps these when it updates the list above ---";
+
+        /// <summary>GitHub refuses files over 100 MB; The Lab never commits one.</summary>
+        public const long GitHubFileLimit = 100L * 1024 * 1024;
 
         public static int RepoWarn = 50, RepoRed = 100;
         public static long GroupWarnBytes = 800L * 1024 * 1024, GroupRedBytes = 1024L * 1024 * 1024;

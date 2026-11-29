@@ -55,6 +55,8 @@ namespace Catalyzer
         public string OneDriveUser { get; set; }
         /// <summary>Another Azure app (client) id for OneDrive sign-in; null = The Lab's own registration.</summary>
         public string OneDriveClientId { get; set; }
+        /// <summary>The Lab's settings (per type, sync) as JSON: this PC's copy of lab.json → "settings" in the TheLab repo.</summary>
+        public string LabSettings { get; set; }
     }
 
     public sealed class CardColorPref

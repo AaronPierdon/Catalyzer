@@ -68,6 +68,9 @@ Organization, and Collection (a bare container for related projects).
 - **Files git shouldn't hold** (photos, media, CAD, drafts in other apps, backups) go in the project's **Lab folder**
   in OneDrive, under its type: `<Lab>/<Type>/<Project>` (`Hardware/MOSS-HW`).
 - **A `.git` folder is never inside OneDrive** (its sync corrupts it). Code repos live in `source\repos`.
+- **The Lab folder's root** holds one folder per type, plus `_Inbox` (drop anything, sort later) and `_Archive`
+  (retired and frozen projects). **Records** is the type for a file cabinet: lists, JSON, text, logs in a plain
+  repo; nothing over 100 MB ever goes into git (GitHub's limit).
 - **Group repos** hold many small content projects (songs, books, art, videos) as folders: `<Lab>/Music/2026/<Song>`.
   The group's OneDrive folder is git's work tree; its git folder lives in `source\repos\.lab\<Type>-<Group>.git`,
   joined by a one-line relative `.git` pointer file. A `.gitignore` allowlist tracks only documents and project files

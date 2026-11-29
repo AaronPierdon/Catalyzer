@@ -224,7 +224,7 @@ namespace Catalyzer.Lab
                 _say("lab", "MAKING THE LAB FOLDER" + (_p.Lab.Cloud && _p.SignedInToOneDrive ? " IN ONEDRIVE" : "") + "...", Tone.Select, true);
                 try
                 {
-                    var r = await LabFolder.Create(_p.Lab, LabTypes.LabPathFor(type.Id, _p.Name), type.LabFolders, _p.SignedInToOneDrive, ct);
+                    var r = await LabFolder.Create(_p.Lab, LabTypes.LabPathFor(type.Id, _p.Name), LabSettings.Current.Folders(type.Id), _p.SignedInToOneDrive, ct);
                     o.LabLocal = r.Local; o.LabWeb = r.WebUrl; o.LabHow = r.How;
                     _say("lab", "LAB FOLDER READY  //  " + (r.How == "cloud" ? "ONEDRIVE: " + OneDrive.Join(_p.Lab.Rel, LabTypes.LabPathFor(type.Id, _p.Name)).ToUpperInvariant() + "  (SYNCS DOWN IN A MOMENT)" : r.Local.ToUpperInvariant()), Tone.Ok, false);
                 }

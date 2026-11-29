@@ -51,11 +51,11 @@ namespace Catalyzer
             void DefaultGroup()
             {
                 var t0 = LabTypes.Find(plan.Type);
-                if (!t0.Grouped || LabNow.Local() == null) { inGroup = false; grp = null; newKind = null; return; }
+                if (!LabSettings.Current.Grouped(t0.Id) || LabNow.Local() == null) { inGroup = false; grp = null; newKind = null; return; }
                 inGroup = true;
                 var groups = Groups(t0.Id).ToList();
                 grp = t0.Id == "music" ? groups.FirstOrDefault(g => Path.GetFileName(g.Folder) == DateTime.Now.Year.ToString()) : groups.OrderByDescending(g => g.Git?.LastWhen ?? DateTime.MinValue).FirstOrDefault();
-                newKind = grp == null ? (t0.Id == "music" ? "year" : "misc") : null;
+                newKind = grp == null ? LabSettings.Current.Kind(t0.Id) : null;
             }
 
             // type
@@ -108,7 +108,8 @@ namespace Catalyzer
                         Refresh();
                     }, lt.Glyph, primary: lt.Id == plan.Type, height: 30, tip: lt.Hint.ToUpperInvariant()) { Margin = new Thickness(0, 0, 8, 8) });
                 }
-                typeHint.Text = t.Label + ": " + t.Hint + "." + (t.LabFolders.Count > 0 ? " Its Lab folder starts with " + string.Join(", ", t.LabFolders) + "." : " It holds other projects; its own repo keeps their shared notes and plans.");
+                var sf = LabSettings.Current.Folders(t.Id);
+                typeHint.Text = t.Label + ": " + t.Hint + "." + (t.Container ? " It holds other projects; its own repo keeps their shared notes and plans." : sf.Count > 0 ? " Its Lab folder starts with " + string.Join(", ", sf) + "." : "");
                 parentBtn.SetLabel(parent == null ? "NOT INSIDE ANOTHER PROJECT  ▾" : "INSIDE " + parent.Name.ToUpperInvariant() + "  ▾");
                 // storage
                 storeRow.Children.Clear();

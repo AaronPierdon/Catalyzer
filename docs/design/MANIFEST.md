@@ -38,6 +38,9 @@ Put a `catalyzer.json` in a project's root folder. Every key is optional, and co
 - The repo is tagged on GitHub with `lab-<type>` and `lab-in-<parent>`; other topics are left alone.
 - Lab folders sit under their type container (`Hardware/MOSS-HW`), whatever the parent: the tree lives here, not in
   folders. A single folder name (1.6.0) still works.
+- **The Lab's settings** live in TheLab's `lab.json` → `settings`: `types.<type>` (`storage` group|repo, `kind`,
+  `folders`, `tracked`) and `sync` (`minutes`, `atStart`, `apps`). A group's `.gitignore` has The Lab's part above
+  the marker line and yours below it.
 - **Group repos:** the group's own catalyzer.json (at its OneDrive folder's root) has `group`; each member is a
   sub-folder with its own catalyzer.json (`id`, `type`, `parent` = the group's id) and `notes.md`. The group's
   `.gitignore` is The Lab's allowlist (R30): add lines with the group chip's *Track files…*, or by hand.

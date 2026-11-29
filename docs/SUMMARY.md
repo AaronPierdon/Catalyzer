@@ -65,6 +65,20 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
 - **Guardrails:** NEW PROJECT warns at 50 repos of a type and wants a deliberate *Make it anyway* at 100; a group
   warns at 800 MB and goes red at 1 GB.
 
+### The Lab's settings and layout (1.8.0)
+- **The Lab folder:** `OneDrive\[+] Me\The Lab` (Aaron's choice, set in Settings → The Lab), kept on the device. Its
+  root: one folder per type (Software, Hardware, Literature, Art, Video, Music, Business, Organization, Records,
+  Collection), plus **_Inbox** (drop anything, sort later) and **_Archive** (retired and frozen projects), made by The
+  Lab.
+- **Records** (a tenth type): a file cabinet of lists, JSON, text and logs in a plain repo AI can edit through GitHub;
+  its backups and media go in its Lab folder. Zips are fine up to GitHub's limit: anything over 100 MB is never
+  committed (the git drawer won't, group sync leaves it out and says so).
+- **Settings → The Lab → Per type:** whether new projects go in a group or their own repo, the default group kind,
+  the starter folders, and what git keeps in a group (e.g. add `*.als` for Ableton); **APPLY** updates existing
+  groups and keeps your own tracked lines. **Group sync:** every 5 / 10 / 30 / 60 minutes or off, at start or not,
+  and which apps closing trigger it (Bitwig by default; add Ableton, REAPER...). These live in TheLab's `lab.json`,
+  so they follow you to other PCs.
+
 ### Starting and managing projects
 - **First-run welcome:** pick the projects folder; GitHub works through the PC's existing git sign-in (nothing
   stored).

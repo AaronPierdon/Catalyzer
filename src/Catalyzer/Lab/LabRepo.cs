@@ -36,7 +36,19 @@ namespace Catalyzer.Lab
         }
 
         /// <summary>lab.json's text (stable: sorted, no timestamps, so an unchanged Lab writes the same bytes).</summary>
-        public static string LabJson(string labRel, IEnumerable<Entry> all)
+        /// <summary>The settings kept in lab.json (null if there's no Lab repo or no settings in it yet).</summary>
+        public static LabSettings ReadSettings(string sourceRoot)
+        {
+            try
+            {
+                var f = Path.Combine(Folder(sourceRoot), "lab.json");
+                if (!File.Exists(f)) return null;
+                return JsonNode.Parse(File.ReadAllText(f)) is JsonObject o && o["settings"] is JsonObject s ? LabSettings.FromJson(s) : null;
+            }
+            catch { return null; }
+        }
+
+        public static string LabJson(string labRel, IEnumerable<Entry> all, LabSettings settings = null)
         {
             var groups = new JsonArray();
             foreach (var g in all.Where(e => e.Group != null).OrderBy(e => e.Type).ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase))
@@ -47,6 +59,7 @@ namespace Catalyzer.Lab
                 ["labRoot"] = labRel,
                 ["guardrails"] = new JsonObject { ["reposWarn"] = LabTypes.RepoWarn, ["reposRed"] = LabTypes.RepoRed, ["groupWarnMB"] = LabTypes.GroupWarnBytes / (1024 * 1024), ["groupRedMB"] = LabTypes.GroupRedBytes / (1024 * 1024) },
                 ["groups"] = groups,
+                ["settings"] = (settings ?? LabSettings.Current).ToJson(),
             };
             return o.ToJsonString(Opt) + "\n";
         }

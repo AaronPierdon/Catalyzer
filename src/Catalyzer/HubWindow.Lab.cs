@@ -46,6 +46,8 @@ namespace Catalyzer
                 State = LabBadge,
                 Menu = LabEntries,
             });
+            LoadLabSettings();
+            if (!Prefs.Offline) EnsureLabRoot();
             InitGroups();
             _odUser = Prefs.Value.OneDriveUser;   // shown at once; confirmed (or cleared) quietly below
             if (!Prefs.Offline) _ = CheckOneDrive();
@@ -242,7 +244,7 @@ namespace Catalyzer
             Say("MAKING THE LAB FOLDER FOR " + p.Name.ToUpperInvariant() + "...");
             try
             {
-                var r = await LabFolder.Create(lab, name, LabTypes.Find(f.Type)?.LabFolders ?? Array.Empty<string>(), OneDriveOn);
+                var r = await LabFolder.Create(lab, name, f.Type != null ? LabSettings.Current.Folders(f.Type) : Array.Empty<string>(), OneDriveOn);
                 if (f.Lab == null && Confirmable(p))
                 {
                     LabManifest.Set(p.Folder, new Dictionary<string, JsonNode> { [LabManifest.KeyLab] = name, [LabManifest.KeyId] = f.Id ?? LabTypes.NewId(p.Name, _board.Items.Select(x => FactsOf(x).Id).Where(x => x != null)) });
@@ -325,6 +327,100 @@ namespace Catalyzer
             return box;
         }
 
+        // ------------------------------------------------------------------ the Lab's settings and its root
+
+        /// <summary>The settings: the TheLab repo's lab.json when it has them (they follow you across PCs), else this PC's copy.</summary>
+        private void LoadLabSettings()
+        {
+            LabSettings s = null;
+            try { s = LabRepo.ReadSettings(ProjectsRoot); } catch { }
+            if (s == null && Prefs.Value.LabSettings is string j)
+                try { s = LabSettings.FromJson(System.Text.Json.Nodes.JsonNode.Parse(j)); } catch (Exception ex) { Log.Write("lab settings: " + ex.Message); }
+            LabSettings.Current = s ?? new LabSettings();
+        }
+
+        /// <summary>Keep a change: this PC's copy now, the TheLab repo at its next update (half a minute).</summary>
+        private void SaveLabSettings()
+        {
+            Prefs.Save(x => x.LabSettings = LabSettings.Current.ToJson().ToJsonString());
+            ApplySyncSettings();
+            LabRepoSoon();
+        }
+
+        /// <summary>_Inbox (drop anything, sort later) and _Archive (retired and frozen projects) at the Lab's root.</summary>
+        private void EnsureLabRoot()
+        {
+            var local = LabNow.Local();
+            if (local == null || !Directory.Exists(local)) return;
+            foreach (var d in new[] { "_Inbox", "_Archive" })
+                try { Directory.CreateDirectory(Path.Combine(local, d)); } catch (Exception ex) { Log.Write("lab root " + d + ": " + ex.Message); }
+        }
+
+        /// <summary>Settings → The Lab → per type and sync.</summary>
+        private string _labTypeShown = "music";
+        private FrameworkElement LabSettingsEditor()
+        {
+            var box = new StackPanel();
+            var S = LabSettings.Current;
+            box.Children.Add(Cz.Mono("PER TYPE", 10, "CzTextDimBrush").Also(t => t.Margin = new Thickness(0, 12, 0, 6)));
+            var chips = new WrapPanel();
+            foreach (var lt in LabTypes.All.Where(x => !x.Container))
+            {
+                var id = lt.Id;
+                chips.Children.Add(new CzButton(lt.Label.ToUpperInvariant(), () => { _labTypeShown = id; BuildSettings(); }, lt.Glyph, primary: _labTypeShown == id, height: 26) { Margin = new Thickness(0, 0, 6, 6) });
+            }
+            box.Children.Add(chips);
+            var type = LabTypes.Find(_labTypeShown) ?? LabTypes.Find("music");
+            if (type.Grouped)
+            {
+                var st = new WrapPanel { Margin = new Thickness(0, 6, 0, 2) };
+                st.Children.Add(Cz.Mono("NEW ONES GO   ", 10, "CzTextFaintBrush").Also(t => { t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(0, 0, 6, 6); }));
+                st.Children.Add(new CzButton("IN A GROUP", () => { S.Edit(type.Id).Storage = "group"; SaveLabSettings(); BuildSettings(); }, null, primary: S.Grouped(type.Id), height: 26) { Margin = new Thickness(0, 0, 6, 6) });
+                st.Children.Add(new CzButton("IN THEIR OWN REPO", () => { S.Edit(type.Id).Storage = "repo"; SaveLabSettings(); BuildSettings(); }, null, primary: !S.Grouped(type.Id), height: 26) { Margin = new Thickness(0, 0, 6, 6) });
+                box.Children.Add(st);
+                var kd = new WrapPanel { Margin = new Thickness(0, 2, 0, 2) };
+                kd.Children.Add(Cz.Mono("NEW GROUPS BY   ", 10, "CzTextFaintBrush").Also(t => { t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(0, 0, 6, 6); }));
+                foreach (var k in LabTypes.KindsOf(type.Id)) { var kk = k; kd.Children.Add(new CzButton(k.ToUpperInvariant(), () => { S.Edit(type.Id).Kind = kk; SaveLabSettings(); BuildSettings(); }, null, primary: S.Kind(type.Id) == k, height: 26) { Margin = new Thickness(0, 0, 6, 6) }); }
+                box.Children.Add(kd);
+            }
+            box.Children.Add(Cz.Mono("STARTER FOLDERS (COMMAS)", 10, "CzTextFaintBrush").Also(t => t.Margin = new Thickness(0, 8, 0, 4)));
+            var (fRow, fBox) = Field("e.g. Photos, CAD, Test logs", string.Join(", ", S.Folders(type.Id)), 34);
+            fBox.LostKeyboardFocus += (s, e) => { var v = LabSettings.Split(fBox.Text); if (!v.SequenceEqual(S.Folders(type.Id))) { S.Edit(type.Id).Folders = v; SaveLabSettings(); Say(type.Label.ToUpperInvariant() + ": STARTER FOLDERS SAVED (NEW PROJECTS)"); } };
+            box.Children.Add(fRow);
+            if (type.Grouped)
+            {
+                box.Children.Add(Cz.Mono("GIT KEEPS, IN A GROUP (PATTERNS, COMMAS; ALWAYS: CATALYZER.JSON, *.MD)", 10, "CzTextFaintBrush").Also(t => t.Margin = new Thickness(0, 4, 0, 4)));
+                var (tRow, tBox) = Field("e.g. *.bwproject, *.als, *.txt", string.Join(", ", S.Tracked(type.Id)), 34);
+                tBox.LostKeyboardFocus += (s, e) => { var v = LabSettings.Split(tBox.Text); if (!v.SequenceEqual(S.Tracked(type.Id))) { S.Edit(type.Id).Tracked = v; SaveLabSettings(); Say(type.Label.ToUpperInvariant() + ": TRACKED FILES SAVED (NEW GROUPS; APPLY BELOW FOR EXISTING ONES)"); } };
+                box.Children.Add(tRow);
+                var existing = Groups(type.Id).ToList();
+                if (existing.Count > 0)
+                    box.Children.Add(new CzButton("APPLY TO " + existing.Count + " EXISTING GROUP(S)", async () =>
+                    {
+                        foreach (var g in existing)
+                        {
+                            var gr = new GroupRepo(g.Folder);
+                            if (gr.RefreshAllowlist(type.Id)) await SyncGroup(g, "manual");
+                        }
+                        Say(type.Label.ToUpperInvariant() + ": TRACKED FILES UPDATED IN " + existing.Count + " GROUP(S) (YOUR OWN LINES KEPT)");
+                    }, "\uE895", height: 28) { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6) });
+            }
+            box.Children.Add(new CzButton("RESET " + type.Label.ToUpperInvariant() + " TO DEFAULTS", () => { S.Types.Remove(type.Id); SaveLabSettings(); BuildSettings(); }, "\uE777", height: 26) { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 8) });
+
+            box.Children.Add(Cz.Mono("GROUP SYNC", 10, "CzTextDimBrush").Also(t => t.Margin = new Thickness(0, 12, 0, 6)));
+            var every = new WrapPanel();
+            foreach (var (m, label) in new[] { (0, "OFF"), (5, "5 MIN"), (10, "10 MIN"), (30, "30 MIN"), (60, "1 HOUR") })
+            { var mm = m; every.Children.Add(new CzButton(label, () => { S.SyncMinutes = mm; SaveLabSettings(); BuildSettings(); }, null, primary: S.SyncMinutes == m, height: 26) { Margin = new Thickness(0, 0, 6, 6) }); }
+            box.Children.Add(every);
+            box.Children.Add(new CzToggle(S.SyncAtStart, v => { S.SyncAtStart = v; SaveLabSettings(); }, "Sync when The Lab starts (catches up after a crash)") { Margin = new Thickness(0, 6, 0, 6) });
+            box.Children.Add(Cz.Mono("APPS WHOSE CLOSING TRIGGERS A SYNC (COMMAS)", 10, "CzTextFaintBrush").Also(t => t.Margin = new Thickness(0, 4, 0, 4)));
+            var (aRow, aBox) = Field("e.g. Bitwig, Ableton, REAPER", string.Join(", ", S.SyncApps), 34);
+            aBox.LostKeyboardFocus += (s, e) => { var v = LabSettings.Split(aBox.Text); if (!v.SequenceEqual(S.SyncApps)) { S.SyncApps = v; SaveLabSettings(); Say("SYNC APPS SAVED: " + string.Join(", ", v).ToUpperInvariant()); } };
+            box.Children.Add(aRow);
+            box.Children.Add(Note("These follow you to other PCs through the TheLab repo (when it exists). Starter folders apply to new projects; tracked files to new groups, and to existing ones with APPLY."));
+            return box;
+        }
+
         /// <summary>OneDrive's "Always keep on this device" (FILE_ATTRIBUTE_PINNED).</summary>
         private static bool Pinned(string dir) { try { return ((int)File.GetAttributes(dir) & 0x80000) != 0; } catch { return false; } }
 
@@ -342,6 +438,7 @@ namespace Catalyzer
             if (_board.Items.Any(x => dlg.FolderName.StartsWith(x.Folder + "\\", StringComparison.OrdinalIgnoreCase) || string.Equals(dlg.FolderName, x.Folder, StringComparison.OrdinalIgnoreCase)))
             { Say("THAT'S INSIDE A PROJECT'S REPO  //  THE LAB FOLDER MUST NOT BE IN A GIT REPO"); return; }
             Prefs.Save(x => x.LabPath = rel);
+            EnsureLabRoot();
             Say("LAB FOLDER  //  ONEDRIVE / " + rel.ToUpperInvariant());
             _ = VerifyLabInCloud(rel);
             _board.Rescan();

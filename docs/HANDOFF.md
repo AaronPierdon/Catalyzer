@@ -3,7 +3,17 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-11-29 (5): chunk K (Catalyzer 1.7.0)
+## Last session — 2026-11-29 (6): settings and layout (Catalyzer 1.8.0)
+- **Did:** Aaron's decisions: the Lab at `OneDrive\[+] Me\The Lab`; Records type; `_Inbox` and `_Archive`; Settings
+  → The Lab → per type (group or own repo, group kind, starter folders, tracked patterns + APPLY to existing groups)
+  and group sync (interval, at start, apps whose closing triggers it), kept in TheLab's lab.json; nothing over 100 MB
+  committed (git drawer + group sync). Principles 7.4.0.
+- **Verified:** 74 tests (settings round trip and junk, allowlist refresh keeping your lines, 101 MB file left out,
+  Records). The settings editor itself wasn't seen rendered (below the snapshot's fold).
+- **Ready to test:** rename the old Lab folder; make `[+] Me\The Lab`, Always keep on this device; Settings → The
+  Lab → sign in, CHOOSE it (_Inbox and _Archive appear), CREATE the Lab repo; then a song and MOSS.
+
+## Earlier — 2026-11-29 (5): chunk K (Catalyzer 1.7.0)
 - **Did:** group repos (R29) with git reading straight from OneDrive (R30: git dir in `source\repos\.lab`, relative
   `.git` pointer, allowlist), group sync (start, 10 min, Bitwig closing), the Lab repo `TheLab` (R31), Retire or
   remove (R32), guardrails (R33), Lab layout by type (R28). Principles 7.3.0.

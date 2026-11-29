@@ -78,7 +78,7 @@ namespace Catalyzer.Tests
         [Fact]
         public void EveryTypeIsWellFormed()
         {
-            Assert.Equal(9, LabTypes.All.Count);
+            Assert.Equal(10, LabTypes.All.Count);
             Assert.Equal(LabTypes.All.Count, LabTypes.All.Select(t => t.Id).Distinct().Count());
             foreach (var t in LabTypes.All)
             {
