@@ -227,6 +227,16 @@ namespace Catalyzer.Lab
             }
         }
 
+        /// <summary>Send the item at an OneDrive-relative path to OneDrive's recycle bin. False if nothing was there.</summary>
+        public static async Task<bool> DeleteByPath(string rel, CancellationToken ct = default)
+        {
+            var it = await ItemByPath(rel, ct);
+            if (it == null) return false;
+            if (string.IsNullOrEmpty(rel) || Segments(rel).Count() < 2) throw new InvalidOperationException("refusing to delete a top-level OneDrive folder: " + rel);
+            using var _ = await Send(HttpMethod.Delete, "me/drive/items/" + Uri.EscapeDataString(it.Id), null, ct);
+            return true;
+        }
+
         /// <summary>The folders directly inside a folder (names only matter here; up to 1000).</summary>
         public static async Task<List<Item>> Children(string id, CancellationToken ct = default)
         {

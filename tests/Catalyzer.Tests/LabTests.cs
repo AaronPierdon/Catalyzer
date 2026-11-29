@@ -242,13 +242,13 @@ namespace Catalyzer.Tests
             Assert.DoesNotContain("<App>", claude); Assert.DoesNotContain("<Lab>", claude);
             var mf = JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "catalyzer.json"))).AsObject();
             Assert.Equal("moss-hw", (string)mf["id"]); Assert.Equal("hardware", (string)mf["type"]); Assert.Equal("moss", (string)mf["parent"]);
-            Assert.Equal("MOSS-HW", (string)mf["lab"]); Assert.False((bool)mf["code"]);
+            Assert.Equal("Hardware/MOSS-HW", (string)mf["lab"]); Assert.False((bool)mf["code"]);
             Assert.False(mf.ContainsKey("actions"));
             // committed and pushed, nothing left over
             Assert.Equal("", Git(dir, "status --porcelain"));
             Assert.Equal(Git(dir, "rev-parse HEAD"), Git(Path.Combine(Remotes, "MOSS-HW.git"), "rev-parse main"));
             // the Lab folder with Hardware's starter folders
-            foreach (var s in LabTypes.Find("hardware").LabFolders) Assert.True(Directory.Exists(Path.Combine(LabDir, "MOSS-HW", s)), s);
+            foreach (var s in LabTypes.Find("hardware").LabFolders) Assert.True(Directory.Exists(Path.Combine(LabDir, "Hardware", "MOSS-HW", s)), s);
             Assert.Equal("local", o.LabHow);
             Assert.Contains(lines, l => l.StartsWith("check: CHECKS PASSED"));
         }
@@ -273,8 +273,8 @@ namespace Catalyzer.Tests
         {
             var o = await Run(new LabCreate(Plan("MAWP-Family", "collection", false), null));
             Assert.True(o.Ok, o.Error);
-            Assert.True(Directory.Exists(Path.Combine(LabDir, "MAWP-Family")));
-            Assert.Empty(Directory.GetDirectories(Path.Combine(LabDir, "MAWP-Family")));
+            Assert.True(Directory.Exists(Path.Combine(LabDir, "Collection", "MAWP-Family")));
+            Assert.Empty(Directory.GetDirectories(Path.Combine(LabDir, "Collection", "MAWP-Family")));
         }
 
         [Fact]
@@ -283,9 +283,9 @@ namespace Catalyzer.Tests
             Directory.CreateDirectory(Path.Combine(Src, "Taken"));
             var o = await Run(new LabCreate(Plan("Taken", "art", false), null));
             Assert.False(o.Ok); Assert.Contains("ALREADY IN", o.Error);
-            Assert.False(Directory.Exists(Path.Combine(LabDir, "Taken")));
+            Assert.False(Directory.Exists(Path.Combine(LabDir, "Art", "Taken")));
 
-            Directory.CreateDirectory(Path.Combine(LabDir, "InLab"));
+            Directory.CreateDirectory(Path.Combine(LabDir, "Art", "InLab"));
             o = await Run(new LabCreate(Plan("InLab", "art", false), null));
             Assert.False(o.Ok); Assert.Contains("THE LAB ALREADY HAS", o.Error);
             Assert.False(Directory.Exists(Path.Combine(Src, "InLab")));

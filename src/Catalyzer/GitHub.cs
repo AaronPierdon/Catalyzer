@@ -117,6 +117,35 @@ namespace Catalyzer
             catch (Exception ex) when (ex.Message.StartsWith("GitHub 404")) { return false; }
         }
 
+        /// <summary>Retire a repo (principles 05 rule 13): rename it RETIRE--&lt;name&gt; (GitHub keeps redirects), then archive it
+        /// (read-only, reversible). Safe to repeat: an already-retired name isn't renamed again. Returns the new owner/name.</summary>
+        public static async Task<string> Retire(string fullName)
+        {
+            var name = fullName.Substring(fullName.IndexOf('/') + 1);
+            var owner = fullName.Substring(0, fullName.IndexOf('/'));
+            var target = name.StartsWith("RETIRE--", StringComparison.OrdinalIgnoreCase) ? name : "RETIRE--" + name;
+            string now = fullName;
+            using (var d = await Call(HttpMethod.Get, "repos/" + fullName))
+            {
+                bool archived = d.RootElement.TryGetProperty("archived", out var a) && a.GetBoolean();
+                if (archived && target != name)
+                    using (var _u = await Call(new HttpMethod("PATCH"), "repos/" + fullName, new { archived = false })) { }   // an archived repo can't be renamed
+            }
+            if (target != name)
+                using (var r = await Call(new HttpMethod("PATCH"), "repos/" + fullName, new { name = target })) now = r.RootElement.GetProperty("full_name").GetString();
+            using (var r2 = await Call(new HttpMethod("PATCH"), "repos/" + now, new { archived = true })) { }
+            return now ?? owner + "/" + target;
+        }
+
+        /// <summary>Delete a repo for good. Needs the delete_repo permission, which git's sign-in usually lacks: then
+        /// GitHub answers 403/404 and this throws "NEEDS THE DELETE PERMISSION" (the caller opens the repo's settings).</summary>
+        public static async Task Delete(string fullName)
+        {
+            try { using var _ = await Call(HttpMethod.Delete, "repos/" + fullName); }
+            catch (Exception ex) when (ex.Message.StartsWith("GitHub 403") || ex.Message.StartsWith("GitHub 404"))
+            { throw new Exception("NEEDS THE DELETE PERMISSION (GIT'S SIGN-IN DOESN'T HAVE IT): DELETE IT IN THE REPO'S SETTINGS → DANGER ZONE"); }
+        }
+
         /// <summary>The Lab's topics on a repo (lab-&lt;type&gt;, lab-in-&lt;parent&gt;): replaces every lab-* topic, keeps the rest.</summary>
         public static async Task SetLabTopics(string fullName, IList<string> lab)
         {

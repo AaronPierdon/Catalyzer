@@ -22,6 +22,12 @@ namespace Catalyzer.Lab
         public bool CodeByDefault { get; init; }
         /// <summary>A container: it holds other projects and has no starter folders of its own.</summary>
         public bool Container { get; init; }
+        /// <summary>Content types keep many small projects as folders in group repos (R29); NEW PROJECT defaults to a group.</summary>
+        public bool Grouped { get; init; }
+        /// <summary>The kinds of group this type offers (year, album...); "misc" is always added.</summary>
+        public IReadOnlyList<string> GroupKinds { get; init; } = Array.Empty<string>();
+        /// <summary>Besides catalyzer.json and *.md, what git tracks in a member's folder (R30's allowlist).</summary>
+        public IReadOnlyList<string> Tracked { get; init; } = Array.Empty<string>();
         /// <summary>Starter folders inside the project's Lab folder.</summary>
         public IReadOnlyList<string> LabFolders { get; init; } = Array.Empty<string>();
     }
@@ -32,10 +38,10 @@ namespace Catalyzer.Lab
         {
             new LabType { Id = "software", Label = "Software", Glyph = "", Hint = "an app, a tool, a library", CodeByDefault = true, LabFolders = new[] { "Assets", "Screenshots", "Releases", "Backups" } },
             new LabType { Id = "hardware", Label = "Hardware", Glyph = "", Hint = "a physical build, a device", LabFolders = new[] { "Photos", "CAD", "Datasheets", "Test logs", "Parts" } },
-            new LabType { Id = "literature", Label = "Literature", Glyph = "", Hint = "a book, a story, an essay", LabFolders = new[] { "Drafts", "Research", "Images", "Exports" } },
-            new LabType { Id = "art", Label = "Art", Glyph = "", Hint = "visual art, designs", LabFolders = new[] { "Sketches", "Works", "References", "Exports" } },
-            new LabType { Id = "video", Label = "Video", Glyph = "", Hint = "a film, a series, a channel", LabFolders = new[] { "Footage", "Audio", "Project files", "Exports" } },
-            new LabType { Id = "music", Label = "Music", Glyph = "", Hint = "a track, an album", LabFolders = new[] { "Projects", "Stems", "Samples", "Exports" } },
+            new LabType { Id = "literature", Label = "Literature", Glyph = "", Hint = "a book, a story, an essay", LabFolders = new[] { "Drafts", "Research", "Images", "Exports" }, Grouped = true, GroupKinds = new[] { "series", "universe", "genre", "year", "area" }, Tracked = new[] { "*.txt", "*.docx", "*.odt", "*.rtf", "*.fountain" } },
+            new LabType { Id = "art", Label = "Art", Glyph = "", Hint = "visual art, designs", LabFolders = new[] { "Sketches", "Works", "References", "Exports" }, Grouped = true, GroupKinds = new[] { "series", "genre", "year", "area" }, Tracked = new[] { "*.txt", "*.svg" } },
+            new LabType { Id = "video", Label = "Video", Glyph = "", Hint = "a film, a series, a channel", LabFolders = new[] { "Footage", "Audio", "Project files", "Exports" }, Grouped = true, GroupKinds = new[] { "series", "channel", "year", "area" }, Tracked = new[] { "*.txt", "*.srt", "*.fountain" } },
+            new LabType { Id = "music", Label = "Music", Glyph = "", Hint = "a track, an album", LabFolders = new[] { "Projects", "Stems", "Samples", "Exports" }, Grouped = true, GroupKinds = new[] { "year", "album", "genre" }, Tracked = new[] { "*.bwproject", "*.txt" } },
             new LabType { Id = "business", Label = "Business", Glyph = "", Hint = "a venture; can hold other projects", LabFolders = new[] { "Branding", "Finance", "Legal", "Marketing" } },
             new LabType { Id = "organization", Label = "Organization", Glyph = "", Hint = "a group of people, a nonprofit", LabFolders = new[] { "People", "Meetings", "Documents" } },
             new LabType { Id = "collection", Label = "Collection", Glyph = "", Hint = "a bare container for related projects", Container = true },
@@ -57,8 +63,24 @@ namespace Catalyzer.Lab
             if (name.Trim('.').Length == 0) return "NAME CAN'T BE ONLY DOTS";
             if (name.EndsWith(".git", StringComparison.OrdinalIgnoreCase)) return "NAME CAN'T END IN .GIT";
             if (name.StartsWith(RetirePrefix, StringComparison.OrdinalIgnoreCase)) return "RETIRE-- IS FOR RETIRED PROJECTS";
+            if (name.StartsWith("_") || name.StartsWith(".")) return "NAMES CAN'T START WITH _ OR . (THOSE ARE THE LAB'S OWN)";
             var reserved = new[] { "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9" };
             if (reserved.Contains(name.Split('.')[0].ToUpperInvariant())) return "WINDOWS RESERVES THAT NAME";
+            return null;
+        }
+
+        /// <summary>A project inside a group is only a folder (no GitHub repo of its own), so spaces are fine: "Song A".
+        /// Any name OneDrive and Windows allow, up to 80 characters, not RETIRE-- / _ / . at the start.</summary>
+        public static string MemberNameProblem(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return "TYPE A NAME";
+            name = name.Trim();
+            if (name.Length > 80) return "NAME: 80 CHARACTERS AT MOST";
+            if (LabManifest.LabFolderName(name) == null) return "NAME: NO \\ / : * ? \" < > | AND NO DOT AT THE END";
+            if (name.StartsWith(RetirePrefix, StringComparison.OrdinalIgnoreCase)) return "RETIRE-- IS FOR RETIRED PROJECTS";
+            if (name.StartsWith("_") || name.StartsWith(".")) return "NAMES CAN'T START WITH _ OR . (THOSE ARE THE LAB'S OWN)";
+            var reserved = new[] { "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9" };
+            if (reserved.Contains(name.Split('.')[0].Trim().ToUpperInvariant())) return "WINDOWS RESERVES THAT NAME";
             return null;
         }
 
@@ -116,6 +138,55 @@ namespace Catalyzer.Lab
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { id };
             for (var p = parentOf.TryGetValue(id, out var x) ? x : null; p != null && seen.Add(p); p = parentOf.TryGetValue(p, out var up) ? up : null) list.Add(p);
             return list;
+        }
+
+        // ------------------------------------------------------------------ groups and the layout (R28-R30)
+
+        public static IReadOnlyList<string> KindsOf(string type) => (Find(type)?.GroupKinds ?? Array.Empty<string>()).Concat(new[] { "misc" }).ToList();
+
+        /// <summary>"Music" for music: the type container under the Lab root (R28).</summary>
+        public static string Container(string type) => Find(type)?.Label ?? "Other";
+
+        /// <summary>The Lab path (relative to the Lab root) of a project with its own repo: "Hardware/MOSS-HW".</summary>
+        public static string LabPathFor(string type, string name) => Container(type) + "/" + name;
+
+        /// <summary>A group's repo name on GitHub: "Music-2026", "Literature-Unsorted".</summary>
+        public static string GroupRepoName(string type, string group) => Container(type) + "-" + group;
+
+        /// <summary>The .gitignore allowlist for a group (R30): ignore everything, then let in the group's own files
+        /// (README, catalyzer.json, docs) and, in each member folder, catalyzer.json, *.md and the type's own files.</summary>
+        public static string Allowlist(string type, IEnumerable<string> extra = null)
+        {
+            var lines = new List<string>
+            {
+                "# The Lab (R30): git tracks only what's listed here; everything else in this folder stays a OneDrive file.",
+                "# More files: the project's TRACK FILES, or by hand: !/<member>/<path> or !/*/<pattern>.",
+                "/*",
+                "!/.gitignore", "!/README.md", "!/catalyzer.json", "!/docs/", "/docs/*", "!/docs/*.md",
+                "!/*/",
+                "/*/*",
+                "!/*/catalyzer.json", "!/*/*.md",
+            };
+            foreach (var t in Find(type)?.Tracked ?? Array.Empty<string>()) lines.Add("!/*/" + t);
+            foreach (var x in extra ?? Enumerable.Empty<string>()) if (!string.IsNullOrWhiteSpace(x)) lines.Add(x.Trim());
+            return string.Join("\n", lines) + "\n";
+        }
+
+        public static int RepoWarn = 50, RepoRed = 100;
+        public static long GroupWarnBytes = 800L * 1024 * 1024, GroupRedBytes = 1024L * 1024 * 1024;
+
+        /// <summary>Guardrail state for a number of repos: 0 fine, 1 warn, 2 red (R33).</summary>
+        public static int RepoLevel(int count) => count >= RepoRed ? 2 : count >= RepoWarn ? 1 : 0;
+        public static int SizeLevel(long bytes) => bytes >= GroupRedBytes ? 2 : bytes >= GroupWarnBytes ? 1 : 0;
+
+        /// <summary>A Lab path (relative to the Lab root): one or more safe folder names, '/'-separated. Null if unsafe.</summary>
+        public static string LabPath(string v)
+        {
+            if (string.IsNullOrWhiteSpace(v)) return null;
+            var segs = v.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (segs.Length == 0 || segs.Length > 6) return null;
+            foreach (var g in segs) if (LabManifest.LabFolderName(g) == null) return null;
+            return string.Join("/", segs);
         }
 
         /// <summary>GitHub topics for a project: lab-&lt;type&gt; and lab-in-&lt;parent&gt; (lower case, ≤ 50 chars).</summary>

@@ -18,7 +18,7 @@ namespace Catalyzer.Lab
     public static class LabManifest
     {
         public const string FileName = "catalyzer.json";
-        public const string KeyId = "id", KeyType = "type", KeyParent = "parent", KeyLab = "lab", KeyCode = "code";
+        public const string KeyId = "id", KeyType = "type", KeyParent = "parent", KeyLab = "lab", KeyCode = "code", KeyGroup = "group";
 
         private static readonly JsonDocumentOptions ReadOpt = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
         private static readonly JsonSerializerOptions WriteOpt = new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -71,7 +71,7 @@ namespace Catalyzer.Lab
         /// <summary>name and description first, then the Lab keys, then everything else as it was.</summary>
         private static JsonObject Order(JsonObject o)
         {
-            var first = new[] { "name", "description", KeyId, KeyType, KeyParent, KeyLab, KeyCode };
+            var first = new[] { "name", "description", KeyId, KeyType, KeyGroup, KeyParent, KeyLab, KeyCode };
             var n = new JsonObject();
             foreach (var k in first) if (o.TryGetPropertyValue(k, out var v)) n[k] = v?.DeepClone();
             foreach (var kv in o) if (!first.Contains(kv.Key)) n[kv.Key] = kv.Value?.DeepClone();
@@ -95,7 +95,7 @@ namespace Catalyzer.Lab
         /// <summary>A project's Lab facts, read from the raw key → value map Projects.Read keeps (Project.Extra).</summary>
         public sealed class Facts
         {
-            public string Id, Type, Parent, Lab;
+            public string Id, Type, Parent, Lab, Group;
             public bool? Code;
         }
 
@@ -107,7 +107,8 @@ namespace Catalyzer.Lab
                 Id = LabTypes.IsId(X(KeyId)) ? X(KeyId) : null,
                 Type = LabTypes.Find(X(KeyType))?.Id,
                 Parent = LabTypes.IsId(X(KeyParent)) ? X(KeyParent) : null,
-                Lab = LabFolderName(X(KeyLab)),
+                Lab = LabTypes.LabPath(X(KeyLab)),
+                Group = X(KeyGroup) is string g && System.Text.RegularExpressions.Regex.IsMatch(g, "^[a-z]{2,20}$") ? g : null,
             };
             if (X(KeyCode) is string c && bool.TryParse(c, out var b)) f.Code = b;
             return f;

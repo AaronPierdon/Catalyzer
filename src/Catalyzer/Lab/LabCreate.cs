@@ -22,7 +22,8 @@ namespace Catalyzer.Lab
 
         public bool IsSet => LocalOverride != null || !string.IsNullOrWhiteSpace(Rel);
         public string Local() => LocalOverride ?? (Rel == null ? null : OneDrive.ToLocal(OneDrive.LocalRoot(Drive), Rel));
-        public string LocalOf(string folder) => Local() is string l ? Path.Combine(l, folder) : null;
+        /// <summary>A Lab path ("Hardware/MOSS-HW") on this PC.</summary>
+        public string LocalOf(string rel) => Local() is string l ? OneDrive.ToLocal(l, rel) : null;
         public bool Cloud => LocalOverride == null;
         public override string ToString() => LocalOverride ?? ("OneDrive/" + Rel);
     }
@@ -41,25 +42,27 @@ namespace Catalyzer.Lab
             return false;
         }
 
-        /// <summary>Make &lt;Lab&gt;\&lt;name&gt; and its starter folders. An existing folder is reused (so a retry after a
-        /// half-finished run completes it); nothing is ever deleted or overwritten.</summary>
+        /// <summary>Make &lt;Lab&gt;/&lt;rel&gt; ("Hardware/MOSS-HW", parents included) and its starter folders. An existing
+        /// folder is reused (so a retry after a half-finished run completes it); nothing is deleted or overwritten.</summary>
         public static async Task<Result> Create(LabRoot lab, string name, IEnumerable<string> subfolders, bool signedIn, CancellationToken ct = default)
         {
             if (!lab.IsSet) throw new InvalidOperationException("no Lab folder set (Settings → The Lab)");
-            if (LabManifest.LabFolderName(name) == null) throw new ArgumentException("not a folder name: " + name);
+            if (LabTypes.LabPath(name) is not string rel) throw new ArgumentException("not a Lab path: " + name);
+            name = rel;
             var subs = (subfolders ?? Enumerable.Empty<string>()).Where(s => LabManifest.LabFolderName(s) != null).ToList();
 
             if (lab.Cloud && signedIn)
             {
                 var root = await OneDrive.ItemByPath(lab.Rel, ct) ?? throw new IOException("the Lab folder isn't in OneDrive: " + lab.Rel);
                 if (!root.IsFolder) throw new IOException(lab.Rel + " is a file in OneDrive, not a folder");
-                var (item, existed) = await OneDrive.CreateFolder(root.Id, name, reuse: true, ct);
+                OneDrive.Item item = root; bool existed = true;
+                foreach (var seg in OneDrive.Segments(rel)) (item, existed) = await OneDrive.CreateFolder(item.Id, seg, reuse: true, ct);
                 foreach (var s in subs) await OneDrive.CreateFolder(item.Id, s, reuse: true, ct);
                 return new Result { How = "cloud", WebUrl = item.WebUrl, Local = lab.LocalOf(name), Existed = existed };
             }
 
             var local = lab.LocalOf(name) ?? throw new IOException("OneDrive isn't set up on this PC, and you're not signed in to it");
-            if (!Directory.Exists(Path.GetDirectoryName(local))) throw new IOException("the Lab folder isn't on this PC: " + Path.GetDirectoryName(local));
+            if (!Directory.Exists(lab.Local())) throw new IOException("the Lab folder isn't on this PC: " + lab.Local());
             if (File.Exists(local)) throw new IOException(name + " is a file in the Lab, not a folder");
             bool had = Directory.Exists(local);
             Directory.CreateDirectory(local);
@@ -136,7 +139,7 @@ namespace Catalyzer.Lab
             if (_p.LabFolder)
             {
                 _say("check", "CHECKING THE LAB...", Tone.Select, true);
-                try { if (await LabFolder.Exists(_p.Lab, _p.Name, _p.SignedInToOneDrive, ct)) return "THE LAB ALREADY HAS A FOLDER CALLED " + _p.Name.ToUpperInvariant() + "  //  PICK ANOTHER NAME"; }
+                try { if (await LabFolder.Exists(_p.Lab, LabTypes.LabPathFor(_p.Type, _p.Name), _p.SignedInToOneDrive, ct)) return "THE LAB ALREADY HAS " + LabTypes.LabPathFor(_p.Type, _p.Name).ToUpperInvariant() + "  //  PICK ANOTHER NAME"; }
                 catch (OneDrive.NotSignedInException) { }
                 catch (Exception ex) { return "ONEDRIVE: " + ex.Message.ToUpperInvariant(); }
             }
@@ -170,7 +173,7 @@ namespace Catalyzer.Lab
                     [LabManifest.KeyId] = o.Id,
                     [LabManifest.KeyType] = type.Id,
                     [LabManifest.KeyParent] = _p.Parent,
-                    [LabManifest.KeyLab] = _p.LabFolder ? _p.Name : null,
+                    [LabManifest.KeyLab] = _p.LabFolder ? LabTypes.LabPathFor(type.Id, _p.Name) : null,
                     [LabManifest.KeyCode] = _p.Code,
                 });
                 _say("folder", "FOLDER READY  //  " + dir.ToUpperInvariant(), Tone.Ok, false);
@@ -221,9 +224,9 @@ namespace Catalyzer.Lab
                 _say("lab", "MAKING THE LAB FOLDER" + (_p.Lab.Cloud && _p.SignedInToOneDrive ? " IN ONEDRIVE" : "") + "...", Tone.Select, true);
                 try
                 {
-                    var r = await LabFolder.Create(_p.Lab, _p.Name, type.LabFolders, _p.SignedInToOneDrive, ct);
+                    var r = await LabFolder.Create(_p.Lab, LabTypes.LabPathFor(type.Id, _p.Name), type.LabFolders, _p.SignedInToOneDrive, ct);
                     o.LabLocal = r.Local; o.LabWeb = r.WebUrl; o.LabHow = r.How;
-                    _say("lab", "LAB FOLDER READY  //  " + (r.How == "cloud" ? "ONEDRIVE: " + _p.Lab.Rel.ToUpperInvariant() + "/" + _p.Name.ToUpperInvariant() + "  (SYNCS DOWN IN A MOMENT)" : r.Local.ToUpperInvariant()), Tone.Ok, false);
+                    _say("lab", "LAB FOLDER READY  //  " + (r.How == "cloud" ? "ONEDRIVE: " + OneDrive.Join(_p.Lab.Rel, LabTypes.LabPathFor(type.Id, _p.Name)).ToUpperInvariant() + "  (SYNCS DOWN IN A MOMENT)" : r.Local.ToUpperInvariant()), Tone.Ok, false);
                 }
                 catch (Exception ex)
                 {
@@ -254,7 +257,7 @@ namespace Catalyzer.Lab
         {
             var t = Path.Combine(p.PrinciplesDir, "templates");
             var name = p.Name; var what = string.IsNullOrWhiteSpace(p.Description) ? name : p.Description.Trim();
-            var labShown = p.LabFolder && p.Lab != null && p.Lab.IsSet ? p.Lab + "/" + name : "(none yet)";
+            var labShown = p.LabFolder && p.Lab != null && p.Lab.IsSet ? p.Lab + "/" + LabTypes.LabPathFor(type.Id, name) : "(none yet)";
             Directory.CreateDirectory(dir);
             Directory.CreateDirectory(Path.Combine(dir, "docs"));
             if (p.Code) { Directory.CreateDirectory(Path.Combine(dir, "tools")); Directory.CreateDirectory(Path.Combine(dir, "src")); }
