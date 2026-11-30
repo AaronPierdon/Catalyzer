@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what changed and **what an app must do**.
 
+## 9.0.2 — 2026-11-30
+**Pushing a project in The Lab** (05 rule 11): a chat pushes with `git push origin HEAD` (GitHub, if the repo has it),
+never a bare `git push`; Catalyzer saves to OneDrive itself. Catalyzer is Aaron's only front end for pushing.
+
+**What an app must do:** nothing.
+
 ## 9.0.1 — 2026-11-30
 **Flat categories** (07): no `Media` level; Games and Photography added; Products mirrors Projects' categories;
 `[+]` folders (like `Music\Bitwig\[+] Unsorted`) are never projects.

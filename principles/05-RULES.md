@@ -30,6 +30,10 @@ These are never broken. An app's CLAUDE.md can add rules but never loosen these.
     The Lab (Catalyzer's PUSH writes its bundle, then GitHub if it has it), or GitHub for a repo not in The Lab. Don't ask first, and don't save it up
     for the end of the chat or the next chat. One piece of work is one commit (or a few small ones); a chat that
     does three things pushes three times.
+    - **A project in The Lab** (its upstream is `vault`, the history file): a chat commits, then pushes only to
+      GitHub with `git push origin HEAD` if the repo has `origin` (never a bare `git push`: git can't push to a
+      bundle). Catalyzer saves the commits to OneDrive by itself (on its next check, at most 15 minutes, or at once
+      when Aaron opens it). Catalyzer is the only thing that writes the history file.
     - Git runs on Windows through the link (Aaron's credentials, his lock files), so the local repo and its upstream
       (the vault or GitHub) both get it. Never run git from the Linux VM.
     - Link OFF: ask Aaron to click LINK and wait for it (or use the old helper's `git` action). Then commit and push.
