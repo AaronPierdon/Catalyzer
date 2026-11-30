@@ -39,11 +39,12 @@ namespace Catalyzer
         /// <summary>The dialog; <paramref name="inside"/> pre-picks the parent (from a card's menu).</summary>
         private void NewProject(Project inside)
         {
-            var d = Dialog("New project", 680, onEsc: null);
-            d.Body.Children.Add(Para("Pick what it is. The Lab makes its repo (documents, and code if it has any), puts it on GitHub, and gives it a folder in OneDrive for everything else.", 13.5));
+            var d = Dialog("New code project", 680, onEsc: null);
+            d.Body.Children.Add(Para("A repo in the source folder, made from the principles' templates, with a kickoff for a chat. Add it to The Lab to keep its history in OneDrive. For anything that isn't code, use New Lab project.", 13.5));
 
             var lab = LabNow;
-            var plan = new LabCreate.Plan { Type = "software", Code = true, Private = true, GitHub = LabSettings.Current.GitHubDefault("software"), LabFolder = lab.IsSet };
+            var plan = new LabCreate.Plan { Type = "software", Code = true, Private = true, GitHub = LabSettings.Current.GitHubDefault("software"), LabFolder = false };   // 2.0.0: the Lab folder comes from ADD TO THE LAB
+            bool addToLab = lab.IsSet && lab.Local() is string ll && Directory.Exists(ll);
             Project parent = inside;
             // R29: content types go in a group repo by default
             bool inGroup = false; Project grp = null; string newKind = null; bool overrideRed = false;
@@ -62,14 +63,13 @@ namespace Catalyzer
             }
 
             // type
-            d.Body.Children.Add(Caption("what it is"));
-            var typeRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
+            var typeRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 6), Visibility = Visibility.Collapsed };   // 2.0.0: code projects are Software
             d.Body.Children.Add(typeRow);
-            var typeHint = Para("", 12, "CzTextFaintBrush");
+            var typeHint = Para("", 12, "CzTextFaintBrush"); typeHint.Visibility = Visibility.Collapsed;
             d.Body.Children.Add(typeHint);
 
             // name, description
-            d.Body.Children.Add(Caption("name (folder, GitHub repo and Lab folder)"));
+            d.Body.Children.Add(Caption("name (the repo's folder)"));
             var (nameRow, name) = Field("e.g. MOSS");
             d.Body.Children.Add(nameRow);
             d.Body.Children.Add(Caption("what it's for (one line)"));
@@ -137,7 +137,7 @@ namespace Catalyzer
                 }
                 if (inGroup && grp == null && newKind != null && groupName.Text == "") groupName.Text = newKind == "year" ? DateTime.Now.Year.ToString() : newKind == "misc" ? "Misc" : "";
                 groupNameRow.Visibility = inGroup && grp == null && newKind != "misc" ? Visibility.Visible : Visibility.Collapsed;
-                insideCap.Visibility = parentBtn.Visibility = inGroup ? Visibility.Collapsed : Visibility.Visible;
+                insideCap.Visibility = parentBtn.Visibility = Visibility.Collapsed;   // 2.0.0: parents live in The Lab's folders
                 toggles.Children.Clear();
                 if (inGroup)
                 {
@@ -150,13 +150,13 @@ namespace Catalyzer
                     return;
                 }
                 if (t.Id != "software") toggles.Children.Add(new CzToggle(plan.Code, v => { plan.Code = v; if (!v) plan.GitHub = false; Refresh(); }, "Has code") { Margin = new Thickness(0, 0, 24, 8), ToolTip = "ADDS SRC, TOOLS, ARCHITECTURE AND THE BUILD / INSTALL BUTTONS" });
-                toggles.Children.Add(new CzToggle(plan.LabFolder && lab.IsSet, v => { plan.LabFolder = v && lab.IsSet; if (v && !lab.IsSet) Say("SET THE LAB FOLDER FIRST  //  SETTINGS → THE LAB"); Refresh(); }, "Lab folder") { Margin = new Thickness(0, 0, 24, 8) });
+                if (lab.IsSet) toggles.Children.Add(new CzToggle(addToLab, v => { addToLab = v; Refresh(); }, "Add to The Lab") { Margin = new Thickness(0, 0, 24, 8), ToolTip = "ITS HISTORY IN ONEDRIVE  //  THE LAB\\PROJECTS\\SOFTWARE\\<NAME>" });
                 if (LabSettings.GitHubAllowed(t.Id, plan.Code)) toggles.Children.Add(new CzToggle(plan.GitHub, v => { plan.GitHub = v; Refresh(); }, "Also on GitHub") { Margin = new Thickness(0, 0, 24, 8), ToolTip = "CODE ONLY: TO SHOW IT OFF OR WORK ON IT FROM THE CLOUD  //  THE VAULT BACKS IT UP EITHER WAY" });
                 else plan.GitHub = false;
                 if (plan.GitHub) toggles.Children.Add(new CzToggle(plan.Private, v => plan.Private = v, "Private") { Margin = new Thickness(0, 0, 24, 8) });
                 var n = string.IsNullOrWhiteSpace(name.Text) ? "<NAME>" : name.Text.Trim().ToUpperInvariant();
                 where.Text = "REPO  " + Path.Combine(ProjectsRoot, n).ToUpperInvariant() +
-                    (plan.LabFolder && lab.IsSet ? "\nLAB   ONEDRIVE / " + string.Join(" / ", OneDrive.Segments(lab.Rel)).ToUpperInvariant() + " / " + n + (OneDriveOn ? "" : "   (NOT SIGNED IN: MADE IN THE SYNCED COPY)") : "\nLAB   " + (lab.IsSet ? "NONE" : "NONE  //  SETTINGS → THE LAB SETS ONE UP"));
+                    "\nLAB   " + (addToLab ? "THE LAB \\ PROJECTS \\ " + LabV2.CategoryPath("software").ToUpperInvariant() + " \\ " + n + "  (ITS HISTORY IN ONEDRIVE)" : lab.IsSet ? "NOT IN THE LAB (ADD IT LATER FROM ITS CARD)" : "NOT IN THE LAB  //  SETTINGS → THE LAB SETS ONE UP");
                 var own = _board.Items.Count(x => FactsOf(x) is var xf && string.Equals(xf.Type, t.Id) && xf.Group == null && Directory.Exists(Path.Combine(x.Folder, ".git"))) + Groups(t.Id).Count();
                 var lvl = LabTypes.RepoLevel(own + 1);
                 if (lvl > 0)
@@ -256,7 +256,12 @@ namespace Catalyzer
                     Log.Write("new project " + plan.Name + " (" + plan.Type + ") at " + o.Folder + (o.GitHubUrl != null ? " / " + o.GitHubUrl : "") + (o.LabHow != null ? " / lab " + o.LabHow : ""), show: true);
                     Prefs.Save(x => { if (!x.Extra.Contains(o.Folder, StringComparer.OrdinalIgnoreCase)) x.Extra.Add(o.Folder); });   // it's yours: on the board
                     _board.Rescan();
-                    if (LabSettings.Current.VaultOn && Vault.Root(LabNow) is string vroot && Directory.Exists(LabNow.Local())) _ = Vault.Backup(o.Folder, Path.GetFileName(o.Folder), vroot);
+                    if (addToLab && LabNow.Local() is string lroot && Directory.Exists(lroot))
+                    {
+                        var ar = await LabV2.AddRepo(o.Folder, lroot, plan.Description);
+                        Log.Write(plan.Name + ": " + ar.Say, show: true);
+                        _board.Rescan();
+                    }
                     d.Close();
                     Handoff(plan.Name, plan.Description, o.Folder, o.GitHubUrl, o.Version, plan.Code, LabTypes.LabelOf(plan.Type), o.Warnings);
                 }

@@ -25,7 +25,7 @@ namespace Catalyzer
         {
             var p = Prefs.Value;
             var folders = new List<(string dir, string origin)>();
-            foreach (var root in p.ScanRoots ? p.Roots : new List<string>())
+            foreach (var root in p.Roots)   // 2.0.0: the code tab shows every repo again (hide one from its card)
             {
                 try
                 {
@@ -64,6 +64,7 @@ namespace Catalyzer
             var pr = new Project { Id = dir.ToLowerInvariant(), Folder = dir, Name = Path.GetFileName(dir) };
             var extra = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var mf = Path.Combine(dir, ManifestName);
+            if (!File.Exists(mf) && File.Exists(Path.Combine(dir, Lab.LabV2.Meta, Lab.LabV2.Marker))) mf = Path.Combine(dir, Lab.LabV2.Meta, Lab.LabV2.Marker);   // a Lab project's folder
             if (File.Exists(mf))
             {
                 try

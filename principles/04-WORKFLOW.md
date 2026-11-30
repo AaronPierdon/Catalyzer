@@ -18,8 +18,8 @@
 The goal: Aaron opens his phone and a chat is already waiting, linked to the right computer, briefed and ready. No
 remote desktop, no clicking around in the desktop app. **Every new app starts in Catalyzer**: it gives Aaron the setup
 steps and the whole kickoff prompt at once (PROMPTS → *Kickoff*).
-1. **A repo** made from `templates/` (NEW PROJECT): local in `source\repos`, its history in the OneDrive vault;
-   `AaronPierdon/<App>` on GitHub only if Aaron wants it published.
+1. **A repo** made from `templates/` (Catalyzer's *New code project*): local in `source\repos`, added to The Lab
+   for its history in OneDrive; `AaronPierdon/<App>` on GitHub only if Aaron wants it published.
 2. **A Claude project per app, per computer:** `<App>` for the PC, plus `<App> – VM` if the app uses the lab.
    - Create it **in the Claude desktop app on that computer**, from the repo folder, so the folder link belongs to
      the project and every new chat in it starts linked.
@@ -78,8 +78,8 @@ Every chat works with **two repos**: its app, and Catalyzer (the hub, with these
   - `pc/<YYYY-MM-DD>-<topic>` for the PC.
 - Merged or abandoned branches are renamed `retire--<name>`.
 - Commit messages say *what changed and why*, in plain words. They end with the attribution lines the session asks for.
-- **Commit and push after every piece of work** (05 rule 11): locally and to its upstream (the OneDrive vault, or
-  GitHub for a published app), straight away, without asking.
+- **Commit and push after every piece of work** (05 rule 11): locally and to its upstream (OneDrive for a project in
+  The Lab, then GitHub if it has it), straight away, without asking.
 
 ## Handover files (every app repo)
 - `docs/HANDOFF.md` — the baton and Claude's working list: *Last session* (did, verified, ready to test),

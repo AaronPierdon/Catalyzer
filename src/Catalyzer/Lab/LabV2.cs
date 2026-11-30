@@ -1,0 +1,272 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Threading.Tasks;
+
+namespace Catalyzer.Lab
+{
+    /// <summary>
+    /// The Lab, 2.0.0 (spec "Catalyzer spec: idea → project → product", frozen 2026-11-30). The Lab folder holds Ideas,
+    /// Projects and Products. A project is any folder under Projects\ with _Catalyzer\catalyzer.json; its history (a git
+    /// bundle), doc copies and zip backups sit in that same _Catalyzer folder, so copying the folder copies the project.
+    /// Nothing enters The Lab on its own: a repo is added on purpose (<see cref="AddRepo"/>), a non-code project is made
+    /// on purpose (<see cref="NewProject"/>). Pure file and git work, no UI, so it's tested on its own.
+    /// </summary>
+    public static class LabV2
+    {
+        public const string Meta = "_Catalyzer";
+        public const string Marker = "catalyzer.json";
+        public static readonly string[] TopFolders = { "Ideas", "Projects", "Products", "_Inbox", "_Archive", Meta };
+
+        public sealed class Item
+        {
+            public string Id = "", Name = "", Type = "software", Description = "", Created = "";
+            /// <summary>The project's folder in The Lab (this PC's path).</summary>
+            public string Folder = "";
+            /// <summary>Code projects: the repo's folder name in the source folder (the same on every PC).</summary>
+            public string Repo;
+            public bool Git;
+            public string MetaDir => Path.Combine(Folder, Meta);
+            public string MarkerPath => Path.Combine(MetaDir, Marker);
+            public string Bundle => Path.Combine(MetaDir, Vault.SafeName(Name) + ".bundle");
+            public bool IsCode => Repo != null;
+        }
+
+        public sealed class Result { public bool Ok; public string Say = ""; public Item Item; public List<string> Made = new List<string>(); }
+
+        // ------------------------------------------------------------------ layout
+
+        /// <summary>The five top folders and _Catalyzer, nothing else. Choosing the Lab folder calls this; it never
+        /// backs anything up or moves anything.</summary>
+        public static List<string> Ensure(string labRoot)
+        {
+            var made = new List<string>();
+            if (labRoot == null || !Directory.Exists(labRoot)) return made;
+            foreach (var d in TopFolders)
+            {
+                var p = Path.Combine(labRoot, d);
+                if (!Directory.Exists(p)) { Directory.CreateDirectory(p); made.Add(d); }
+            }
+            return made;
+        }
+
+        /// <summary>Where a type's projects go under Projects\ (no Development level): Software, Business... and
+        /// Media\Music, Media\Video, Media\Art.</summary>
+        public static string CategoryPath(string type)
+        {
+            var t = LabTypes.Find(type) ?? LabTypes.Find("software");
+            return (t.DefaultHome ?? t.Label).Replace('/', Path.DirectorySeparatorChar);
+        }
+
+        // ------------------------------------------------------------------ the marker
+
+        public static Item Read(string projectFolder)
+        {
+            var f = Path.Combine(projectFolder, Meta, Marker);
+            if (!File.Exists(f)) return null;
+            try
+            {
+                var o = JsonNode.Parse(File.ReadAllText(f), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })?.AsObject();
+                if (o == null) return null;
+                string S(string k) { try { return o[k]?.GetValue<string>(); } catch { return null; } }
+                bool B(string k) { try { return o[k]?.GetValue<bool>() == true; } catch { return false; } }
+                var it = new Item
+                {
+                    Folder = projectFolder, Id = S("id") ?? "", Name = S("name") ?? Path.GetFileName(projectFolder),
+                    Type = LabTypes.Find(S("type"))?.Id ?? "software", Description = S("description") ?? "", Created = S("created") ?? "",
+                    Repo = string.IsNullOrWhiteSpace(S("repo")) ? null : S("repo"), Git = B("git"),
+                };
+                return it.Id == "" ? null : it;
+            }
+            catch (Exception ex) { Log.Write("lab marker " + f + ": " + ex.Message); return null; }
+        }
+
+        public static void Write(Item it)
+        {
+            Directory.CreateDirectory(it.MetaDir);
+            var o = new JsonObject
+            {
+                ["schema"] = 1,
+                ["id"] = it.Id,
+                ["name"] = it.Name,
+                ["type"] = it.Type,
+                ["description"] = it.Description,
+                ["created"] = it.Created,
+                ["git"] = it.Git || it.IsCode,
+            };
+            if (it.IsCode) o["repo"] = it.Repo;
+            LabManifest.WriteAtomic(it.MarkerPath, o.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");
+        }
+
+        public static string NewId(string name)
+        {
+            var slug = new string((name ?? "").ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray());
+            while (slug.Contains("--")) slug = slug.Replace("--", "-");
+            slug = slug.Trim('-'); if (slug.Length > 40) slug = slug.Substring(0, 40).Trim('-');
+            return (slug == "" ? "project" : slug) + "-" + Guid.NewGuid().ToString("N").Substring(0, 6);
+        }
+
+        // ------------------------------------------------------------------ finding projects
+
+        /// <summary>Every project under &lt;Lab&gt;\Projects (folders with _Catalyzer\catalyzer.json), sub-projects too.
+        /// Folders starting with _ or . are never projects and never searched.</summary>
+        public static List<Item> Scan(string labRoot, int maxDepth = 6)
+        {
+            var list = new List<Item>();
+            var top = labRoot == null ? null : Path.Combine(labRoot, "Projects");
+            if (top == null || !Directory.Exists(top)) return list;
+            void Walk(string dir, int depth)
+            {
+                if (depth > maxDepth) return;
+                string[] subs;
+                try { subs = Directory.GetDirectories(dir); } catch { return; }
+                foreach (var d in subs)
+                {
+                    var n = Path.GetFileName(d);
+                    if (n.StartsWith("_") || n.StartsWith(".")) continue;
+                    try { if ((File.GetAttributes(d) & FileAttributes.ReparsePoint) != 0) continue; } catch { continue; }
+                    if (Read(d) is Item it) list.Add(it);
+                    Walk(d, depth + 1);
+                }
+            }
+            Walk(top, 1);
+            return list;
+        }
+
+        // ------------------------------------------------------------------ add a repo
+
+        /// <summary>ADD TO THE LAB: &lt;Lab&gt;\Projects\Software\&lt;Name&gt; with its marker and starter folders, the repo's
+        /// whole history as _Catalyzer\&lt;Name&gt;.bundle, read-only doc copies, and the repo's "vault" remote pointing at
+        /// the bundle as its upstream. GitHub stays: each push saves to OneDrive, then GitHub. Nothing tracked in the
+        /// repo changes (only .git/config gets the remote).</summary>
+        public static async Task<Result> AddRepo(string repoFolder, string labRoot, string description = "")
+        {
+            var r = new Result();
+            if (labRoot == null || !Directory.Exists(labRoot)) { r.Say = "SET THE LAB FOLDER FIRST  //  SETTINGS → THE LAB"; return r; }
+            if (!Directory.Exists(Path.Combine(repoFolder, ".git"))) { r.Say = "NOT A PLAIN GIT REPO"; return r; }
+            var repo = Path.GetFileName(repoFolder.TrimEnd('\\', '/'));
+            var existing = Scan(labRoot).FirstOrDefault(x => string.Equals(x.Repo, repo, StringComparison.OrdinalIgnoreCase));
+            var it = existing ?? new Item
+            {
+                Id = NewId(repo), Name = repo, Type = "software", Description = description ?? "", Repo = repo, Git = true,
+                Created = DateTimeOffset.Now.ToString("yyyy-MM-ddTHH:mm:sszzz"),
+                Folder = Path.Combine(labRoot, "Projects", CategoryPath("software"), Vault.SafeName(repo)),
+            };
+            if (existing == null && Directory.Exists(it.Folder) && Directory.EnumerateFileSystemEntries(it.Folder).Any())
+            { r.Say = "THE LAB ALREADY HAS A FOLDER CALLED " + Path.GetFileName(it.Folder).ToUpperInvariant() + " THAT ISN'T THIS REPO  //  RENAME ONE FIRST"; return r; }
+            foreach (var d in new[] { "", Meta }.Concat((LabTypes.Find("software")?.LabFolders ?? Array.Empty<string>()).Where(x => x != "Backups")))
+            {
+                var p = Path.Combine(it.Folder, d);
+                if (!Directory.Exists(p)) { Directory.CreateDirectory(p); r.Made.Add(d == "" ? Path.GetFileName(it.Folder) : d); }
+            }
+            Write(it);
+            WriteReadme(it);
+            var (ok, say) = await Vault.AdoptBundle(repoFolder, it.Bundle);
+            r.Item = it;
+            if (!ok) { r.Say = "THE FOLDER IS MADE, BUT THE HISTORY ISN'T SAVED YET: " + say; return r; }
+            r.Ok = true;
+            r.Say = (existing != null ? "ALREADY IN THE LAB, RECONNECTED" : "ADDED TO THE LAB") + "  //  " + RelTo(labRoot, it.Folder).ToUpperInvariant();
+            return r;
+        }
+
+        // ------------------------------------------------------------------ a new (non-code) project
+
+        /// <summary>NEW PROJECT for anything that isn't code: its folder under Projects\&lt;category&gt;, the marker, the type's
+        /// starter folders and docs (README, ROADMAP, NOTES). Git is off.</summary>
+        public static Result NewProject(string labRoot, string name, string type, string description, string parentFolder = null)
+        {
+            var r = new Result();
+            name = (name ?? "").Trim();
+            if (labRoot == null || !Directory.Exists(labRoot)) { r.Say = "SET THE LAB FOLDER FIRST  //  SETTINGS → THE LAB"; return r; }
+            if (name == "" || Vault.SafeName(name) != name) { r.Say = "GIVE IT A NAME (NO \\ / : * ? \" < > |)"; return r; }
+            var t = LabTypes.Find(type) ?? LabTypes.Find("business");
+            var parent = parentFolder ?? Path.Combine(labRoot, "Projects", CategoryPath(t.Id));
+            var it = new Item { Id = NewId(name), Name = name, Type = t.Id, Description = description ?? "", Folder = Path.Combine(parent, name), Created = DateTimeOffset.Now.ToString("yyyy-MM-ddTHH:mm:sszzz") };
+            if (Directory.Exists(it.Folder) && Directory.EnumerateFileSystemEntries(it.Folder).Any()) { r.Say = "THERE'S ALREADY A FOLDER CALLED " + name.ToUpperInvariant() + " THERE"; return r; }
+            Directory.CreateDirectory(it.Folder);
+            foreach (var d in t.LabFolders ?? Array.Empty<string>()) { Directory.CreateDirectory(Path.Combine(it.Folder, d)); r.Made.Add(d); }
+            Write(it);
+            WriteReadme(it);
+            void Doc(string file, string text) { var f = Path.Combine(it.Folder, file); if (!File.Exists(f)) { File.WriteAllText(f, text, new UTF8Encoding(false)); r.Made.Add(file); } }
+            Doc("ROADMAP.md", "# " + name + " roadmap\n\n## Now\n\n## Next\n\n## Later\n");
+            Doc("NOTES.md", "# " + name + " notes\n\n");
+            r.Ok = true; r.Item = it;
+            r.Say = "MADE " + RelTo(labRoot, it.Folder).ToUpperInvariant();
+            return r;
+        }
+
+        private static void WriteReadme(Item it)
+        {
+            var f = Path.Combine(it.Folder, "README.md");
+            if (File.Exists(f)) return;
+            var t = LabTypes.LabelOf(it.Type) ?? it.Type;
+            File.WriteAllText(f, "# " + it.Name + "\n\n" + (it.Description != "" ? it.Description + "\n\n" : "") +
+                "A " + t.ToLowerInvariant() + " project in The Lab." + (it.IsCode ? " Its code is the repo `" + it.Repo + "` in the source folder; its whole history is `" + Meta + "\\" + Path.GetFileName(it.Bundle) + "` (restore anywhere: `git clone`). The docs in `" + Meta + "\\docs` are copies: edit the real ones in the repo." : "") + "\n",
+                new UTF8Encoding(false));
+        }
+
+        // ------------------------------------------------------------------ GitHub: zip, break the link
+
+        /// <summary>A dated zip of the whole repo (history included; build output and scratch left out) in _Catalyzer\backups.</summary>
+        public static (bool ok, string say, string zip) Zip(string repoFolder, Item it)
+        {
+            try
+            {
+                var dir = Path.Combine(it.MetaDir, "backups");
+                Directory.CreateDirectory(dir);
+                var zip = Path.Combine(dir, Vault.SafeName(it.Name) + "-" + DateTime.Now.ToString("yyyy-MM-dd-HHmm") + ".zip");
+                var skip = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "bin", "obj", "node_modules", "_devSpace", ".vs" };
+                var tmp = zip + ".part";
+                using (var fs = File.Create(tmp))
+                using (var z = new ZipArchive(fs, ZipArchiveMode.Create))
+                {
+                    void Add(string d)
+                    {
+                        foreach (var f in Directory.GetFiles(d))
+                        {
+                            var rel = Path.GetRelativePath(repoFolder, f);
+                            try { z.CreateEntryFromFile(f, rel.Replace('\\', '/'), CompressionLevel.Optimal); } catch (IOException) { }
+                        }
+                        foreach (var s in Directory.GetDirectories(d)) if (!skip.Contains(Path.GetFileName(s))) Add(s);
+                    }
+                    Add(repoFolder);
+                }
+                File.Move(tmp, zip);
+                return (true, "ZIPPED  //  " + Path.GetFileName(zip).ToUpperInvariant() + " (" + Vault.Size(new FileInfo(zip).Length) + ")", zip);
+            }
+            catch (Exception ex) { return (false, "ZIP FAILED: " + ex.Message, null); }
+        }
+
+        /// <summary>BREAK THE GITHUB LINK: a zip first, then every remote but the vault is removed. The repo on GitHub is
+        /// left as it is (retire or delete it there yourself).</summary>
+        public static async Task<(bool ok, string say)> BreakGitHub(string repoFolder, Item it, bool zipFirst = true)
+        {
+            var (_, up) = await GitHub.Git(repoFolder, "rev-parse --abbrev-ref --symbolic-full-name @{u}", 15000);
+            if (!up.Trim().StartsWith(Vault.Remote + "/")) return (false, "ONEDRIVE ISN'T THIS REPO'S UPSTREAM YET  //  ADD IT TO THE LAB FIRST");
+            string said = "";
+            if (zipFirst) { var z = Zip(repoFolder, it); if (!z.ok) return (false, z.say); said = z.say + "  //  "; }
+            var (_, remotes) = await GitHub.Git(repoFolder, "remote", 15000);
+            var gone = new List<string>();
+            foreach (var rm in remotes.Replace("\r", "").Split('\n').Select(x => x.Trim()).Where(x => x != "" && x != Vault.Remote))
+            {
+                var (c, o) = await GitHub.Git(repoFolder, "remote remove \"" + rm + "\"", 15000);
+                if (c != 0) return (false, said + "COULDN'T REMOVE " + rm.ToUpperInvariant() + ": " + GitHub.First(o));
+                gone.Add(rm);
+            }
+            return (true, said + (gone.Count == 0 ? "NO GITHUB LINK TO BREAK" : "GITHUB LINK BROKEN  //  PUSHES GO TO ONEDRIVE ONLY  //  THE GITHUB REPO IS LEFT AS IT IS"));
+        }
+
+        // ------------------------------------------------------------------ the other PC
+
+        /// <summary>GET: a code project that isn't on this PC, cloned from its bundle into the source folder.</summary>
+        public static Task<(bool ok, string say)> Get(Item it, string sourceRoot) =>
+            !File.Exists(it.Bundle) ? Task.FromResult((false, "NO HISTORY FILE IN ITS _CATALYZER FOLDER YET")) : Vault.Get(it.Bundle, Path.Combine(sourceRoot, it.Repo));
+
+        public static string RelTo(string root, string path) => Path.GetRelativePath(root, path);
+    }
+}

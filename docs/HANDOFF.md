@@ -3,7 +3,36 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-11-30 (2): OneDrive is the truth, GitHub only publishes (Catalyzer 1.13.0, principles 8.2.0)
+## Last session — 2026-11-30 (3): The Lab 1.0 (Catalyzer 2.0.0, principles 9.0.0)
+- **Spec frozen** with Aaron: Claude Doc "Catalyzer spec: idea → project → product", contract in
+  `docs/design/LAB.md`. Build only from it; new ideas go to its *Later*.
+- **Did:**
+  - `Lab/LabV2.cs`: layout (`Ensure`: Ideas, Projects, Products, _Inbox, _Archive, _Catalyzer and nothing else),
+    marker `_Catalyzer\catalyzer.json`, `Scan` (Projects\, sub-projects, skips `_` `.`), `AddRepo` (folder under
+    Projects\Software, bundle + doc copies in `_Catalyzer`, `vault` remote as upstream, GitHub kept), `NewProject`
+    (not code: folder, starter folders, README / ROADMAP / NOTES), `Zip`, `BreakGitHub`, `Get`. `Vault.BackupTo`,
+    `AttachBundle`, `AdoptBundle` (bundle at any path).
+  - `HubWindow.LabV2.cs`: LAB | CODE tabs (`Prefs.Tab`), code filter ALL / IN THE LAB / NOT IN THE LAB
+    (`Prefs.CodeFilter`), the `lab2` chip + menu (open, zip, break the link, GET), card menu *Add to The Lab…*,
+    the dialogs, Settings → The Lab (GET list, GitHub default), `AutoSync` (Lab repos only: push commits, fast-forward
+    clean pulls, 5-minute back-off). `+` menu: New Lab project, New code project (old NEW PROJECT, software only, no
+    Lab folder, *Add to The Lab* switch), Clone, Add a folder.
+  - **Switched off (code kept):** InitGroups (group repos, group sync, the 30-minute backup of every repo, the Lab
+    repo), InitLabFind (watcher, move offers), the old LAB chip, the 1.13.0 auto vault attach, the import pick, the
+    "show every repo" switch (the scan is always on). Old Settings → The Lab sections replaced.
+  - Projects.Read reads a Lab folder's `_Catalyzer\catalyzer.json`. Footer moved to row 3 (the tab bar is row 1).
+- **Verified:** 135 tests (8 new in `LabV2Tests`). Snapshots looked at: the CODE tab, Settings → The Lab, New code
+  project. **Not seen rendered:** the LAB tab with projects, the Add / Break / New Lab project dialogs (the snapshot
+  has no Lab folder set).
+- **Ready to test (the spec's acceptance list, together with Aaron):** UPDATE → Settings → The Lab → CHOOSE
+  `[+] Me\The Lab` (only the six folders appear) → CODE → right-click ChronoLog → Add to The Lab → watch
+  `Projects\Software\ChronoLog\_Catalyzer` fill → commit + push (bundle, then GitHub) → the laptop GETs it,
+  commits, pushes → the PC pulls → Break the GitHub link (zip first) → every other repo untouched → New Lab project
+  MOSS (Business).
+- **Aaron's real Lab folder** still has `Development\Media\Music` from before; Catalyzer ignores it (not under
+  Projects\). He's cleaning his folders up himself.
+
+## Earlier — 2026-11-30 (2): OneDrive is the truth, GitHub only publishes (Catalyzer 1.13.0, principles 8.2.0)
 - **Aaron's decision (live chat, 11:09–11:13):** OneDrive holds every repo (its bundle) and is the source of truth;
   the local folder is where the work happens (a chat linked to the PC); GitHub is an edge case for sharing / showing
   off, and both at once must work. Cards: LAB, SOURCE, GIT window, GITHUB only when published. No `Development`

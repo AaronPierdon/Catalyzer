@@ -68,7 +68,7 @@ namespace Catalyzer
                 d.Close();
                 _board.Rescan();
                 Say("READY  //  + MAKES A NEW PROJECT  ·  THE GITHUB BUTTON LISTS YOUR REPOS");
-                if (!Prefs.Value.BoardImportDone) Dispatcher.BeginInvoke(new Action(() => ImportDialog(null)), System.Windows.Threading.DispatcherPriority.Background);
+                // 2.0.0: no import pick: the CODE tab shows every repo in the folder
             }, "", primary: true));
         }
     }

@@ -58,7 +58,7 @@ namespace Catalyzer
                 AppliesTo = p => Directory.Exists(System.IO.Path.Combine(p.Folder, ".git")) || File.Exists(System.IO.Path.Combine(p.Folder, ".git")),
                 Run = p => OpenGit(p),
             });
-            _board.GitLoaded += p => { _ = RefreshRepo(p.Folder, fetch: false); _ = AttachVault(p); };
+            _board.GitLoaded += p => { _ = RefreshRepo(p.Folder, fetch: LabItemOf(p) != null); };   // a Lab repo checks OneDrive at once
             // GitHub is asked every 15 minutes, quietly, so "TO PULL" shows up without a click
             _gitFetchTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(15) };
             _gitFetchTimer.Tick += (s, e) => FetchAll(quiet: true);
@@ -84,6 +84,7 @@ namespace Catalyzer
                 PluginHost.I?.UpdateBadges();
                 if (GitOpen && string.Equals(_gitFor.Folder, folder, StringComparison.OrdinalIgnoreCase)) GitRefresh();
                 if (IsSelf(folder)) CheckUpdate();
+                AutoSync(folder, st);
             }
             catch (Exception ex) { Log.Write("git " + folder + ": " + ex.Message); }
             finally { _repoReading.Remove(folder); }
@@ -365,8 +366,8 @@ namespace Catalyzer
             row.Children.Add(GitBtn("VISUAL STUDIO", () => OpenVsGit(p), "", true, "THE SOLUTION ON THE GIT CHANGES WINDOW  //  FOR CONFLICTS, MERGES, BRANCHES, HISTORY", primary: bad || s.Kind == Repo.Kind.Detached || s.Kind == Repo.Kind.Gone));
             if (p.GitHub != null) row.Children.Add(GitBtn("GITHUB", () => Launch.Url(p.GitHub), "", true, p.GitHub.ToUpperInvariant()));
             else if (s.OnVault && s.Others.Count == 0) row.Children.Add(GitBtn("PUBLISH TO GITHUB", () => Publish(p), "", !busy && s.Kind != Repo.Kind.Conflict, "ONLY TO SHARE IT  //  ONEDRIVE STAYS THE TRUTH, AND EACH PUSH GOES TO GITHUB TOO"));
-            if (!s.OnVault && s.HasOrigin && LabSettings.Current.VaultOn && LabNow.IsSet && Directory.Exists(System.IO.Path.Combine(p.Folder, ".git")))
-                row.Children.Add(GitBtn("ONEDRIVE FIRST", () => AdoptVault(p), "\uE753", !busy && s.Kind == Repo.Kind.InStep || !busy && s.Kind == Repo.Kind.Changes && s.Ahead == 0 && s.Behind == 0, "MAKE ONEDRIVE THIS PROJECT'S TRUTH  //  PUSHES SAVE TO ONEDRIVE, THEN GITHUB  //  NEEDS IT IN STEP WITH GITHUB FIRST"));
+            if (!s.OnVault && LabNow.IsSet && LabItemOf(p) == null && Directory.Exists(System.IO.Path.Combine(p.Folder, ".git")))
+                row.Children.Add(GitBtn("ADD TO THE LAB", () => AddToLabDialog(p), "\uE8F1", !busy && s.Kind != Repo.Kind.Conflict, "ITS HISTORY IN ONEDRIVE  //  PUSHES SAVE TO ONEDRIVE, THEN GITHUB  //  A SUMMARY FIRST"));
             _gitBody.Children.Add(row);
 
             // incoming / outgoing

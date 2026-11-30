@@ -1,0 +1,341 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using Catalyzer.Lab;
+using Catalyzer.Sdk;
+
+namespace Catalyzer
+{
+    /// <summary>
+    /// The Lab, 2.0.0: two tabs on one board. CODE is every repo in the source folder (filter: all / in The Lab / not in
+    /// The Lab); LAB is every project in &lt;Lab&gt;\Projects. A repo enters The Lab only through ADD TO THE LAB; a non-code
+    /// project only through NEW LAB PROJECT. All the file and git work is in <see cref="LabV2"/>.
+    /// </summary>
+    public sealed partial class HubWindow
+    {
+        private static readonly object _labLock = new object();
+        private static List<LabV2.Item> _labItems = new List<LabV2.Item>();
+        private readonly WrapPanel _tabBar = new WrapPanel { Margin = new Thickness(28, 2, 28, 4), VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _tabEmpty = Cz.Text("", 13.5, "CzTextFaintBrush");
+
+        private static List<LabV2.Item> LabItems { get { lock (_labLock) return _labItems.ToList(); } }
+
+        /// <summary>The board's source for The Lab: non-code projects, and code projects whose repo isn't on this PC
+        /// (their card offers GET). Scanned on every rescan, off the UI thread.</summary>
+        private sealed class LabV2Source : IProjectSource
+        {
+            private readonly HubWindow _w;
+            public LabV2Source(HubWindow w) { _w = w; }
+            public string Name => "lab";
+            public IEnumerable<string> Folders()
+            {
+                var root = LabNow.Local();
+                var items = root != null && Directory.Exists(root) ? LabV2.Scan(root) : new List<LabV2.Item>();
+                lock (_labLock) _labItems = items;
+                var src = _w.SourceRootNow;
+                return items.Where(i => !i.IsCode || src == null || !Directory.Exists(Path.Combine(src, i.Repo))).Select(i => i.Folder).ToList();
+            }
+        }
+        private volatile string _sourceRootNow;
+        private string SourceRootNow => _sourceRootNow;
+
+        private void InitLabV2()
+        {
+            _sourceRootNow = ProjectsRoot;
+            PluginHost.I?.AddSource(new LabV2Source(this));
+            PluginHost.I?.AddBadge(new ProjectBadge
+            {
+                Id = "lab2", Order = -21,
+                AppliesTo = p => LabItemOf(p) != null,
+                State = LabV2Badge,
+                Click = p => { if (LabItemOf(p) is LabV2.Item it) { if (it.IsCode && !IsRepo(p)) GetLabProject(it); else OpenLabFolder(it); } },
+                Menu = p => LabV2Entries(p),
+            });
+            _board.Changed += () => { _sourceRootNow = ProjectsRoot; BuildTabBar(); };
+            _tabEmpty.TextWrapping = TextWrapping.Wrap; _tabEmpty.Margin = new Thickness(12, 20, 12, 20); _tabEmpty.MaxWidth = 760;
+            BuildTabBar();
+        }
+
+        private static bool IsRepo(Project p) => Directory.Exists(Path.Combine(p.Folder, ".git"));
+
+        /// <summary>This card's project in The Lab: a Lab folder itself, or a repo some Lab project names.</summary>
+        private LabV2.Item LabItemOf(Project p)
+        {
+            if (p == null) return null;
+            var items = LabItems;
+            var byFolder = items.FirstOrDefault(i => string.Equals(i.Folder, p.Folder, StringComparison.OrdinalIgnoreCase));
+            if (byFolder != null) return byFolder;
+            if (!IsRepo(p)) return null;
+            var name = Path.GetFileName(p.Folder.TrimEnd('\\'));
+            return items.FirstOrDefault(i => i.IsCode && string.Equals(i.Repo, name, StringComparison.OrdinalIgnoreCase));
+        }
+
+        // ------------------------------------------------------------------ tabs + filter
+
+        private string Tab => Prefs.Value.Tab == "lab" ? "lab" : "code";
+        private string CodeFilter => Prefs.Value.CodeFilter is "in" or "out" ? Prefs.Value.CodeFilter : "all";
+
+        private void BuildTabBar()
+        {
+            _tabBar.Children.Clear();
+            void T(string id, string label, string glyph, string tip) => _tabBar.Children.Add(new CzButton(label, () => { Prefs.Save(x => x.Tab = id); BuildTabBar(); RebuildButtons(); Filter(); }, glyph, primary: Tab == id, height: 30, tip: tip) { Margin = new Thickness(0, 0, 8, 6) });
+            T("lab", "LAB", "", "EVERY PROJECT IN THE LAB  //  IDEAS → PROJECTS → PRODUCTS");
+            T("code", "CODE", "", "EVERY REPO IN " + (ProjectsRoot ?? "").ToUpperInvariant());
+            _tabBar.Children.Add(Cz.Mono("  │  ", 12, "CzTextFaintBrush").Also(t => { t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(4, 0, 4, 6); }));
+            if (Tab == "code")
+            {
+                void F(string id, string label) => _tabBar.Children.Add(new CzButton(label, () => { Prefs.Save(x => x.CodeFilter = id); BuildTabBar(); RebuildButtons(); Filter(); }, null, primary: CodeFilter == id, height: 26) { Margin = new Thickness(0, 2, 6, 6) });
+                F("all", "ALL"); F("in", "IN THE LAB"); F("out", "NOT IN THE LAB");
+            }
+            else
+            {
+                _tabBar.Children.Add(new CzButton("NEW LAB PROJECT", NewLabProject, "", height: 26, tip: "A FOLDER + ITS DOCS IN THE LAB  //  NOT CODE") { Margin = new Thickness(0, 2, 6, 6) });
+                if (LabNow.Local() is string lr && Directory.Exists(lr)) _tabBar.Children.Add(new CzButton("OPEN THE LAB", () => PluginHost.I?.OpenFolder(lr), "", height: 26) { Margin = new Thickness(0, 2, 6, 6) });
+            }
+        }
+
+        private void RebuildButtons() { foreach (var c in _cardOf.Values) c.BuildButtons(); }
+
+        /// <summary>Does this card belong on the current tab?</summary>
+        private bool OnTab(Project p)
+        {
+            var it = LabItemOf(p);
+            if (Tab == "lab") return it != null;
+            if (p.Origin == "lab") return false;       // a Lab folder, not a repo on this PC
+            if (!IsRepo(p) && File.Exists(Path.Combine(p.Folder, ".git"))) return false;   // an old group's folder in OneDrive
+            return CodeFilter == "all" || (CodeFilter == "in") == (it != null);
+        }
+
+        private void TabEmpty(int shown)
+        {
+            if (_tabEmpty.Parent is Panel old) old.Children.Remove(_tabEmpty);
+            if (shown > 0) return;
+            _tabEmpty.Text = Tab == "lab"
+                ? (LabNow.IsSet ? "Nothing in The Lab yet. Add a repo from the CODE tab (right-click → Add to The Lab), or make a NEW LAB PROJECT." : "Choose the Lab folder first: Settings → The Lab → CHOOSE.")
+                : CodeFilter == "in" ? "No repo is in The Lab yet: right-click a card → Add to The Lab." : CodeFilter == "out" ? "Every repo here is in The Lab." : "No repos in " + ProjectsRoot + ".";
+            _cards.Children.Add(_tabEmpty);
+        }
+
+        // ------------------------------------------------------------------ the chip and its menu
+
+        private BadgeState LabV2Badge(Project p)
+        {
+            if (LabItemOf(p) is not LabV2.Item it) return null;
+            var t = (LabTypes.LabelOf(it.Type) ?? it.Type).ToUpperInvariant();
+            if (it.IsCode && !IsRepo(p)) return new BadgeState { Text = "NOT ON THIS PC  ·  GET", Tone = Tone.Accent, Tip = "THE CODE IS IN ITS LAB FOLDER'S HISTORY FILE  //  CLICK: CLONE IT INTO " + Path.Combine(ProjectsRoot, it.Repo).ToUpperInvariant() };
+            return new BadgeState { Text = "LAB  ·  " + t, Tone = Tone.Accent, Tip = "IN THE LAB  //  " + LabV2.RelTo(LabNow.Local() ?? it.Folder, it.Folder).ToUpperInvariant() + "  //  CLICK: OPEN ITS FOLDER  //  RIGHT-CLICK: MORE" };
+        }
+
+        private IEnumerable<MenuEntry> LabV2Entries(Project p)
+        {
+            var list = new List<MenuEntry>();
+            if (LabItemOf(p) is not LabV2.Item it) return list;
+            list.Add(new MenuEntry { Text = "Open its Lab folder", Glyph = "", Run = () => OpenLabFolder(it) });
+            if (it.IsCode && IsRepo(p))
+            {
+                list.Add(new MenuEntry { Text = "Zip backup now", Glyph = "", Hint = "into _Catalyzer\\backups", Run = () => _ = ZipNow(p, it) });
+                if (p.Git.Remote != null) list.Add(new MenuEntry { Text = "Break the GitHub link…", Glyph = "", Hint = "OneDrive and this PC only", Run = () => BreakGitHubDialog(p, it) });
+            }
+            if (it.IsCode && !IsRepo(p)) list.Add(new MenuEntry { Text = "Get it onto this PC", Glyph = "", Run = () => GetLabProject(it) });
+            return list;
+        }
+
+        /// <summary>The card menu's Lab part: ADD TO THE LAB for a repo that isn't in it, the chip's entries for one that is.</summary>
+        private List<CzMenu.Item> LabV2MenuItems(Project p)
+        {
+            var items = new List<CzMenu.Item>();
+            if (LabItemOf(p) == null && IsRepo(p)) items.Add(new CzMenu.Item { Text = "Add to The Lab…", Glyph = "", Hint = "a summary first", Click = () => AddToLabDialog(p) });
+            else items.AddRange(CzMenu.From(LabV2Entries(p), "lab"));
+            items.Add(new CzMenu.Item { Separator = true });
+            items.Add(new CzMenu.Item { Text = "Retire or remove…", Glyph = "", Hint = "a summary first", Danger = true, Click = () => RemoveDialog(p) });
+            return items;
+        }
+
+        private void OpenLabFolder(LabV2.Item it) { if (Directory.Exists(it.Folder)) PluginHost.I?.OpenFolder(it.Folder); else Say("ITS LAB FOLDER ISN'T THERE  //  " + it.Folder.ToUpperInvariant()); }
+
+        // ------------------------------------------------------------------ add to the lab
+
+        private void AddToLabDialog(Project p)
+        {
+            var root = LabNow.Local();
+            if (root == null || !Directory.Exists(root)) { Drawer(true); Say("SET THE LAB FOLDER FIRST  //  SETTINGS → THE LAB"); return; }
+            var name = Path.GetFileName(p.Folder.TrimEnd('\\'));
+            var dest = Path.Combine(root, "Projects", LabV2.CategoryPath("software"), Vault.SafeName(name));
+            var d = Dialog("Add " + p.Name + " to The Lab", 620, onEsc: null);
+            d.Body.Children.Add(Para("Its folder goes in The Lab, and its whole git history is saved there as one file. From then on each push saves to OneDrive first" + (p.Git.Remote != null ? ", then GitHub (the link stays)." : ".") + " Nothing in the repo's files changes.", 13.5));
+            d.Body.Children.Add(Cz.Mono("FOLDER   " + LabV2.RelTo(root, dest).ToUpperInvariant() + "\nHISTORY  _CATALYZER\\" + Vault.SafeName(name).ToUpperInvariant() + ".BUNDLE\nREPO     " + p.Folder.ToUpperInvariant() + "  (GETS A \"VAULT\" REMOTE, UPSTREAM)" + (p.Git.Remote != null ? "\nGITHUB   KEPT: PUSHED AFTER ONEDRIVE" : ""), 10.5, "CzTextFaintBrush").Also(t => { t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 8, 0, 10); }));
+            var (st, set) = Step(""); st.Visibility = Visibility.Collapsed; d.Body.Children.Add(st);
+            d.Buttons.Children.Add(Btn("CANCEL", d.Close));
+            var go = Btn("ADD TO THE LAB", null, "", primary: true);
+            go.Click = async () =>
+            {
+                go.IsEnabled = false; st.Visibility = Visibility.Visible; set("SAVING ITS HISTORY TO ONEDRIVE...", Tone.Select, true);
+                LabV2.Result r = null;
+                await RunGit(p, "ADDING TO THE LAB", async _ => { r = await LabV2.AddRepo(p.Folder, root, p.Description); return (r.Ok, r.Say); });
+                if (r == null) { set("BUSY  //  TRY AGAIN IN A MOMENT", Tone.Warn, false); go.IsEnabled = true; return; }
+                set(r.Say, r.Ok ? Tone.Ok : Tone.Danger, false);
+                if (r.Ok) { d.Buttons.Children.Clear(); d.Buttons.Children.Add(Btn("OPEN ITS FOLDER", () => { d.Close(); OpenLabFolder(r.Item); })); d.Buttons.Children.Add(Btn("DONE", d.Close, primary: true)); _board.Rescan(); }
+                else go.IsEnabled = true;
+            };
+            d.Buttons.Children.Add(go);
+        }
+
+        // ------------------------------------------------------------------ github: zip, break
+
+        private async Task ZipNow(Project p, LabV2.Item it)
+        {
+            Say("ZIPPING " + p.Name.ToUpperInvariant() + "...");
+            var z = await Task.Run(() => LabV2.Zip(p.Folder, it));
+            Log.Write(p.Name + ": " + z.say, show: true);
+        }
+
+        private void BreakGitHubDialog(Project p, LabV2.Item it)
+        {
+            var d = Dialog("Break " + p.Name + "'s GitHub link", 600, onEsc: null);
+            d.Body.Children.Add(Para("This PC's repo stops pushing to GitHub: OneDrive and this PC only. The repo on GitHub is left exactly as it is; retire or delete it there yourself when you're ready.", 13.5));
+            bool zip = true;
+            d.Body.Children.Add(new CzToggle(true, v => zip = v, "Zip the whole repo into _Catalyzer\\backups first") { Margin = new Thickness(0, 6, 0, 8) });
+            var (st, set) = Step(""); st.Visibility = Visibility.Collapsed; d.Body.Children.Add(st);
+            d.Buttons.Children.Add(Btn("CANCEL", d.Close));
+            var go = Btn("BREAK THE LINK", null, "", primary: true);
+            go.Click = async () =>
+            {
+                go.IsEnabled = false; st.Visibility = Visibility.Visible; set(zip ? "ZIPPING, THEN REMOVING THE REMOTE..." : "REMOVING THE REMOTE...", Tone.Select, true);
+                (bool ok, string say) r = (false, "BUSY  //  TRY AGAIN IN A MOMENT");
+                await RunGit(p, "BREAKING THE GITHUB LINK", async _ => { r = await LabV2.BreakGitHub(p.Folder, it, zip); return r; });
+                set(r.say, r.ok ? Tone.Ok : Tone.Danger, false);
+                if (r.ok) { p.GitHub = null; d.Buttons.Children.Clear(); d.Buttons.Children.Add(Btn("DONE", d.Close, primary: true)); _board.Rescan(); }
+                else go.IsEnabled = true;
+            };
+            d.Buttons.Children.Add(go);
+        }
+
+        // ------------------------------------------------------------------ the other pc
+
+        private async void GetLabProject(LabV2.Item it)
+        {
+            var dest = Path.Combine(ProjectsRoot, it.Repo);
+            if (Directory.Exists(dest) && Directory.EnumerateFileSystemEntries(dest).Any()) { Say(dest.ToUpperInvariant() + " IS ALREADY THERE"); return; }
+            Say("GETTING " + it.Name.ToUpperInvariant() + " FROM ONEDRIVE...");
+            var (ok, say) = await LabV2.Get(it, ProjectsRoot);
+            Log.Write(it.Name + ": " + say, show: true);
+            if (ok) { Prefs.Save(x => { if (!x.Extra.Contains(dest, StringComparer.OrdinalIgnoreCase)) x.Extra.Add(dest); }); _board.Rescan(); }
+        }
+
+        // ------------------------------------------------------------------ new lab project (not code)
+
+        private void NewLabProject()
+        {
+            var root = LabNow.Local();
+            if (root == null || !Directory.Exists(root)) { Drawer(true); Say("SET THE LAB FOLDER FIRST  //  SETTINGS → THE LAB"); return; }
+            var d = Dialog("New Lab project", 640, onEsc: null);
+            d.Body.Children.Add(Para("A folder in The Lab with its starter folders and docs (README, ROADMAP, NOTES). No git. For code, make a New code project instead, then add it to The Lab.", 13.5));
+            string type = "business";
+            LabV2.Item parent = null;
+            d.Body.Children.Add(Caption("what it is"));
+            var typeRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
+            d.Body.Children.Add(typeRow);
+            d.Body.Children.Add(Caption("name"));
+            var (nameRow, name) = Field("e.g. MOSS");
+            d.Body.Children.Add(nameRow);
+            d.Body.Children.Add(Caption("what it's for (one line)"));
+            var (descRow, desc) = Field("e.g. An automated moss lab: sealed pods, cups as the product");
+            d.Body.Children.Add(descRow);
+            d.Body.Children.Add(Caption("inside"));
+            var parentBtn = new CzButton("", null, "", height: 30) { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
+            d.Body.Children.Add(parentBtn);
+            var where = Cz.Mono("", 10, "CzTextFaintBrush"); where.TextWrapping = TextWrapping.Wrap; where.Margin = new Thickness(0, 4, 0, 8);
+            d.Body.Children.Add(where);
+            var (st, set) = Step(""); st.Visibility = Visibility.Collapsed; d.Body.Children.Add(st);
+            void Refresh()
+            {
+                typeRow.Children.Clear();
+                foreach (var lt in LabTypes.All.Where(x => x.Id != "software" && !x.Container))
+                {
+                    var x = lt;
+                    typeRow.Children.Add(new CzButton(lt.Label.ToUpperInvariant(), () => { type = x.Id; Refresh(); }, lt.Glyph, primary: lt.Id == type, height: 30, tip: lt.Hint.ToUpperInvariant()) { Margin = new Thickness(0, 0, 8, 8) });
+                }
+                parentBtn.SetLabel(parent == null ? "NOT INSIDE ANOTHER PROJECT  ▾" : "INSIDE " + parent.Name.ToUpperInvariant() + "  ▾");
+                var n = string.IsNullOrWhiteSpace(name.Text) ? "<NAME>" : name.Text.Trim();
+                var folder = parent != null ? Path.Combine(parent.Folder, n) : Path.Combine(root, "Projects", LabV2.CategoryPath(type), n);
+                where.Text = "FOLDER  " + LabV2.RelTo(root, folder).ToUpperInvariant() + "\nSTARTS  " + string.Join(", ", (LabTypes.Find(type)?.LabFolders ?? Array.Empty<string>()).Concat(new[] { "README.md", "ROADMAP.md", "NOTES.md" })).ToUpperInvariant();
+            }
+            name.TextChanged += (s, e) => Refresh();
+            parentBtn.Click = () =>
+            {
+                var items = new List<CzMenu.Item> { new CzMenu.Item { Text = "Not inside another project", Check = parent == null, Click = () => { parent = null; Refresh(); } }, new CzMenu.Item { Separator = true } };
+                foreach (var x in LabItems.OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase)) { var xx = x; items.Add(new CzMenu.Item { Text = x.Name, Glyph = LabTypes.Find(x.Type)?.Glyph, Hint = LabTypes.LabelOf(x.Type)?.ToLowerInvariant(), Check = parent == x, Click = () => { parent = xx; Refresh(); } }); }
+                new CzMenu { Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom }.Show(parentBtn, "INSIDE", items);
+            };
+            Refresh();
+            d.Buttons.Children.Add(Btn("CANCEL", d.Close));
+            var go = Btn("MAKE IT", null, "", primary: true);
+            go.Click = () =>
+            {
+                st.Visibility = Visibility.Visible;
+                var r = LabV2.NewProject(root, name.Text, type, desc.Text, parent?.Folder);
+                set(r.Say, r.Ok ? Tone.Ok : Tone.Warn, false);
+                if (!r.Ok) return;
+                Log.Write("new lab project " + r.Item.Name + " at " + r.Item.Folder, show: true);
+                d.Buttons.Children.Clear();
+                d.Buttons.Children.Add(Btn("OPEN ITS FOLDER", () => { d.Close(); OpenLabFolder(r.Item); }));
+                d.Buttons.Children.Add(Btn("DONE", d.Close, primary: true));
+                Prefs.Save(x => x.Tab = "lab"); BuildTabBar();
+                _board.Rescan();
+            };
+            d.Buttons.Children.Add(go);
+        }
+
+        // ------------------------------------------------------------------ settings → the lab
+
+        private FrameworkElement LabV2Settings()
+        {
+            var box = new StackPanel();
+            box.Children.Add(Note("The Lab holds Ideas, Projects and Products. Nothing goes in on its own: add a repo from its card (right-click → Add to The Lab), or make a New Lab project. Each project keeps its history, its marker and its doc copies in its own _Catalyzer folder."));
+            var root = LabNow.Local();
+            if (root != null && Directory.Exists(root))
+            {
+                var src = ProjectsRoot;
+                var away = LabItems.Where(i => i.IsCode && !Directory.Exists(Path.Combine(src, i.Repo))).ToList();
+                if (away.Count > 0)
+                {
+                    box.Children.Add(Cz.Mono("IN THE LAB, NOT ON THIS PC  ·  " + away.Count, 10, "CzTextDimBrush").Also(t => t.Margin = new Thickness(0, 10, 0, 4)));
+                    foreach (var it in away.Take(40))
+                    {
+                        var g = new Grid { Margin = new Thickness(0, 2, 0, 2) };
+                        g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                        g.Children.Add(Cz.Text(it.Name, 13.5, "CzTextBrush", "CzFontHead"));
+                        var x = it;
+                        var b = new CzButton("GET", () => GetLabProject(x), "", height: 26, tip: "CLONE IT INTO " + Path.Combine(src, it.Repo).ToUpperInvariant());
+                        b.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(b, 1); g.Children.Add(b);
+                        box.Children.Add(g);
+                    }
+                }
+            }
+            var S = LabSettings.Current;
+            box.Children.Add(new CzToggle(S.SoftwareOnGitHub, v => { S.SoftwareOnGitHub = v; SaveLabSettings(); }, "New code projects go on GitHub too") { Margin = new Thickness(0, 8, 0, 4), ToolTip = "OFF BY DEFAULT: ONEDRIVE IS THE TRUTH  //  PUBLISH ANY CODE PROJECT LATER FROM ITS GIT WINDOW" });
+            return box;
+        }
+
+        // ------------------------------------------------------------------ automatic sync (Lab repos only)
+
+        private readonly Dictionary<string, DateTime> _autoTried = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>After each read of a repo whose upstream is OneDrive: push what's committed (OneDrive, then GitHub),
+        /// or fast-forward when the other PC saved newer work and nothing here is uncommitted or unpushed. Never merges:
+        /// anything else waits on the chip. At most one try per repo every 5 minutes.</summary>
+        private void AutoSync(string folder, Repo.State s)
+        {
+            if (Prefs.Offline || s == null || !s.OnVault || _repoBusy.Contains(folder) || s.LockedBy != null) return;
+            if (_autoTried.TryGetValue(folder, out var t) && DateTime.Now - t < TimeSpan.FromMinutes(5)) return;
+            var p = _board.Items.FirstOrDefault(x => string.Equals(x.Folder, folder, StringComparison.OrdinalIgnoreCase));
+            if (p == null) return;
+            if (s.Kind == Repo.Kind.Pull && s.CanPull && s.Ahead == 0 && s.Changes.Count == 0) { _autoTried[folder] = DateTime.Now; DoPull(p); }
+            else if ((s.Kind == Repo.Kind.Push || s.Kind == Repo.Kind.Changes && s.Ahead > 0) && s.CanPush && s.Behind == 0) { _autoTried[folder] = DateTime.Now; DoPush(p); }
+        }
+    }
+}

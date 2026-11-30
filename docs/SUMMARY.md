@@ -28,6 +28,23 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
   → full energy, its two colours shift through each other (MAWP's busy look); a serious problem (a conflict, a
   diverged branch, a failed install) → the whole card goes red / amber. Everything else stays on the chips and text.
 
+### The Lab 1.0 (2.0.0) — read this first; the sections below it are history
+- **Spec:** `docs/design/LAB.md`. The Lab folder holds **Ideas, Projects, Products** (plus `_Inbox`, `_Archive`,
+  `_Catalyzer`); choosing it makes those and nothing else.
+- **Two tabs:** **LAB** (every project in `Projects\`) and **CODE** (every repo in the source folder), with ALL /
+  IN THE LAB / NOT IN THE LAB.
+- **Add to The Lab** (a repo card's right-click, or the git window): `Projects\Software\<Name>` with
+  `_Catalyzer\catalyzer.json`, the repo's whole history as `_Catalyzer\<Name>.bundle` (its `vault` remote and
+  upstream), doc copies; GitHub stays: each push saves to OneDrive, then GitHub. Lab repos sync by themselves:
+  commits are pushed, clean pulls fast-forward, nothing is merged; a stale PC is refused, never overwrites.
+- **Break the GitHub link** (the LAB chip's menu): a zip into `_Catalyzer\backups`, then the remote goes; GitHub's
+  copy is left as it is.
+- **New Lab project** (not code): its folder under `Projects\<category>`, starter folders, README / ROADMAP / NOTES.
+  **New code project**: a repo in the source folder, with *Add to The Lab* as a switch.
+- **The other PC:** Settings → The Lab → *In The Lab, not on this PC* → GET (or the card's chip).
+- **Off since 2.0.0:** group repos and their sync, the backup of every repo, the Lab repo, the folder watcher and
+  move offers, the import pick.
+
 ### The Lab (1.6.0)
 - **Nine project types**, named for what the project makes: Software, Hardware, Literature, Art, Video, Music,
   Business, Organization, Collection (a bare container, e.g. the MAWP family).

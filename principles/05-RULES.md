@@ -26,8 +26,8 @@ These are never broken. An app's CLAUDE.md can add rules but never loosen these.
     terminal: an install closes Explorer and kills the helper mid-install. Through the link, install Catalyzer
     itself with `run.sh -s` (survive).
 11. **Commit and push every piece of work, every time, in every project.** When a change works (it builds, the docs
-    are updated), the chat commits it and pushes it straight away to where the project's history lives: **the OneDrive vault** by
-    default (Catalyzer's PUSH writes the project's bundle; 8.2.0), or GitHub for a project whose upstream is GitHub. Don't ask first, and don't save it up
+    are updated), the chat commits it and pushes it straight away to where the project's history lives: **OneDrive** for a project in
+    The Lab (Catalyzer's PUSH writes its bundle, then GitHub if it has it), or GitHub for a repo not in The Lab. Don't ask first, and don't save it up
     for the end of the chat or the next chat. One piece of work is one commit (or a few small ones); a chat that
     does three things pushes three times.
     - Git runs on Windows through the link (Aaron's credentials, his lock files), so the local repo and its upstream

@@ -42,15 +42,18 @@ namespace Catalyzer.Lab
 
         /// <summary>Bundle one repository (a normal repo folder, or a group's work tree with its .git pointer) into the vault.
         /// Skipped when its branches and tags haven't moved since the last bundle. Docs are copied each time they changed.</summary>
-        public static async Task<Result> Backup(string repoFolder, string name, string vaultRoot, bool docs = true, CancellationToken ct = default)
+        public static Task<Result> Backup(string repoFolder, string name, string vaultRoot, bool docs = true, CancellationToken ct = default) =>
+            vaultRoot == null ? Task.FromResult(new Result { Say = "NO LAB FOLDER (SETTINGS → THE LAB)" }) : BackupTo(repoFolder, Path.Combine(vaultRoot, SafeName(name)), name, docs, ct);
+
+        /// <summary>Bundle into a given folder (2.0.0: a Lab project's own _Catalyzer folder): &lt;dir&gt;/&lt;name&gt;.bundle, its
+        /// monthly copies, doc copies and notes beside it.</summary>
+        public static async Task<Result> BackupTo(string repoFolder, string dir, string name, bool docs = true, CancellationToken ct = default)
         {
             var r = new Result();
-            if (vaultRoot == null) { r.Say = "NO LAB FOLDER (SETTINGS → THE LAB)"; return r; }
             name = SafeName(name);
             await Gate.WaitAsync(ct);
             try
             {
-                var dir = Path.Combine(vaultRoot, name);
                 Directory.CreateDirectory(dir);
                 var final = Path.Combine(dir, name + ".bundle");
                 r.Bundle = final;
@@ -208,11 +211,13 @@ namespace Catalyzer.Lab
         /// <summary>Point the repo's "vault" remote at its bundle (adding it if needed) and, when the repo has no other
         /// remote, make the vault its upstream: the first bundle is written if there isn't one. Groups (a .git pointer
         /// file) are left alone; they sync their own way.</summary>
-        public static async Task<(bool ok, string say)> Attach(string repoFolder, string name, string vaultRoot)
+        public static Task<(bool ok, string say)> Attach(string repoFolder, string name, string vaultRoot) =>
+            vaultRoot == null ? Task.FromResult((false, "NO LAB FOLDER")) : AttachBundle(repoFolder, BundleOf(vaultRoot, name));
+
+        /// <summary><see cref="Attach"/> with the bundle's own path (2.0.0: inside the project's _Catalyzer folder).</summary>
+        public static async Task<(bool ok, string say)> AttachBundle(string repoFolder, string bundle)
         {
-            if (vaultRoot == null) return (false, "NO LAB FOLDER");
             if (!Directory.Exists(Path.Combine(repoFolder, ".git"))) return (false, "NOT A PLAIN REPO");
-            var bundle = BundleOf(vaultRoot, name);
             var (_, remotes) = await GitHub.Git(repoFolder, "remote", 15000);
             var list = remotes.Replace("\r", "").Split('\n').Select(x => x.Trim()).Where(x => x != "").ToList();
             if (list.Contains(Remote))
@@ -230,7 +235,7 @@ namespace Catalyzer.Lab
             if (!File.Exists(bundle))
             {
                 if (!only) return (true, "ATTACHED (NO BUNDLE YET)");
-                var b = await Backup(repoFolder, name, vaultRoot);
+                var b = await BackupTo(repoFolder, Path.GetDirectoryName(bundle), Path.GetFileNameWithoutExtension(bundle));
                 if (!b.Ok || b.Skipped && !File.Exists(bundle)) return (b.Ok, b.Say);
             }
             var (fc, fo) = await GitHub.Git(repoFolder, "fetch --quiet " + Remote, 300000);
@@ -241,11 +246,17 @@ namespace Catalyzer.Lab
 
         /// <summary>ONEDRIVE FIRST for a repo that's on GitHub today: the vault becomes its upstream (pushes write the
         /// bundle, then go to GitHub too). Refused when OneDrive has work this PC lacks. Undo: track origin again.</summary>
-        public static async Task<(bool ok, string say)> Adopt(string repoFolder, string name, string vaultRoot)
+        public static Task<(bool ok, string say)> Adopt(string repoFolder, string name, string vaultRoot) =>
+            vaultRoot == null ? Task.FromResult((false, "NO LAB FOLDER")) : AdoptBundle(repoFolder, BundleOf(vaultRoot, name));
+
+        /// <summary><see cref="Adopt"/> with the bundle's own path. A repo with no commits yet is refused.</summary>
+        public static async Task<(bool ok, string say)> AdoptBundle(string repoFolder, string bundle)
         {
-            var (ok, say) = await Attach(repoFolder, name, vaultRoot);
+            var (hc, _) = await GitHub.Git(repoFolder, "rev-parse -q --verify HEAD", 15000);
+            if (hc != 0) return (false, "NO COMMITS YET: COMMIT ONCE, THEN ADD IT");
+            var (ok, say) = await AttachBundle(repoFolder, bundle);
             if (!ok) return (ok, say);
-            var b = await Backup(repoFolder, name, vaultRoot);
+            var b = await BackupTo(repoFolder, Path.GetDirectoryName(bundle), Path.GetFileNameWithoutExtension(bundle));
             if (!b.Ok) return (false, b.Say);
             var (fc, fo) = await GitHub.Git(repoFolder, "fetch --quiet " + Remote, 300000);
             if (fc != 0) return (false, "COULDN'T READ THE BUNDLE: " + GitHub.First(fo));
@@ -274,9 +285,7 @@ namespace Catalyzer.Lab
             var (uc, url) = await GitHub.Git(repoFolder, "remote get-url " + Remote, 15000);
             url = url.Trim();
             if (uc != 0 || !url.EndsWith(".bundle", StringComparison.OrdinalIgnoreCase)) return (false, "NO VAULT REMOTE");
-            var root = Path.GetDirectoryName(Path.GetDirectoryName(url));
-            var name = Path.GetFileNameWithoutExtension(url);
-            var r = await Backup(repoFolder, name, root);
+            var r = await BackupTo(repoFolder, Path.GetDirectoryName(url), Path.GetFileNameWithoutExtension(url));
             if (!r.Ok) return (false, r.Say);
             await GitHub.Git(repoFolder, "fetch --quiet " + Remote, 300000);
             await Track(repoFolder);

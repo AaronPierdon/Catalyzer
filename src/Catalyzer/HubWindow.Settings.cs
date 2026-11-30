@@ -129,17 +129,8 @@ namespace Catalyzer
             b.Children.Add(LabSetup(() => { if (_drawerOpen) BuildSettings(); }));
             b.Children.Add(Cz.Mono("SOURCE FOLDER (REPOS)", 10, "CzTextDimBrush").Also(t => t.Margin = new Thickness(0, 10, 0, 6)));
             b.Children.Add(Cz.Mono(ProjectsRoot.ToUpperInvariant(), 11.5, "CzTextBrush").Also(t => { t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 0, 0, 4); }));
-            b.Children.Add(Note("Where code and documents live: git repos, and the git folders of group repos (never inside OneDrive). NEW PROJECT makes the repo here; Project folders below scans it."));
-            b.Children.Add(Cz.Mono("THE LAB REPO", 10, "CzTextDimBrush").Also(t => t.Margin = new Thickness(0, 10, 0, 6)));
-            var lr = new WrapPanel();
-            bool hasLabRepo = Lab.LabRepo.Exists(ProjectsRoot);
-            lr.Children.Add(Cz.Mono(hasLabRepo ? Lab.LabRepo.Name.ToUpperInvariant() + "  //  KEPT CURRENT   " : "NOT MADE YET   ", 11, hasLabRepo ? "CzOkBrush" : "CzTextFaintBrush").Also(t => { t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(0, 0, 8, 8); }));
-            if (!hasLabRepo) lr.Children.Add(new CzButton("CREATE", () => _ = CreateLabRepo(), "\uE710", primary: true) { Margin = new Thickness(0, 0, 8, 8) });
-            else lr.Children.Add(new CzButton("UPDATE NOW", () => _ = UpdateLabRepo(true), "\uE72C") { Margin = new Thickness(0, 0, 8, 8) });
-            b.Children.Add(lr);
-            b.Children.Add(Note("A small private repo for The Lab itself: its groups, settings that follow you to other PCs, and an index of every project for the phone. Rebuilt from each project's own catalyzer.json, never the truth."));
-            b.Children.Add(VaultSettings());
-            b.Children.Add(LabSettingsEditor());
+            b.Children.Add(Note("Where code lives: every git repo here is a card on the CODE tab. Never inside OneDrive."));
+            b.Children.Add(LabV2Settings());
 
             // ---------------- VISUALS
             bool remote = Visuals.Remote;
@@ -172,8 +163,6 @@ namespace Catalyzer
             var imp = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
             imp.Children.Add(new CzButton("IMPORT…", () => { Drawer(false); ImportDialog(null); }, "\uE8B7", height: 28, tip: "PICK WHICH REPOS IN THE SOURCE FOLDER ARE ON THE BOARD") { Margin = new Thickness(0, 0, 8, 8) });
             b.Children.Add(imp);
-            b.Children.Add(new CzToggle(Prefs.Value.ScanRoots, on => { Prefs.Save(p => p.ScanRoots = on); _board.Rescan(); BuildSettings(); }, "Show every repo in the folders below (the old way)") { Margin = new Thickness(0, 2, 0, 4) });
-            b.Children.Add(Note(Prefs.Value.ScanRoots ? "On: every repo in these folders is a card." : "Off: the board shows the projects you picked (IMPORT, + → Add an existing folder), the ones made in The Lab, and your Lab groups."));
             b.Children.Add(Note("Every git repo (or folder with a catalyzer.json) inside these shows as a card. 'archives' is never scanned."));
             foreach (var r in Prefs.Value.Roots.ToList()) b.Children.Add(PathRow(r, "SCAN", () => { Prefs.Save(p => p.Roots.Remove(r)); _board.Rescan(); BuildSettings(); }));
             foreach (var r in Prefs.Value.Extra.ToList()) b.Children.Add(PathRow(r, "PROJECT", () => { Prefs.Save(p => p.Extra.Remove(r)); _board.Rescan(); BuildSettings(); }));

@@ -1,8 +1,9 @@
 # 07 — What every app repo contains
 
 Every app is built **with Catalyzer in mind**:
-- it has local git history, kept in The Lab's vault (one bundle per project in OneDrive). **OneDrive is the source
-  of truth; GitHub is only for publishing** (sharing, showing off), never needed to work on two machines (8.2.0);
+- it has local git history; once it's added to The Lab, that history lives in its Lab folder in OneDrive.
+  **OneDrive is the source of truth; GitHub is only for publishing** (sharing, showing off), never needed to work
+  on two machines;
 - it describes itself to Catalyzer (`catalyzer.json`);
 - it keeps its notes and docs in the repo, where Aaron, Catalyzer and every chat can read them.
 
@@ -59,38 +60,28 @@ doc someone reads, or a tool that builds or installs it. Here's the whole pictur
   a cleanup of files untouched since well before the last commit: it always shows the list first and never deletes
   silently.
 
-## Every project, not only apps (The Lab)
-The Lab (Catalyzer) holds every kind of project: Software, Hardware, Literature, Art, Video, Music, Business,
-Organization, and Collection (a bare container for related projects).
-- **Every project has a repo**, code or not. It holds the project's documents: the five docs, `README.md`,
-  `CLAUDE.md` (projects without code get [`templates/CLAUDE.docs.md`](templates/CLAUDE.docs.md)) and
-  `catalyzer.json`. Code joins the same repo when the project gets some (`"code": true` adds `src/`, `tools/`,
-  ARCHITECTURE and the build buttons).
-- **Files git shouldn't hold** (photos, media, CAD, drafts in other apps, backups) go in the project's **Lab folder**
-  in OneDrive, under its type: `<Lab>/<Type>/<Project>` (`Hardware/MOSS-HW`).
-- **A `.git` folder is never inside OneDrive** (its sync corrupts it). Code repos live in `source\repos`.
-- **The Lab folder's root** holds one folder per type, plus `_Inbox` (drop anything, sort later) and `_Archive`
-  (retired and frozen projects). **Records** is the type for a file cabinet: lists, JSON, text, logs in a plain
-  repo; nothing over 100 MB ever goes into git (GitHub's limit).
-- **Folders first (8.0.0):** every project's history is backed up as one git bundle in `<Lab>/_Vault/<Name>/`
-  (plus monthly copies and loose doc copies). GitHub is opt-in per project.
-- **The vault is the remote (8.2.0):** a repo that isn't on GitHub has a git remote called `vault` whose URL is its
-  bundle on this PC; its branch tracks `vault/<branch>`. PULL fetches the bundle; PUSH writes a new one, and is
-  refused when the bundle holds work this PC doesn't have (pull first). A second PC gets the project with *Settings →
-  The Lab → In OneDrive, not on this PC → GET*. Publishing to GitHub later keeps the vault as the upstream: each push
-  saves to OneDrive, then GitHub. *ONEDRIVE FIRST* in the git window does the same for a repo on GitHub today.
-- **Category folders sit straight under the Lab** (no `Development` level): `Software`, `Business`, `Hardware`,
-  `Literature`, `Records`... and `Media/Music`, `Media/Video`, `Media/Art`. Settings → The Lab → per type can move a home. Business, Hardware and Records are one
-  history each, a folder per project; Music is Years / Albums / Misc; Software is flat.
-- **Group repos** hold many small content projects (songs, books, art, videos) as folders: `<Lab>/Music/2026/<Song>`.
-  The group's OneDrive folder is git's work tree; its git folder lives in `source\repos\.lab\<Type>-<Group>.git`,
-  joined by a one-line relative `.git` pointer file. A `.gitignore` allowlist tracks only documents and project files
-  (music: `*.bwproject`, `*.md`, `catalyzer.json`); audio and the rest stay OneDrive files. The Lab commits and
-  pushes a group by itself (at start, every 10 minutes, when Bitwig closes). One repo per song: never.
-- **Where it sits** is metadata, not folders: `catalyzer.json` names the project's `type` and its `parent` (another
-  project's `id`). Moving a project, or turning a Collection into a Business, is an edit to that file; nothing moves
-  on disk. Each repo is tagged on GitHub with `lab-<type>` and `lab-in-<parent>`, so a family is one topic click.
-- The Lab writes these keys itself (NEW PROJECT, the LAB chip). By hand, see Catalyzer's `docs/design/MANIFEST.md`.
+## Every project, not only apps (The Lab) — 9.0.0
+The Lab (`OneDrive\[+] Me\The Lab`) takes ideas to projects to products. Catalyzer Lab is its board; Catalyzer
+Code is the code toolkit. The spec is Catalyzer's `docs/design/LAB.md`.
+- **Three stages, three folders:** `Ideas\` (one .md per idea, flat), `Projects\<category>\<Project>`, `Products\`;
+  plus `_Inbox`, `_Archive` and `_Catalyzer` (The Lab's own files). Categories sit straight under Projects (no
+  `Development` level): `Software`, `Business`, `Hardware`, `Literature`, `Records`, `Organization`,
+  `Media\Music`, `Media\Video`, `Media\Art`.
+- **A project is a folder with `_Catalyzer\catalyzer.json`** (id, name, type, description, created, `repo` for code).
+  Its history file, doc copies and zip backups sit in that same `_Catalyzer` folder: copy the folder, and you've
+  copied the project. A project folder inside another is its sub-project.
+- **Nothing enters The Lab on its own.** A repo goes in with *Add to The Lab* (its card); a project that isn't code
+  with *New Lab project*. Repos not added stay exactly as they are, on GitHub or not.
+- **Code projects:** the code stays in `source\repos\<repo>` (**a `.git` folder is never inside OneDrive**). Its
+  whole history is `_Catalyzer\<Name>.bundle`, the repo's `vault` remote and upstream: PULL fetches it, PUSH writes
+  it, then GitHub if the repo has it. A push is refused when the bundle holds the other PC's newer work. The repo's
+  docs live in the repo; `_Catalyzer\docs` has read-only copies. *Break the GitHub link* zips the repo into
+  `_Catalyzer\backups` first, then removes the remote.
+- **Projects that aren't code:** the folder is the project, its docs (README, ROADMAP, NOTES) live in it. No git by
+  default.
+- **One editable copy of every doc. Nothing over 100 MB in git. Retire = `RETIRE--<name>` + `_Archive`, never delete.**
+- Before 9.0.0 the Lab had group repos, a `_Vault` folder, the `TheLab` repo and per-type homes at the Lab's root.
+  Catalyzer 2.0.0 switches all of those off; nothing was moved.
 
 ## App families (one product across several repos)
 Some apps are a family: one product across several repos that talk to each other. MAWP is one: the PC app, the
@@ -165,8 +156,8 @@ instructions only point to it (PROMPTS → *Project instructions*). It always st
 
 ## Wiring an app to Catalyzer (do this once per app)
 A chat that's been handed the Catalyzer repo and told "let's build something" follows these steps:
-1. **A git repo** in the folder `C:\Users\Aaron\source\repos\<App>`, with its history in the OneDrive vault
-   (NEW PROJECT does both). `AaronPierdon/<App>` on GitHub only when Aaron wants it published.
+1. **A git repo** in the folder `C:\Users\Aaron\source\repos\<App>` (Catalyzer's *New code project*), added to The
+   Lab when Aaron wants its history in OneDrive. `AaronPierdon/<App>` on GitHub only when he wants it published.
 2. **`catalyzer.json`** at the root, from [`templates/catalyzer.json`](templates/catalyzer.json): name,
    description, accent, and buttons for build and install.
 3. **`tools\` scripts** from [`templates/tools/`](templates/tools/):
@@ -214,7 +205,7 @@ changed. Catalyzer compares it with the installed exe's version; an unbumped cha
 
 ## GitHub and Catalyzer
 - **GitHub (optional):** an app Aaron publishes has its own repo, `AaronPierdon/<App>`. Apps already on GitHub stay
-  there. Either way the OneDrive vault holds its whole history.
+  there. Added to The Lab, its whole history is also in its Lab folder.
   Large binaries (media, builds) stay off GitHub: they live on the file server, and the repo says where.
 - **catalyzer.json:** see `Catalyzer/docs/design/MANIFEST.md`.
   - At minimum: `name`, `description`, `accent`.

@@ -48,13 +48,15 @@ namespace Catalyzer
             _root.Children.Add(_backHost);
             var body = new Grid { Margin = new Thickness(0, 0, 0, 0) };
             body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(92) });
+            body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });   // LAB | CODE
             body.RowDefinitions.Add(new RowDefinition());
             body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(30) });
             body.Children.Add(Header(out _title));
             _scroll.Content = _cards;
             _scroll.SizeChanged += (s, e) => Fit();
             _scroll.ScrollChanged += (s, e) => { if (e.ViewportWidthChange != 0) Fit(); };   // the scroll bar arriving narrows the row
-            Grid.SetRow(_scroll, 1); body.Children.Add(_scroll);
+            Grid.SetRow(_tabBar, 1); body.Children.Add(_tabBar);
+            Grid.SetRow(_scroll, 2); body.Children.Add(_scroll);
             body.Children.Add(Footer());
             _root.Children.Add(body);
             _root.Children.Add(Rim());
@@ -97,11 +99,11 @@ namespace Catalyzer
             InitGitHub();
             InitDevSpace();
             InitLab();
+            InitLabV2();
             Loaded += (s, e) =>
             {
                 if (Prefs.Offline) return;
                 if (!Prefs.Value.FirstRunDone) Dispatcher.BeginInvoke(new Action(Welcome), System.Windows.Threading.DispatcherPriority.Background);
-                else if (!Prefs.Value.BoardImportDone) Dispatcher.BeginInvoke(new Action(() => ImportDialog(null)), System.Windows.Threading.DispatcherPriority.Background);
             };
             Say("READY  //  F5 RESCAN  ·  CTRL+F SEARCH  ·  RIGHT-CLICK A CARD FOR MORE");
         }
@@ -173,7 +175,8 @@ namespace Catalyzer
             CzIconButton plus = null;
             plus = new CzIconButton("\uE710", () => new CzMenu { Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom }.Show(plus, "NEW", new List<CzMenu.Item>
             {
-                new CzMenu.Item { Text = "New project", Glyph = "\uE710", Hint = "folder + repo + GitHub + kickoff", Click = NewProject },
+                new CzMenu.Item { Text = "New Lab project", Glyph = "\uE8F1", Hint = "a folder + docs in The Lab (not code)", Click = NewLabProject },
+                new CzMenu.Item { Text = "New code project", Glyph = "\uE710", Hint = "a repo + kickoff", Click = NewProject },
                 new CzMenu.Item { Text = "Clone from GitHub", Glyph = "\uE896", Hint = "the GitHub panel", Click = OpenGitHub },
                 new CzMenu.Item { Text = "Add an existing folder", Glyph = "\uE8DA", Click = AddFolder },
             }), "NEW PROJECT  ·  CLONE  ·  ADD A FOLDER");
@@ -248,11 +251,15 @@ namespace Catalyzer
         private void Filter()
         {
             var q = _search.Text.Trim();
+            int shown = 0;
             foreach (var (p, c) in _cardOf)
             {
                 bool hit = q == "" || p.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || (p.Description ?? "").Contains(q, StringComparison.OrdinalIgnoreCase) || (p.Git.Branch ?? "").Contains(q, StringComparison.OrdinalIgnoreCase);
+                hit = hit && OnTab(p);
                 c.Visibility = hit ? Visibility.Visible : Visibility.Collapsed;
+                if (hit) shown++;
             }
+            if (_board.Items.Count > 0) TabEmpty(shown);
         }
 
         private void CardMenu(ProjectCard c)
@@ -267,7 +274,7 @@ namespace Catalyzer
                 new CzMenu.Item { Text = "Refresh git", Glyph = "\uE72C", Click = async () => { await Projects.LoadGit(p); c.Git(); Stats(); } },
                 new CzMenu.Item { Separator = true },
             };
-            items.AddRange(LabMenuItems(p));
+            items.AddRange(LabV2MenuItems(p));
             items.AddRange(new[]
             {
                 new CzMenu.Item { Separator = true },
@@ -320,7 +327,7 @@ namespace Catalyzer
             g.Children.Add(left);
             _footerRight.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetColumn(_footerRight, 1); g.Children.Add(_footerRight);
-            Grid.SetRow(g, 2);
+            Grid.SetRow(g, 3);   // 2.0.0: the tab bar is row 1
             return g;
         }
 

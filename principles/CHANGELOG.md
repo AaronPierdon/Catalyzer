@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what changed and **what an app must do**.
 
+## 9.0.0 — 2026-11-30
+**The Lab is Ideas, Projects and Products** (01, 04, 05 rule 11, 07; spec: Catalyzer `docs/design/LAB.md`). A Lab
+project is a folder under `Projects\<category>` with `_Catalyzer\catalyzer.json`; its history, doc copies and zip
+backups live in that `_Catalyzer` folder. Nothing enters The Lab on its own: *Add to The Lab* for a repo, *New Lab
+project* for anything else. Group repos, `_Vault`, the `TheLab` repo and per-type homes at the Lab's root are gone.
+
+**What an app must do:** nothing. Repos stay as they are until Aaron adds one. Bump `.catalyzer-principles` to
+`9.0.0` when next touched.
+
 ## 8.2.0 — 2026-11-30
 **OneDrive is the source of truth; GitHub is only for publishing** (01, 04, 05 rule 11, 07). The vault's bundle is a
 real git remote (`vault`): a repo that isn't on GitHub pulls from and pushes to it, so the PC and the laptop share

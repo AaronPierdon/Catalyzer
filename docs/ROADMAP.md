@@ -35,6 +35,10 @@ Catalyzer is refactored into **The Lab**: Aaron's one interface for every projec
   eat the energy before the idea was ever touched; The Lab does that part.
 - **A place that's fun to be in:** a wizard's library of glowing ideas, not a list (chunk G).
 
+## Now — The Lab 1.0 shipped in 2.0.0 (spec `docs/design/LAB.md`)
+Next is the acceptance test with Aaron (HANDOFF), then the spec's *Later* list in the order Aaron picks. The chunks
+below were written for the 1.x Lab; where they disagree with the spec, the spec wins.
+
 ## Now
 ### H — Lab Stage 1 (Catalyzer → The Lab migration)
 Built in 1.6.0: R21 setup (OneDrive sign-in + Lab folder in Settings and the welcome), R12's slice (NEW PROJECT makes

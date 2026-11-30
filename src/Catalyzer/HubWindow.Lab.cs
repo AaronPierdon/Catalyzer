@@ -36,20 +36,20 @@ namespace Catalyzer
             PluginHost.I?.AddAction(new ProjectAction
             {
                 Id = "lab", Label = "LAB", Glyph = "", Order = -5, Tip = "ITS LAB FOLDER (ONEDRIVE): ASSETS, FILES, DOCS",
-                AppliesTo = p => FactsOf(p).Lab != null && LabNow.IsSet,
-                Run = p => OpenLab(p),
+                AppliesTo = p => LabNow.IsSet && LabItemOf(p) != null,
+                Run = p => { if (LabItemOf(p) is Lab.LabV2.Item it) OpenLabFolder(it); },
             });
             PluginHost.I?.AddBadge(new ProjectBadge
             {
                 Id = "lab", Order = -20,
-                AppliesTo = p => FactsOf(p).Type != null || FactsOf(p).Parent != null,
+                AppliesTo = p => false,   // 2.0.0: the old LAB chip (type, parent, moves) is off; the lab2 chip replaces it
                 State = LabBadge,
                 Menu = LabEntries,
             });
             LoadLabSettings();
             if (!Prefs.Offline) EnsureLabRoot();
-            InitGroups();
-            InitLabFind();
+            // 2.0.0: group repos, their sync, the 30-minute backup of every repo, the Lab repo and the folder watcher with
+            // its move offers are switched off (spec: nothing enters The Lab on its own). Their code stays for now.
             _odUser = Prefs.Value.OneDriveUser;   // shown at once; confirmed (or cleared) quietly below
             if (!Prefs.Offline) _ = CheckOneDrive();
         }
@@ -334,7 +334,7 @@ namespace Catalyzer
             if (local != null && Directory.Exists(local)) lb.Children.Add(new CzButton("OPEN", () => PluginHost.I?.OpenFolder(local), "") { Margin = new Thickness(0, 0, 8, 8) });
             box.Children.Add(lb);
             string state;
-            if (!lab.IsSet) state = "Pick a folder inside OneDrive (make a new one in the picker if you like). New projects get their own folder in it for photos, media, designs and backups; their documents stay in their repo.";
+            if (!lab.IsSet) state = "Pick a folder inside OneDrive (make a new one in the picker if you like). Choosing it makes Ideas, Projects, Products, _Inbox, _Archive and _Catalyzer inside, and nothing else: no project goes in until you add it.";
             else if (local == null) state = "OneDrive isn't set up on this PC, so the Lab works through the cloud only (sign in above).";
             else if (!Directory.Exists(local)) state = "It isn't on this PC (yet): OneDrive may still be syncing it.";
             else if (!Pinned(local)) state = "Tip: in File Explorer, right-click it → Always keep on this device, so every project folder made in the cloud lands here too.";
@@ -368,8 +368,8 @@ namespace Catalyzer
         {
             var local = LabNow.Local();
             if (local == null || !Directory.Exists(local)) return;
-            foreach (var d in new[] { "_Inbox", "_Archive" })
-                try { Directory.CreateDirectory(Path.Combine(local, d)); } catch (Exception ex) { Log.Write("lab root " + d + ": " + ex.Message); }
+            try { var made = Lab.LabV2.Ensure(local); if (made.Count > 0) Log.Write("the lab: made " + string.Join(", ", made), show: true); }
+            catch (Exception ex) { Log.Write("lab root: " + ex.Message, show: true); }
         }
 
         /// <summary>Settings → The Lab → per type and sync.</summary>

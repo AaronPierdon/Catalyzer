@@ -61,6 +61,7 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 | `OneDrive` | `Lab/OneDrive.cs` | MSAL sign-in, Graph calls (item by path, create folder, children) with retries, local ↔ OneDrive paths |
 | `LabCreate`, `LabFolder`, `LabRoot` | `Lab/LabCreate.cs` | NEW PROJECT without UI: checks, templates by type, commit, GitHub, topics, the Lab folder (cloud first) |
 | `GroupRepo` | `Lab/GroupRepo.cs` | a group repo: create (separate git dir + relative pointer + allowlist), members, sync, attach, track, size |
+| `LabV2` | `Lab/LabV2.cs` | 2.0.0's Lab: layout, the `_Catalyzer\catalyzer.json` marker, scan of Projects\, Add to The Lab, New Lab project, zip, break the GitHub link, GET |
 | `Vault` | `Lab/Vault.cs` | one git bundle per project in `<Lab>/_Vault` (verified, swapped in atomically, skipped when refs haven't moved, refused when the bundle has commits this repo lacks), monthly copies, loose doc copies, restore; the bundle as the `vault` git remote (Attach, Track, Push, Get, Adopt, List) |
 | `LabSettings` | `Lab/LabSettings.cs` | per-type and sync settings: tolerant JSON, safe values only, defaults from LabTypes |
 | `LabRepo` | `Lab/LabRepo.cs` | TheLab repo: lab.json + index.json, written on change, committed alone |
@@ -192,6 +193,12 @@ Where each store lives is in [SUMMARY → Where its data lives](SUMMARY.md#where
 - **Folders first; the vault, not GitHub, is the backup.** A bundle is one finished file, so OneDrive syncs it
   safely; git's live files never enter OneDrive. A bundle is built in %TEMP%, verified, then moved over the old one,
   so a bad backup never replaces a good one. GitHub is an opt-in remote per project.
+- **2.0.0: the project folder carries everything.** Marker, history bundle, doc copies and zips sit in the project's
+  own `_Catalyzer` folder (not a central `_Vault`), so a folder moved or copied by hand keeps its project. The board
+  learns The Lab from one scan of `Projects\` per rescan (`LabV2Source`), cached for the chips and tabs. A code
+  project is linked to its repo by the repo's folder name (`repo` in the marker), the same on every PC; the `vault`
+  remote's URL is this PC's path to the bundle. The superseded 1.x Lab (groups, `_Vault`, the Lab repo, the folder
+  watcher) is switched off at its `Init*` calls, not deleted yet: removing it is a separate, careful change.
 - **The vault is a git remote (1.13.0).** git fetches straight from a bundle file, so a repo's `vault` remote points
   at its bundle and its branch tracks `vault/<branch>`: `Repo` keeps one model (ahead / behind / pull / diverged) for
   OneDrive and GitHub alike, and only PUSH differs (`Vault.Push` writes a bundle instead of `git push`). The remote

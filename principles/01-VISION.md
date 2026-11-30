@@ -38,7 +38,7 @@ Beautiful and cool is a requirement, not a polish pass. But these are tools Aaro
    themes, repos) live in plugins, not in base code.
 7. **Many devices, one system.** Settings sync, data is shared where it should be, installs are one step.
 8. **One hub for building: The Lab.** Every project, code or not, shows up in The Lab and carries its own notes and
-   docs. Code lives in its own git repo in `source\repos` (never inside OneDrive), with its history in the
-   OneDrive vault; GitHub only when it's published. Files of every type live in the project's OneDrive Lab folder. Any machine and any chat can pick it up from there, even from the phone.
+   docs. Ideas become projects and projects become products. Code lives in its own git repo in
+   `source\repos` (never inside OneDrive), with its history in its Lab folder; GitHub only when it's published. Files of every type live in the project's OneDrive Lab folder. Any machine and any chat can pick it up from there, even from the phone.
 9. **It's a real product.** Even when built for one person, it's built so someone else could pick it up: docs,
    versioned APIs, clean installs, no secrets in the repo.

@@ -60,6 +60,9 @@ namespace Catalyzer
         public bool ScanRoots { get; set; } = true;
         /// <summary>The one-time "which projects belong on the board" import has been answered.</summary>
         public bool BoardImportDone { get; set; }
+        /// <summary>2.0.0: the board's tab, "lab" or "code", and the code tab's filter ("all", "in", "out").</summary>
+        public string Tab { get; set; } = "code";
+        public string CodeFilter { get; set; } = "all";
         /// <summary>The Lab's settings (per type, sync) as JSON: this PC's copy of lab.json → "settings" in the TheLab repo.</summary>
         public string LabSettings { get; set; }
     }
