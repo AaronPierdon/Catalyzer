@@ -52,11 +52,17 @@ namespace Catalyzer.Lab
                 var p = Path.Combine(labRoot, d);
                 if (!Directory.Exists(p)) { Directory.CreateDirectory(p); made.Add(d); }
             }
+            // Products gets the same category folders as Projects (Aaron's flat list), never the other way round
+            foreach (var c in Directory.GetDirectories(Path.Combine(labRoot, "Projects")).Select(Path.GetFileName).Where(n => !Skip(n)))
+            {
+                var p = Path.Combine(labRoot, "Products", c);
+                if (!Directory.Exists(p)) { Directory.CreateDirectory(p); made.Add("Products\\" + c); }
+            }
             return made;
         }
 
-        /// <summary>Where a type's projects go under Projects\ (no Development level): Software, Business... and
-        /// Media\Music, Media\Video, Media\Art.</summary>
+        /// <summary>Where a type's projects go under Projects\: one flat folder per category (Art, Business, Games,
+        /// Literature, Music, Photography, Software, Video, and the rest when first used).</summary>
         public static string CategoryPath(string type)
         {
             var t = LabTypes.Find(type) ?? LabTypes.Find("software");
@@ -128,7 +134,7 @@ namespace Catalyzer.Lab
                 foreach (var d in subs)
                 {
                     var n = Path.GetFileName(d);
-                    if (n.StartsWith("_") || n.StartsWith(".")) continue;
+                    if (Skip(n)) continue;
                     try { if ((File.GetAttributes(d) & FileAttributes.ReparsePoint) != 0) continue; } catch { continue; }
                     if (Read(d) is Item it) list.Add(it);
                     Walk(d, depth + 1);
@@ -137,6 +143,10 @@ namespace Catalyzer.Lab
             Walk(top, 1);
             return list;
         }
+
+        /// <summary>Never a project, never searched: Catalyzer's own folders (_), hidden ones (.), and app inboxes like
+        /// Music\Bitwig\[+] Unsorted where DAWs drop new projects ([+]).</summary>
+        public static bool Skip(string name) => name.StartsWith("_") || name.StartsWith(".") || name.StartsWith("[+]");
 
         // ------------------------------------------------------------------ add a repo
 

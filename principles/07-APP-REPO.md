@@ -64,9 +64,10 @@ doc someone reads, or a tool that builds or installs it. Here's the whole pictur
 The Lab (`OneDrive\[+] Me\The Lab`) takes ideas to projects to products. Catalyzer Lab is its board; Catalyzer
 Code is the code toolkit. The spec is Catalyzer's `docs/design/LAB.md`.
 - **Three stages, three folders:** `Ideas\` (one .md per idea, flat), `Projects\<category>\<Project>`, `Products\`;
-  plus `_Inbox`, `_Archive` and `_Catalyzer` (The Lab's own files). Categories sit straight under Projects (no
-  `Development` level): `Software`, `Business`, `Hardware`, `Literature`, `Records`, `Organization`,
-  `Media\Music`, `Media\Video`, `Media\Art`.
+  plus `_Inbox`, `_Archive` and `_Catalyzer` (The Lab's own files). Categories are flat folders under Projects (no `Development` or
+  `Media` level), mirrored under Products: `Art`, `Business`, `Games`, `Literature`, `Music`, `Photography`,
+  `Software`, `Video` (and `Hardware`, `Records`, `Organization` when used). `[+]` folders are app inboxes, never
+  projects.
 - **A project is a folder with `_Catalyzer\catalyzer.json`** (id, name, type, description, created, `repo` for code).
   Its history file, doc copies and zip backups sit in that same `_Catalyzer` folder: copy the folder, and you've
   copied the project. A project folder inside another is its sub-project.

@@ -49,6 +49,8 @@ namespace Catalyzer.Tests
             Assert.Equal(6, Directory.GetDirectories(Lab).Length);
             Assert.Empty(Directory.GetFiles(Lab, "*", SearchOption.AllDirectories));
             Assert.Empty(LabV2.Ensure(Lab));   // again: nothing new
+            foreach (var c in new[] { "Art", "Music", "Software" }) Directory.CreateDirectory(Path.Combine(Lab, "Projects", c));
+            Assert.Equal(new[] { "Products\\Art", "Products\\Music", "Products\\Software" }, LabV2.Ensure(Lab).OrderBy(x => x));   // Products mirrors the categories
         }
 
         [Fact]
@@ -112,10 +114,11 @@ namespace Catalyzer.Tests
             Assert.False(it.Git); Assert.Null(it.Repo); Assert.Equal("business", it.Type);
 
             var song = LabV2.NewProject(Lab, "First Light", "music", "");
-            Assert.Equal(Path.Combine(Lab, "Projects", "Media", "Music", "First Light"), song.Item.Folder);
+            Assert.Equal(Path.Combine(Lab, "Projects", "Music", "First Light"), song.Item.Folder);   // flat categories
+            Assert.Equal(Path.Combine(Lab, "Projects", "Photography", "Moss Stack"), LabV2.NewProject(Lab, "Moss Stack", "photography", "").Item.Folder);
             var sub = LabV2.NewProject(Lab, "MOSS Pods", "hardware", "", parentFolder: f);
             Assert.Equal(Path.Combine(f, "MOSS Pods"), sub.Item.Folder);
-            Assert.Equal(3, LabV2.Scan(Lab).Count);                                                   // sub-projects too
+            Assert.Equal(4, LabV2.Scan(Lab).Count);                                                   // sub-projects too
             Assert.False(LabV2.NewProject(Lab, "MOSS", "business", "").Ok);                            // never over a folder
             Assert.False(LabV2.NewProject(Lab, "bad:name", "business", "").Ok);
         }
@@ -129,6 +132,8 @@ namespace Catalyzer.Tests
             File.WriteAllText(Path.Combine(hidden, "catalyzer.json"), "{\"id\":\"x\"}");
             var bad = Path.Combine(Lab, "Projects", "Business", "Broken", "_Catalyzer"); Directory.CreateDirectory(bad);
             File.WriteAllText(Path.Combine(bad, "catalyzer.json"), "{ not json");
+            var inbox = Path.Combine(Lab, "Projects", "Music", "Bitwig", "[+] Unsorted", "Jam 1", "_Catalyzer"); Directory.CreateDirectory(inbox);
+            File.WriteAllText(Path.Combine(inbox, "catalyzer.json"), "{\"id\":\"jam\"}");
             Assert.Equal("Real", LabV2.Scan(Lab).Single().Name);
         }
 

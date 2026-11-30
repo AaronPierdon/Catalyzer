@@ -163,7 +163,8 @@ namespace Catalyzer.Tests
                 Assert.True(h.Split('/').Length <= 2, h);
             }
             Assert.Equal("Software", LabTypes.Home("software"));
-            Assert.Equal("Media/Video", LabTypes.Home("video"));
+            Assert.Equal("Video", LabTypes.Home("video"));
+            Assert.Equal("Photography", LabTypes.Home("photography"));
         }
     }
 }

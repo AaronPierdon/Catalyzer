@@ -31,7 +31,8 @@ namespace Catalyzer.Lab
         /// <summary>Starter folders inside the project's Lab folder.</summary>
         public IReadOnlyList<string> LabFolders { get; init; } = Array.Empty<string>();
         /// <summary>Where the type's projects live in the Lab unless Settings says otherwise (a Lab path). Category folders
-        /// sit straight under the Lab (Aaron, 2026-11-30: no Development level): Software, Business... and Media/Music.</summary>
+        /// sit straight under Projects, flat (Aaron, 2026-11-30 17:59): Art, Business, Games, Literature, Music, Photography,
+        /// Software, Video. Null = the label.</summary>
         public string DefaultHome { get; init; }
     }
 
@@ -42,9 +43,11 @@ namespace Catalyzer.Lab
             new LabType { Id = "software", Label = "Software", Glyph = "", Hint = "an app, a tool, a library", CodeByDefault = true, LabFolders = new[] { "Assets", "Screenshots", "Releases", "Backups" } },
             new LabType { Id = "hardware", Label = "Hardware", Glyph = "", Hint = "a physical build, a device", LabFolders = new[] { "Photos", "CAD", "Datasheets", "Test logs", "Parts" }, Grouped = true, GroupKinds = new[] { "all" }, Tracked = new[] { "*.txt" } },
             new LabType { Id = "literature", Label = "Literature", Glyph = "", Hint = "a book, a story, an essay", LabFolders = new[] { "Drafts", "Research", "Images", "Exports" }, Grouped = true, GroupKinds = new[] { "series", "universe", "genre", "year", "area" }, Tracked = new[] { "*.txt", "*.docx", "*.odt", "*.rtf", "*.fountain" } },
-            new LabType { Id = "art", Label = "Art", DefaultHome = "Media/Art", Glyph = "", Hint = "visual art, designs", LabFolders = new[] { "Sketches", "Works", "References", "Exports" }, Grouped = true, GroupKinds = new[] { "series", "genre", "year", "area" }, Tracked = new[] { "*.txt", "*.svg" } },
-            new LabType { Id = "video", Label = "Video", DefaultHome = "Media/Video", Glyph = "", Hint = "a film, a series, a channel", LabFolders = new[] { "Footage", "Audio", "Project files", "Exports" }, Grouped = true, GroupKinds = new[] { "series", "channel", "year", "area" }, Tracked = new[] { "*.txt", "*.srt", "*.fountain" } },
-            new LabType { Id = "music", Label = "Music", DefaultHome = "Media/Music", Glyph = "", Hint = "a track, an album", LabFolders = new[] { "Projects", "Stems", "Samples", "Exports" }, Grouped = true, GroupKinds = new[] { "year", "album", "genre" }, Tracked = new[] { "*.bwproject", "*.txt" } },
+            new LabType { Id = "games", Label = "Games", Glyph = "\uE7FC", Hint = "a game, a mod", LabFolders = new[] { "Design", "Assets", "Builds" } },
+            new LabType { Id = "photography", Label = "Photography", Glyph = "\uE722", Hint = "a shoot, a series, focus stacks", LabFolders = new[] { "Raw", "Stacks", "Edits", "Exports" } },
+            new LabType { Id = "art", Label = "Art", Glyph = "", Hint = "visual art, designs", LabFolders = new[] { "Sketches", "Works", "References", "Exports" }, Grouped = true, GroupKinds = new[] { "series", "genre", "year", "area" }, Tracked = new[] { "*.txt", "*.svg" } },
+            new LabType { Id = "video", Label = "Video", Glyph = "", Hint = "a film, a series, a channel", LabFolders = new[] { "Footage", "Audio", "Project files", "Exports" }, Grouped = true, GroupKinds = new[] { "series", "channel", "year", "area" }, Tracked = new[] { "*.txt", "*.srt", "*.fountain" } },
+            new LabType { Id = "music", Label = "Music", Glyph = "", Hint = "a track, an album", LabFolders = new[] { "Projects", "Stems", "Samples", "Exports" }, Grouped = true, GroupKinds = new[] { "year", "album", "genre" }, Tracked = new[] { "*.bwproject", "*.txt" } },
             new LabType { Id = "business", Label = "Business", Glyph = "", Hint = "a venture; can hold other projects", LabFolders = new[] { "Branding", "Finance", "Legal", "Marketing" }, Grouped = true, GroupKinds = new[] { "all" }, Tracked = new[] { "*.txt" } },
             new LabType { Id = "organization", Label = "Organization", Glyph = "", Hint = "a group of people, a nonprofit", LabFolders = new[] { "People", "Meetings", "Documents" } },
             new LabType { Id = "records", Label = "Records", Glyph = "\uE7C3", Hint = "lists, data, logs, backups: a file cabinet AI can edit", LabFolders = new[] { "Backups", "Media" }, Grouped = true, GroupKinds = new[] { "all" }, Tracked = new[] { "*.txt", "*.json", "*.csv" } },

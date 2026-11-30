@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what changed and **what an app must do**.
 
+## 9.0.1 — 2026-11-30
+**Flat categories** (07): no `Media` level; Games and Photography added; Products mirrors Projects' categories;
+`[+]` folders (like `Music\Bitwig\[+] Unsorted`) are never projects.
+
+**What an app must do:** nothing.
+
 ## 9.0.0 — 2026-11-30
 **The Lab is Ideas, Projects and Products** (01, 04, 05 rule 11, 07; spec: Catalyzer `docs/design/LAB.md`). A Lab
 project is a folder under `Projects\<category>` with `_Catalyzer\catalyzer.json`; its history, doc copies and zip

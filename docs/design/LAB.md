@@ -17,11 +17,14 @@ GitHub is optional, for publishing. The File Cabinet and the Media Cabinet are A
       _Catalyzer\<Name>.bundle       the git history (code projects)
       _Catalyzer\docs\               read-only copies of the repo's docs
       _Catalyzer\backups\            zips (Break the GitHub link makes one first)
-<Lab>\Products\         releases (later)
+<Lab>\Products\<category>\   releases (later); the same category folders as Projects
 <Lab>\_Inbox  _Archive  _Catalyzer
 source\repos\<repo>\     the code's working copy (never inside OneDrive)
 ```
-Categories: `Software Business Hardware Literature Records Organization Media\Music Media\Video Media\Art`.
+Categories are flat, one folder each under Projects (and mirrored under Products): `Art Business Games Literature
+Music Photography Software Video` (Aaron's list, 2.0.1), plus `Hardware Records Organization` when first used.
+Folders starting with `_`, `.` or `[+]` are never projects and never scanned (`Music\Bitwig\[+] Unsorted` is where
+the DAWs drop new projects). Linking projects (a Business to its Hardware and Software) is metadata, never moves.
 
 ## Rules
 1. Nothing enters The Lab on its own (Add to The Lab, New Lab project).
@@ -44,6 +47,8 @@ Categories and tags in `<Lab>\_Catalyzer\taxonomy.json`. Google Tasks is only an
 read back, then marked done there.
 
 ## Later
-Distinct animated cards per type · the idea library and Make it a project · Products and Release · a git browser ·
+**The Unsorted sorter** (any `[+] Unsorted`: scan, a slide-out list with checkboxes, a category dropdown with Add
+new, APPLY with a summary; year / album / own categories; removing a category asks twice; optional Windows
+notification; a setting for other users) · Distinct animated cards per type · the idea library and Make it a project · Products and Release · a git browser ·
 the Inbox (Google Tasks triage to the downloader, ideas, notes) · My Media.xlsx retires into MAWP's database ·
 lists to a standard data format · type templates · the phone app · agents · the story writer.

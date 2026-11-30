@@ -78,7 +78,7 @@ namespace Catalyzer.Tests
         [Fact]
         public void EveryTypeIsWellFormed()
         {
-            Assert.Equal(10, LabTypes.All.Count);
+            Assert.Equal(12, LabTypes.All.Count);   // 2.0.1: + Games, Photography
             Assert.Equal(LabTypes.All.Count, LabTypes.All.Select(t => t.Id).Distinct().Count());
             foreach (var t in LabTypes.All)
             {
@@ -285,9 +285,9 @@ namespace Catalyzer.Tests
             Directory.CreateDirectory(Path.Combine(Src, "Taken"));
             var o = await Run(new LabCreate(Plan("Taken", "art", false), null));
             Assert.False(o.Ok); Assert.Contains("ALREADY IN", o.Error);
-            Assert.False(Directory.Exists(Path.Combine(LabDir, "Media", "Art", "Taken")));
+            Assert.False(Directory.Exists(Path.Combine(LabDir, "Art", "Taken")));
 
-            Directory.CreateDirectory(Path.Combine(LabDir, "Media", "Art", "InLab"));
+            Directory.CreateDirectory(Path.Combine(LabDir, "Art", "InLab"));
             o = await Run(new LabCreate(Plan("InLab", "art", false), null));
             Assert.False(o.Ok); Assert.Contains("THE LAB ALREADY HAS", o.Error);
             Assert.False(Directory.Exists(Path.Combine(Src, "InLab")));

@@ -3,7 +3,14 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-11-30 (3): The Lab 1.0 (Catalyzer 2.0.0, principles 9.0.0)
+## Last session — 2026-11-30 (4): flat categories (Catalyzer 2.0.1, principles 9.0.1)
+- Aaron made `[+] Me\The Lab\Projects\` by hand: Art, Business, Games, Literature, Music, Photography, Software,
+  Video, flat, and `Music\Bitwig\[+] Unsorted` (the DAW's drop folder). Code now matches: no `Media` level
+  (`LabType.DefaultHome` unused), Games + Photography types, `LabV2.Ensure` mirrors Projects' categories into
+  Products, `LabV2.Skip` also skips `[+]` folders. 135 tests.
+- **Next:** Aaron's test (below, "Ready to test"); then the Unsorted sorter (spec *Later*, first in line).
+
+## Earlier — 2026-11-30 (3): The Lab 1.0 (Catalyzer 2.0.0, principles 9.0.0)
 - **Spec frozen** with Aaron: Claude Doc "Catalyzer spec: idea → project → product", contract in
   `docs/design/LAB.md`. Build only from it; new ideas go to its *Later*.
 - **Did:**
@@ -25,7 +32,7 @@ the lists true. History is in git, not here.
   project. **Not seen rendered:** the LAB tab with projects, the Add / Break / New Lab project dialogs (the snapshot
   has no Lab folder set).
 - **Ready to test (the spec's acceptance list, together with Aaron):** UPDATE → Settings → The Lab → CHOOSE
-  `[+] Me\The Lab` (only the six folders appear) → CODE → right-click ChronoLog → Add to The Lab → watch
+  `[+] Me\The Lab` (adds Ideas, Products + its category folders, _Inbox, _Archive, _Catalyzer; Projects untouched) → CODE → right-click ChronoLog → Add to The Lab → watch
   `Projects\Software\ChronoLog\_Catalyzer` fill → commit + push (bundle, then GitHub) → the laptop GETs it,
   commits, pushes → the PC pulls → Break the GitHub link (zip first) → every other repo untouched → New Lab project
   MOSS (Business).
