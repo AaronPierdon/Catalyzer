@@ -18,7 +18,8 @@ GitHub is optional, for publishing. The File Cabinet and the Media Cabinet are A
       _Catalyzer\docs\               read-only copies of the repo's docs
       _Catalyzer\backups\            zips (Break the GitHub link makes one first)
 <Lab>\Products\<category>\   releases (later); the same category folders as Projects
-<Lab>\_Inbox  _Archive  _Catalyzer
+<Lab>\_Catalyzer        The Lab's own files
+<Lab>\_Scrapped\<category>\   scrapped projects (same categories); clean-up suggested past 2% of the drive (min 1 GB)
 source\repos\<repo>\     the code's working copy (never inside OneDrive)
 ```
 Categories are flat, one folder each under Projects (and mirrored under Products): `Art Business Games Literature
@@ -31,7 +32,7 @@ the DAWs drop new projects). Linking projects (a Business to its Hardware and So
 2. The project folder is the truth; its `_Catalyzer` folder holds marker, history, doc copies.
 3. A `.git` folder is never inside OneDrive.
 4. Never lose the other PC's work: a push or automatic save is refused while the bundle has commits this PC lacks.
-5. Never merge or force on its own. 6. Never delete (RETIRE-- + _Archive). 7. One editable copy of every doc.
+5. Never merge or force on its own. 6. Never delete (scrapping moves a project to _Scrapped\<category>; only Aaron deletes). 7. One editable copy of every doc.
 8. Nothing over 100 MB in git. 9. A summary first for anything that moves, renames or removes.
 
 ## Lab 1.0 = Catalyzer 2.0.0 (built)

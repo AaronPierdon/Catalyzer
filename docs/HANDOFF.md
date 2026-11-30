@@ -8,6 +8,9 @@ the lists true. History is in git, not here.
   Video, flat, and `Music\Bitwig\[+] Unsorted` (the DAW's drop folder). Code now matches: no `Media` level
   (`LabType.DefaultHome` unused), Games + Photography types, `LabV2.Ensure` mirrors Projects' categories into
   Products, `LabV2.Skip` also skips `[+]` folders. 135 tests.
+- Top folders are now Ideas, Projects, Products, `_Catalyzer`, `_Scrapped` (no `_Inbox`, `_Archive`). `_Scrapped`
+  mirrors the categories; Settings → The Lab shows its size and suggests a clean-up past 2% of the drive (min 1 GB).
+  A *Scrap* action that moves a project there isn't built yet.
 - **Next:** Aaron's test (below, "Ready to test"); then the Unsorted sorter (spec *Later*, first in line).
 
 ## Earlier — 2026-11-30 (3): The Lab 1.0 (Catalyzer 2.0.0, principles 9.0.0)

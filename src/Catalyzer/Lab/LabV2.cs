@@ -21,7 +21,8 @@ namespace Catalyzer.Lab
     {
         public const string Meta = "_Catalyzer";
         public const string Marker = "catalyzer.json";
-        public static readonly string[] TopFolders = { "Ideas", "Projects", "Products", "_Inbox", "_Archive", Meta };
+        public const string Scrapped = "_Scrapped";
+        public static readonly string[] TopFolders = { "Ideas", "Projects", "Products", Meta, Scrapped };
 
         public sealed class Item
         {
@@ -52,13 +53,28 @@ namespace Catalyzer.Lab
                 var p = Path.Combine(labRoot, d);
                 if (!Directory.Exists(p)) { Directory.CreateDirectory(p); made.Add(d); }
             }
-            // Products gets the same category folders as Projects (Aaron's flat list), never the other way round
+            // Products and _Scrapped get the same category folders as Projects (Aaron's flat list), never the other way round
             foreach (var c in Directory.GetDirectories(Path.Combine(labRoot, "Projects")).Select(Path.GetFileName).Where(n => !Skip(n)))
-            {
-                var p = Path.Combine(labRoot, "Products", c);
-                if (!Directory.Exists(p)) { Directory.CreateDirectory(p); made.Add("Products\\" + c); }
-            }
+                foreach (var top in new[] { "Products", Scrapped })
+                {
+                    var p = Path.Combine(labRoot, top, c);
+                    if (!Directory.Exists(p)) { Directory.CreateDirectory(p); made.Add(top + "\\" + c); }
+                }
             return made;
+        }
+
+        /// <summary>_Scrapped's size, and whether to suggest a clean-up: past 2% of the drive the Lab is on (at least
+        /// 1 GB). Scrapped projects are only ever deleted by Aaron.</summary>
+        public static (long bytes, bool suggest, long limit) ScrappedSize(string labRoot)
+        {
+            var dir = labRoot == null ? null : Path.Combine(labRoot, Scrapped);
+            if (dir == null || !Directory.Exists(dir)) return (0, false, 0);
+            long n = 0;
+            try { foreach (var f in Directory.EnumerateFiles(dir, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint })) try { n += new FileInfo(f).Length; } catch { } } catch { }
+            long total = 0;
+            try { total = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(dir))).TotalSize; } catch { }
+            var limit = Math.Max(1L << 30, total / 50);
+            return (n, n > limit, limit);
         }
 
         /// <summary>Where a type's projects go under Projects\: one flat folder per category (Art, Business, Games,

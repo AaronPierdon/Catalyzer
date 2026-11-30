@@ -64,7 +64,7 @@ doc someone reads, or a tool that builds or installs it. Here's the whole pictur
 The Lab (`OneDrive\[+] Me\The Lab`) takes ideas to projects to products. Catalyzer Lab is its board; Catalyzer
 Code is the code toolkit. The spec is Catalyzer's `docs/design/LAB.md`.
 - **Three stages, three folders:** `Ideas\` (one .md per idea, flat), `Projects\<category>\<Project>`, `Products\`;
-  plus `_Inbox`, `_Archive` and `_Catalyzer` (The Lab's own files). Categories are flat folders under Projects (no `Development` or
+  plus `_Catalyzer` (The Lab's own files) and `_Scrapped\<category>` (scrapped projects). Categories are flat folders under Projects (no `Development` or
   `Media` level), mirrored under Products: `Art`, `Business`, `Games`, `Literature`, `Music`, `Photography`,
   `Software`, `Video` (and `Hardware`, `Records`, `Organization` when used). `[+]` folders are app inboxes, never
   projects.
@@ -80,7 +80,7 @@ Code is the code toolkit. The spec is Catalyzer's `docs/design/LAB.md`.
   `_Catalyzer\backups` first, then removes the remote.
 - **Projects that aren't code:** the folder is the project, its docs (README, ROADMAP, NOTES) live in it. No git by
   default.
-- **One editable copy of every doc. Nothing over 100 MB in git. Retire = `RETIRE--<name>` + `_Archive`, never delete.**
+- **One editable copy of every doc. Nothing over 100 MB in git. Scrapped projects go to `_Scrapped\<category>`; only Aaron deletes.**
 - Before 9.0.0 the Lab had group repos, a `_Vault` folder, the `TheLab` repo and per-type homes at the Lab's root.
   Catalyzer 2.0.0 switches all of those off; nothing was moved.
 

@@ -316,6 +316,16 @@ namespace Catalyzer
                     }
                 }
             }
+            if (root != null && Directory.Exists(root))
+            {
+                var (bytes, suggest, limit) = LabV2.ScrappedSize(root);
+                var row = new WrapPanel { Margin = new Thickness(0, 10, 0, 4) };
+                row.Children.Add(Cz.Mono("_SCRAPPED  ·  " + Vault.Size(bytes) + (suggest ? "  //  PAST " + Vault.Size(limit) + ": TIME TO CLEAN IT UP" : ""), 10, suggest ? "CzWarnBrush" : "CzTextDimBrush").Also(t => { t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(0, 0, 10, 6); }));
+                var sd = Path.Combine(root, LabV2.Scrapped);
+                if (Directory.Exists(sd)) row.Children.Add(new CzButton("OPEN", () => PluginHost.I?.OpenFolder(sd), "\uE838", height: 26) { Margin = new Thickness(0, 0, 0, 6) });
+                box.Children.Add(row);
+                box.Children.Add(Note("Scrapped projects keep their category folders. Catalyzer never deletes them: it suggests a clean-up past 2% of the drive (at least 1 GB), and you delete what you want."));
+            }
             var S = LabSettings.Current;
             box.Children.Add(new CzToggle(S.SoftwareOnGitHub, v => { S.SoftwareOnGitHub = v; SaveLabSettings(); }, "New code projects go on GitHub too") { Margin = new Thickness(0, 8, 0, 4), ToolTip = "OFF BY DEFAULT: ONEDRIVE IS THE TRUTH  //  PUBLISH ANY CODE PROJECT LATER FROM ITS GIT WINDOW" });
             return box;
