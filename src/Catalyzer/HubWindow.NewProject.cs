@@ -254,6 +254,7 @@ namespace Catalyzer
                         return;
                     }
                     Log.Write("new project " + plan.Name + " (" + plan.Type + ") at " + o.Folder + (o.GitHubUrl != null ? " / " + o.GitHubUrl : "") + (o.LabHow != null ? " / lab " + o.LabHow : ""), show: true);
+                    Prefs.Save(x => { if (!x.Extra.Contains(o.Folder, StringComparer.OrdinalIgnoreCase)) x.Extra.Add(o.Folder); });   // it's yours: on the board
                     _board.Rescan();
                     if (LabSettings.Current.VaultOn && Vault.Root(LabNow) is string vroot && Directory.Exists(LabNow.Local())) _ = Vault.Backup(o.Folder, Path.GetFileName(o.Folder), vroot);
                     d.Close();

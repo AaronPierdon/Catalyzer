@@ -55,6 +55,11 @@ namespace Catalyzer
         public string OneDriveUser { get; set; }
         /// <summary>Another Azure app (client) id for OneDrive sign-in; null = The Lab's own registration.</summary>
         public string OneDriveClientId { get; set; }
+        /// <summary>Scan the source folders for repos (the old way). Off since 1.11.0: the board holds only projects you added
+        /// (Extra), made in The Lab, or the Lab's groups. The first start of 1.11.0 offers a one-time import instead.</summary>
+        public bool ScanRoots { get; set; } = true;
+        /// <summary>The one-time "which projects belong on the board" import has been answered.</summary>
+        public bool BoardImportDone { get; set; }
         /// <summary>The Lab's settings (per type, sync) as JSON: this PC's copy of lab.json → "settings" in the TheLab repo.</summary>
         public string LabSettings { get; set; }
     }

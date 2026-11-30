@@ -104,6 +104,9 @@ namespace Catalyzer
             w.SnapshotDialogs(2);
             await System.Threading.Tasks.Task.Delay(900);
             Save(w, Path.Combine(dir, "catalyzer-newproject.png"));
+            w.SnapshotDialogs(3);
+            await System.Threading.Tasks.Task.Delay(900);
+            Save(w, Path.Combine(dir, "catalyzer-import.png"));
             Shutdown();
         }
 

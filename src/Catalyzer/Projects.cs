@@ -25,7 +25,7 @@ namespace Catalyzer
         {
             var p = Prefs.Value;
             var folders = new List<(string dir, string origin)>();
-            foreach (var root in p.Roots)
+            foreach (var root in p.ScanRoots ? p.Roots : new List<string>())
             {
                 try
                 {

@@ -65,6 +65,13 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
 - **Guardrails:** NEW PROJECT warns at 50 repos of a type and wants a deliberate *Make it anyway* at 100; a group
   warns at 800 MB and goes red at 1 GB.
 
+### The board is yours (1.11.0)
+- The board no longer fills itself from `source\repos`. It shows the projects you picked, the ones made in The Lab
+  (NEW PROJECT, clones) and your Lab groups. The first start of 1.11.0 asks once ("A fresh start": tick what
+  belongs; only Catalyzer is ticked, it carries the LINK). Settings → Project folders → IMPORT asks again; a toggle
+  brings back the old show-everything way. + → Add an existing folder adds one repo, or offers the pick for a folder
+  of repos. Nothing on disk changes: a project left out is only off the board.
+
 ### Folders first: the vault (1.9.0)
 - **The vault:** every project with history (code repos and groups) is backed up into `The Lab\_Vault\<Name>\` as
   ONE file, `<Name>.bundle` (its whole history, all branches and tags), refreshed when it changes (checked every 30

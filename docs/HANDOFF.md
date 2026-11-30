@@ -3,7 +3,14 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-11-29 (8): OneDrive first, GitHub for code (Catalyzer 1.10.0)
+## Last session — 2026-11-29 (9): the board is yours (Catalyzer 1.11.0)
+- **Did:** no auto-scan (`Prefs.ScanRoots` false after the one-time import); `HubWindow.Import.cs` ("A fresh start",
+  Settings → IMPORT, Add existing on a folder of repos); NEW PROJECT and clones add themselves (`Prefs.Extra`).
+  ROADMAP chunk L (agents, pipelines). Snapshot `catalyzer-import.png` looked at.
+- **Ready to test:** the fresh-start pick, then Settings → The Lab → sign in, CHOOSE `[+] Me\The Lab`, BACK UP NOW,
+  MOSS (Business), a song (Music).
+
+## Earlier — 2026-11-29 (8): OneDrive first, GitHub for code (Catalyzer 1.10.0)
 - **Did:** GitHub only for code: `LabSettings.SoftwareOnGitHub` (default on) and `GitHubAllowed(type, code)`; NEW
   PROJECT shows *Also on GitHub* only for Software or projects with code; groups never go on GitHub. The phone's
   index (`index.json`, `lab.json`) as loose files in `The Lab\_Vault`. Principles 8.1.0.

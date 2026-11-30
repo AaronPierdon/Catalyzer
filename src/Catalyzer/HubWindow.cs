@@ -97,7 +97,12 @@ namespace Catalyzer
             InitGitHub();
             InitDevSpace();
             InitLab();
-            Loaded += (s, e) => { if (!Prefs.Value.FirstRunDone && !Prefs.Offline) Dispatcher.BeginInvoke(new Action(Welcome), System.Windows.Threading.DispatcherPriority.Background); };
+            Loaded += (s, e) =>
+            {
+                if (Prefs.Offline) return;
+                if (!Prefs.Value.FirstRunDone) Dispatcher.BeginInvoke(new Action(Welcome), System.Windows.Threading.DispatcherPriority.Background);
+                else if (!Prefs.Value.BoardImportDone) Dispatcher.BeginInvoke(new Action(() => ImportDialog(null)), System.Windows.Threading.DispatcherPriority.Background);
+            };
             Say("READY  //  F5 RESCAN  ·  CTRL+F SEARCH  ·  RIGHT-CLICK A CARD FOR MORE");
         }
 
@@ -294,7 +299,8 @@ namespace Catalyzer
             if (d.ShowDialog(this) != true) return;
             var dir = d.FolderName;
             bool isRepo = System.IO.Directory.Exists(System.IO.Path.Combine(dir, ".git")) || System.IO.File.Exists(System.IO.Path.Combine(dir, Projects.ManifestName));
-            Prefs.Save(p => { if (isRepo) { if (!p.Extra.Contains(dir)) p.Extra.Add(dir); } else if (!p.Roots.Contains(dir)) p.Roots.Add(dir); });
+            if (!isRepo) { ImportDialog(dir); return; }   // a folder of projects: pick which ones join the board
+            Prefs.Save(p => { if (!p.Extra.Contains(dir, StringComparer.OrdinalIgnoreCase)) p.Extra.Add(dir); p.Hidden.RemoveAll(h => string.Equals(h, dir, StringComparison.OrdinalIgnoreCase)); });
             Say(isRepo ? "ADDED PROJECT  " + dir.ToUpperInvariant() : "SCANNING FOLDER  " + dir.ToUpperInvariant());
             _board.Rescan();
         }

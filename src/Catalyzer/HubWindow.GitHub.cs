@@ -216,7 +216,7 @@ namespace Catalyzer
             var (code, output) = await GitHub.Git(null, "clone \"" + r.CloneUrl + "\" \"" + dest + "\"", 600000);
             _ghBusy.Remove(r.FullName);
             Log.Write(code == 0 ? "CLONED " + r.Name.ToUpperInvariant() + "  //  " + dest.ToUpperInvariant() : "CLONE FAILED  //  " + GitHub.First(output), show: true);
-            if (code == 0) _board.Rescan();
+            if (code == 0) { Prefs.Save(p => { if (!p.Extra.Contains(dest, StringComparer.OrdinalIgnoreCase)) p.Extra.Add(dest); }); _board.Rescan(); }
             if (GitHubOpen) GhRefresh();
         }
 
