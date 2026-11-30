@@ -3,7 +3,13 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-11-29 (7): folders first (Catalyzer 1.9.0)
+## Last session — 2026-11-29 (8): OneDrive first, GitHub for code (Catalyzer 1.10.0)
+- **Did:** GitHub only for code: `LabSettings.SoftwareOnGitHub` (default on) and `GitHubAllowed(type, code)`; NEW
+  PROJECT shows *Also on GitHub* only for Software or projects with code; groups never go on GitHub. The phone's
+  index (`index.json`, `lab.json`) as loose files in `The Lab\_Vault`. Principles 8.1.0.
+- **Verified:** 95 tests.
+
+## Earlier — 2026-11-29 (7): folders first (Catalyzer 1.9.0)
 - **Did:** Aaron's "folders first" decision: the vault (`Lab/Vault.cs`: one bundle per project in `The Lab\_Vault`,
   verified then swapped in, monthly copies, loose doc copies, restore); GitHub opt-in (default off, existing repos
   untouched); Business / Hardware / Records one history each (kind `all`); Music `Years / Albums / Misc`; the

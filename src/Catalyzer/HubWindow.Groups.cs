@@ -325,8 +325,8 @@ namespace Catalyzer
             if (Vault.Root(LabNow) is string vr && Directory.Exists(LabNow.Local())) acts.Children.Add(new CzButton("OPEN", () => { Directory.CreateDirectory(vr); PluginHost.I?.OpenFolder(vr); }, "\uE838", height: 28) { Margin = new Thickness(0, 0, 8, 8) });
             box.Children.Add(acts);
             if (_vaultSaid != null) box.Children.Add(Cz.Mono("LAST: " + _vaultWhen?.ToString("HH:mm") + "  //  " + _vaultSaid, 10, "CzTextFaintBrush").Also(t => { t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 0, 0, 6); }));
-            box.Children.Add(Note("Each project's whole history in ONE file (a git bundle) in The Lab\\_Vault, refreshed when it changes, plus a copy each month, plus its docs as plain copies you can read anywhere. Restore any project without GitHub: git clone <name>.bundle. GitHub stays optional, per project."));
-            box.Children.Add(new CzToggle(S.GitHubByDefault, v => { S.GitHubByDefault = v; SaveLabSettings(); }, "New projects go on GitHub too") { Margin = new Thickness(0, 6, 0, 4), ToolTip = "OFF: FOLDERS FIRST (THE VAULT BACKS THEM UP); SWITCH GITHUB ON PER PROJECT IN NEW PROJECT" });
+            box.Children.Add(Note("Each project's whole history in ONE file (a git bundle) in The Lab\\_Vault, refreshed when it changes, plus a copy each month, plus its docs as plain copies you can read anywhere. Restore any project without GitHub: git clone <name>.bundle. GitHub is for code only."));
+            box.Children.Add(new CzToggle(S.SoftwareOnGitHub, v => { S.SoftwareOnGitHub = v; SaveLabSettings(); }, "New software projects go on GitHub too") { Margin = new Thickness(0, 6, 0, 4), ToolTip = "ONEDRIVE FIRST, GITHUB SECOND: GITHUB IS FOR CODE  //  MUSIC, BUSINESS, RECORDS AND THE REST NEVER GO THERE" });
             return box;
         }
 
@@ -334,7 +334,7 @@ namespace Catalyzer
 
         private void LabRepoSoon()
         {
-            if (Prefs.Offline || !LabRepo.Exists(ProjectsRoot)) return;
+            if (Prefs.Offline || (!LabRepo.Exists(ProjectsRoot) && !LabNow.IsSet)) return;
             _labRepoSoon ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
             _labRepoSoon.Stop();
             _labRepoSoon.Tick -= LabRepoTick; _labRepoSoon.Tick += LabRepoTick;
@@ -373,10 +373,30 @@ namespace Catalyzer
             try
             {
                 var e = LabEntriesNow();
-                var say = await LabRepo.Update(ProjectsRoot, LabRepo.LabJson(Prefs.Value.LabPath, e, LabSettings.Current), LabRepo.IndexJson(e));
+                var labJson = LabRepo.LabJson(Prefs.Value.LabPath, e, LabSettings.Current);
+                var index = LabRepo.IndexJson(e);
+                LoosIndex(labJson, index);
+                var say = await LabRepo.Update(ProjectsRoot, labJson, index);
                 if (say != null || loud) Log.Write(say ?? "THE LAB REPO IS UP TO DATE", show: loud);
             }
             catch (Exception ex) { Log.Write("lab repo: " + ex.Message, show: loud); }
+        }
+
+        /// <summary>The phone's view (R19): lab.json and index.json as plain files in The Lab\_Vault, so anything that can read
+        /// OneDrive (the phone app through Graph, OneDrive's own app, Claude) sees every project without git.</summary>
+        private static void LoosIndex(string labJson, string index)
+        {
+            try
+            {
+                if (Vault.Root(LabNow) is not string vr || !Directory.Exists(LabNow.Local())) return;
+                Directory.CreateDirectory(vr);
+                foreach (var (f, t) in new[] { ("lab.json", labJson), ("index.json", index) })
+                {
+                    var p = Path.Combine(vr, f);
+                    if (!File.Exists(p) || File.ReadAllText(p) != t) LabManifest.WriteAtomic(p, t);
+                }
+            }
+            catch (Exception ex) { Log.Write("lab index: " + ex.Message); }
         }
 
         private async Task CreateLabRepo()

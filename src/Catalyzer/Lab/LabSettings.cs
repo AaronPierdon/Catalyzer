@@ -29,8 +29,13 @@ namespace Catalyzer.Lab
         /// <summary>The vault: every project's history bundled into &lt;Lab&gt;/_Vault (on by default), and how many monthly copies to keep.</summary>
         public bool VaultOn = true;
         public int VaultMonths = 12;
-        /// <summary>New projects go on GitHub too (off: folders first; switch it on per project in NEW PROJECT).</summary>
-        public bool GitHubByDefault = false;
+        /// <summary>OneDrive first, GitHub second (Aaron, 2026-11-29): GitHub is for code. New Software projects go on GitHub by
+        /// default (switch per project); other types with code can opt in; everything else never touches GitHub.</summary>
+        public bool SoftwareOnGitHub = true;
+
+        /// <summary>Can a new project of this type go on GitHub at all, and is it on by default?</summary>
+        public static bool GitHubAllowed(string type, bool code) => type == "software" || code;
+        public bool GitHubDefault(string type) => type == "software" && SoftwareOnGitHub;
 
         public static LabSettings Current { get; set; } = new LabSettings();
 
@@ -94,7 +99,7 @@ namespace Catalyzer.Lab
                 ["types"] = types,
                 ["sync"] = new JsonObject { ["minutes"] = SyncMinutes, ["atStart"] = SyncAtStart, ["apps"] = new JsonArray(SyncApps.Select(x => (JsonNode)x).ToArray()) },
                 ["vault"] = new JsonObject { ["on"] = VaultOn, ["months"] = VaultMonths },
-                ["gitHubByDefault"] = GitHubByDefault,
+                ["softwareOnGitHub"] = SoftwareOnGitHub,
             };
         }
 
@@ -129,7 +134,7 @@ namespace Catalyzer.Lab
                 try { if (v["on"] is JsonValue on && on.TryGetValue<bool>(out var b)) s.VaultOn = b; } catch { }
                 try { if (v["months"] is JsonValue mo && mo.TryGetValue<int>(out var m) && m >= 1 && m <= 120) s.VaultMonths = m; } catch { }
             }
-            try { if (o["gitHubByDefault"] is JsonValue gh && gh.TryGetValue<bool>(out var g)) s.GitHubByDefault = g; } catch { }
+            try { if (o["softwareOnGitHub"] is JsonValue gh && gh.TryGetValue<bool>(out var g)) s.SoftwareOnGitHub = g; } catch { }
             return s;
         }
 

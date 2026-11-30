@@ -10,8 +10,11 @@ Catalyzer is refactored into **The Lab**: Aaron's one interface for every projec
 - **Folders first (decided 2026-11-29 18:40):** Aaron thinks in folders, so The Lab does. Code in `source\repos`
   (local git), everything else in `OneDrive\[+] Me\The Lab` (one folder per type: Software flat, Music in
   Years / Albums / Misc, Business / Hardware / Records one history each with a folder per project). Every project's
-  history is backed up as ONE git bundle in `The Lab\_Vault` (plus monthly copies and loose doc copies). **GitHub is
-  optional per project** (showing off, cloud Claude); repos already on GitHub stay as they are.
+  history is backed up as ONE git bundle in `The Lab\_Vault` (plus monthly copies and loose doc copies). **OneDrive
+  first, GitHub second: GitHub is for code** (Software on by default, other types with code can opt in, everything
+  else never). Repos already on GitHub stay as they are. Catalyzer is The Lab's software and git part.
+- **The phone (R19) reads OneDrive:** `The Lab\_Vault\index.json` and `lab.json` are loose files listing every
+  project, so the phone app needs only the same Microsoft sign-in (Graph), no git and no GitHub.
 - **Two backends (before folders first; GitHub is now opt-in):**
   - **GitHub** for code, text and version control. Code repos stay in `source\repos`. **A git directory (`.git`) is
     never inside OneDrive** (OneDrive syncing `.git` locks files, makes conflicted copies and corrupts repos); a

@@ -43,7 +43,7 @@ namespace Catalyzer
             d.Body.Children.Add(Para("Pick what it is. The Lab makes its repo (documents, and code if it has any), puts it on GitHub, and gives it a folder in OneDrive for everything else.", 13.5));
 
             var lab = LabNow;
-            var plan = new LabCreate.Plan { Type = "software", Code = true, Private = true, GitHub = LabSettings.Current.GitHubByDefault, LabFolder = lab.IsSet };
+            var plan = new LabCreate.Plan { Type = "software", Code = true, Private = true, GitHub = LabSettings.Current.GitHubDefault("software"), LabFolder = lab.IsSet };
             Project parent = inside;
             // R29: content types go in a group repo by default
             bool inGroup = false; Project grp = null; string newKind = null; bool overrideRed = false;
@@ -106,7 +106,7 @@ namespace Catalyzer
                     var x = lt;
                     typeRow.Children.Add(new CzButton(lt.Label.ToUpperInvariant(), () =>
                     {
-                        plan.Type = x.Id; plan.Code = x.CodeByDefault;
+                        plan.Type = x.Id; plan.Code = x.CodeByDefault; plan.GitHub = LabSettings.Current.GitHubDefault(x.Id);
                         DefaultGroup();
                         Refresh();
                     }, lt.Glyph, primary: lt.Id == plan.Type, height: 30, tip: lt.Hint.ToUpperInvariant()) { Margin = new Thickness(0, 0, 8, 8) });
@@ -149,9 +149,10 @@ namespace Catalyzer
                                  "\nREPO    " + gname.ToUpperInvariant() + (grp == null ? "  (NEW, PRIVATE ON GITHUB)" : "") + "  //  GIT KEEPS ITS NOTES AND PROJECT FILES; EVERYTHING ELSE STAYS IN ONEDRIVE";
                     return;
                 }
-                if (t.Id != "software") toggles.Children.Add(new CzToggle(plan.Code, v => { plan.Code = v; Refresh(); }, "Has code") { Margin = new Thickness(0, 0, 24, 8), ToolTip = "ADDS SRC, TOOLS, ARCHITECTURE AND THE BUILD / INSTALL BUTTONS" });
+                if (t.Id != "software") toggles.Children.Add(new CzToggle(plan.Code, v => { plan.Code = v; if (!v) plan.GitHub = false; Refresh(); }, "Has code") { Margin = new Thickness(0, 0, 24, 8), ToolTip = "ADDS SRC, TOOLS, ARCHITECTURE AND THE BUILD / INSTALL BUTTONS" });
                 toggles.Children.Add(new CzToggle(plan.LabFolder && lab.IsSet, v => { plan.LabFolder = v && lab.IsSet; if (v && !lab.IsSet) Say("SET THE LAB FOLDER FIRST  //  SETTINGS → THE LAB"); Refresh(); }, "Lab folder") { Margin = new Thickness(0, 0, 24, 8) });
-                toggles.Children.Add(new CzToggle(plan.GitHub, v => { plan.GitHub = v; Refresh(); }, "Also on GitHub") { Margin = new Thickness(0, 0, 24, 8), ToolTip = "OFF: FOLDERS FIRST, THE VAULT BACKS IT UP  //  ON: TO SHOW IT OFF OR WORK ON IT FROM THE CLOUD" });
+                if (LabSettings.GitHubAllowed(t.Id, plan.Code)) toggles.Children.Add(new CzToggle(plan.GitHub, v => { plan.GitHub = v; Refresh(); }, "Also on GitHub") { Margin = new Thickness(0, 0, 24, 8), ToolTip = "CODE ONLY: TO SHOW IT OFF OR WORK ON IT FROM THE CLOUD  //  THE VAULT BACKS IT UP EITHER WAY" });
+                else plan.GitHub = false;
                 if (plan.GitHub) toggles.Children.Add(new CzToggle(plan.Private, v => plan.Private = v, "Private") { Margin = new Thickness(0, 0, 24, 8) });
                 var n = string.IsNullOrWhiteSpace(name.Text) ? "<NAME>" : name.Text.Trim().ToUpperInvariant();
                 where.Text = "REPO  " + Path.Combine(ProjectsRoot, n).ToUpperInvariant() +
@@ -202,6 +203,7 @@ namespace Catalyzer
                 plan.SignedInToOneDrive = OneDriveOn;
                 plan.TakenIds = _board.Items.Select(x => FactsOf(x).Id).Where(x => x != null).ToList();
                 if (plan.Type == "software") plan.Code = true;
+                if (!LabSettings.GitHubAllowed(plan.Type, plan.Code)) plan.GitHub = false;
 
                 if (!inGroup && toggles.Children.OfType<CzToggle>().Any() && LabTypes.RepoLevel(_board.Items.Count(x => FactsOf(x) is var xf && xf.Type == plan.Type && xf.Group == null) + Groups(plan.Type).Count() + 1) == 2 && !overrideRed)
                 { Show("check", "PAST " + LabTypes.RepoRed + " " + LabTypes.LabelOf(plan.Type).ToUpperInvariant() + " REPOS  //  PUT IT IN A GROUP, OR SWITCH 'MAKE IT ANYWAY' ON", Tone.Warn, false); return; }
@@ -277,13 +279,7 @@ namespace Catalyzer
             foreach (var g in Groups()) foreach (var m in new GroupRepo(g.Folder).Members(true)) if (LabManifest.Read(GroupRepo.ReadExtra(m)).Id is string mid) taken.Add(mid);
             if (grp == null)
             {
-                if (LabSettings.Current.GitHubByDefault && Prefs.Value.GitHubLogin == null)
-                {
-                    show("check", "CHECKING GITHUB...", Tone.Select, true);
-                    try { var login = await GitHub.Login(); Prefs.Save(x => x.GitHubLogin = login); }
-                    catch (Exception ex) { show("check", "GITHUB: " + ex.Message.ToUpperInvariant(), Tone.Warn, false); return; }
-                }
-                var made = await GroupRepo.Create(new GroupRepo.Spec { Type = t.Id, Group = groupName, Kind = newKind, SourceRoot = ProjectsRoot, Lab = LabNow, TakenIds = taken, GitHub = LabSettings.Current.GitHubByDefault, Private = true }, show, GitHub.Has, GitHub.Create, GitHub.SetLabTopics);
+                var made = await GroupRepo.Create(new GroupRepo.Spec { Type = t.Id, Group = groupName, Kind = newKind, SourceRoot = ProjectsRoot, Lab = LabNow, TakenIds = taken, GitHub = false }, show);   // OneDrive first: groups never go on GitHub
                 if (!made.Ok) return;
                 work = made.WorkTree; taken.Add(made.Id);
                 foreach (var w in made.Warnings) Log.Write("group " + made.RepoName + ": " + w);

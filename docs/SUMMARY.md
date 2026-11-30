@@ -71,8 +71,12 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
   minutes, after each group sync, and when a project is made), plus a copy per month (12 kept by default) and
   `docs\` with plain copies of its README, CLAUDE.md and docs to read or search anywhere. Restore without GitHub:
   `git clone <Name>.bundle`. Settings → The Lab → THE VAULT: on / off, months kept, BACK UP NOW, OPEN.
-- **GitHub is optional:** NEW PROJECT's *Also on GitHub* is off by default (Settings can flip the default); groups
-  and the Lab repo are local + vault. Nothing already on GitHub changes.
+- **OneDrive first, GitHub second (1.10.0): GitHub is for code.** New Software projects go on GitHub by default
+  (*Also on GitHub*, per project; Settings → THE VAULT can flip the default); other types show the switch only when
+  they have code; Music, Business, Hardware, Records and the rest never touch GitHub (groups and the Lab repo are
+  local + vault). Nothing already on GitHub changes.
+- **For the phone:** `The Lab\_Vault\index.json` (every project) and `lab.json` (groups, settings) are kept as plain
+  files in OneDrive.
 - **Business, Hardware, Records: one history each**, a folder per project (`Business\MOSS`). An own-repo project's
   Lab folder in there is kept out of it. A folder you make by hand shows up as *new* ("make it a project?").
 - **Music:** `Music\Years\2026`, `Music\Albums\<name>`, `Music\Misc`, a history each. Software stays flat.

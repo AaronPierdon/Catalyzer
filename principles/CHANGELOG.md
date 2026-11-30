@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what changed and **what an app must do**.
 
+## 8.1.0 — 2026-11-29
+**OneDrive first, GitHub second: GitHub is for code** (07). Software goes on GitHub by default; other projects only
+when they have code; music, business, hardware ideas, records and the rest never. The phone reads The Lab through
+OneDrive (`_Vault\index.json`).
+
+**What an app must do:** nothing. Bump `.catalyzer-principles` to `8.1.0` when next touched.
+
 ## 8.0.0 — 2026-11-29
 **Folders first** (07). Projects are folders; git history is local and backed up by The Lab's **vault**: one git
 bundle per project in `OneDrive\[+] Me\The Lab\_Vault`, monthly copies, and loose copies of its docs. **GitHub is no

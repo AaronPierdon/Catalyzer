@@ -1,8 +1,8 @@
 # 07 — What every app repo contains
 
 Every app is built **with Catalyzer in mind**:
-- it has local git history, backed up by The Lab's vault (one bundle per project in OneDrive); GitHub is optional
-  (for showing off and cloud work), per project;
+- it has local git history, backed up by The Lab's vault (one bundle per project in OneDrive); **OneDrive first,
+  GitHub second**: GitHub is for code (software apps), never for music, business, records and the like;
 - it describes itself to Catalyzer (`catalyzer.json`);
 - it keeps its notes and docs in the repo, where Aaron, Catalyzer and every chat can read them.
 

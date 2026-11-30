@@ -195,11 +195,15 @@ namespace Catalyzer.Tests
         [Fact]
         public void TheVaultAndGitHubSettingsRoundTrip()
         {
-            var s = new LabSettings { VaultOn = false, VaultMonths = 24, GitHubByDefault = true };
+            var s = new LabSettings { VaultOn = false, VaultMonths = 24, SoftwareOnGitHub = false };
             var b = LabSettings.FromJson(JsonNode.Parse(s.ToJson().ToJsonString()));
-            Assert.False(b.VaultOn); Assert.Equal(24, b.VaultMonths); Assert.True(b.GitHubByDefault);
+            Assert.False(b.VaultOn); Assert.Equal(24, b.VaultMonths); Assert.False(b.SoftwareOnGitHub);
             var d = new LabSettings();
-            Assert.True(d.VaultOn); Assert.False(d.GitHubByDefault);                                     // folders first by default
+            Assert.True(d.VaultOn);
+            // OneDrive first, GitHub second: GitHub is for code
+            Assert.True(d.GitHubDefault("software")); Assert.False(d.GitHubDefault("business")); Assert.False(d.GitHubDefault("music"));
+            Assert.True(LabSettings.GitHubAllowed("software", false)); Assert.True(LabSettings.GitHubAllowed("hardware", true));
+            Assert.False(LabSettings.GitHubAllowed("music", false)); Assert.False(LabSettings.GitHubAllowed("records", false));
             Assert.True(d.Grouped("business")); Assert.Equal("all", d.Kind("business"));
             Assert.False(d.Grouped("software"));
         }
