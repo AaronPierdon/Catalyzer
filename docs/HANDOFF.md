@@ -22,6 +22,9 @@ the lists true. History is in git, not here.
 - **Ready to test:** choose `[+] Me\The Lab`; set Music's home to `Media/Music`; NEW PROJECT (Software, own repo)
   → drag its Lab folder somewhere else in Explorer → the card follows in seconds; change its type → the move offer;
   undo from the LAB chip.
+- **Next build: ROADMAP chunk N** (R49 add a folder as a project, R50 app profiles, R51 app containers), agreed
+  07:55. Ask Aaron the two open questions in R51 first (promote moves out or stays; album at filing time or later).
+  Ideas from the live chat keep arriving in the Claude Doc "Voice chat handover"; its last two sections are current.
 
 ## Earlier — 2026-11-29 (9): the board is yours (Catalyzer 1.11.0)
 - **Did:** no auto-scan (`Prefs.ScanRoots` false after the one-time import); `HubWindow.Import.cs` ("A fresh start",
