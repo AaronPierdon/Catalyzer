@@ -64,6 +64,8 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 | `Vault` | `Lab/Vault.cs` | one git bundle per project in `<Lab>/_Vault` (verified, swapped in atomically, skipped when refs haven't moved), monthly copies, loose doc copies, restore |
 | `LabSettings` | `Lab/LabSettings.cs` | per-type and sync settings: tolerant JSON, safe values only, defaults from LabTypes |
 | `LabRepo` | `Lab/LabRepo.cs` | TheLab repo: lab.json + index.json, written on change, committed alone |
+| `LabIndex`, `LabMarker`, `LabMove` | `Lab/LabIndex.cs` | the Lab's projects by marker (`project.lab` / a member's catalyzer.json), wherever they sit; the marker; checked, logged, undoable folder moves |
+| `HubWindow.LabFind` | `HubWindow.LabFind.cs` | reconciles cards with the index (watcher + every rescan): follows moved folders, LAB MISSING + LOCATE, copies, nesting = parent, move offers |
 | `LabRemove` | `Lab/LabRemove.cs` | retire or remove: the plan, its summary, the steps (the outside world passed in, so tests fake it) |
 | `HubWindow.Groups` | `HubWindow.Groups.cs` | group cards (a project source over `<Lab>/<Type>/*`), the GROUP chip, sync triggers, the Lab repo, the REMOVE dialog |
 | `HubWindow.Lab` | `HubWindow.Lab.cs` | the LAB button and chip, type / parent changes, Settings → The Lab, the welcome's step 3 |
@@ -120,7 +122,18 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 ### Changing type or parent
 `ApplyLab` refuses a manifest with comments or one it can't read, gives ids to whoever lacks one, refuses loops
 (`LabTypes.MakesLoop` over the board's id → parent map), writes the keys, commits `catalyzer.json` alone through
-`RunGit` (`Repo.CommitFiles`, then `Push` if there's a remote), retags the GitHub topics, and rescans.
+`RunGit` (`Repo.CommitFiles`, then `Push` if there's a remote), retags the GitHub topics, and rescans. Then (1.12.0)
+if the Lab folder isn't under where its parent's Lab folder or its type's home says, `OfferLabMove` shows from → to;
+`LabMove.Make` checks it (exists, no clash, not into itself, not a group or inside one, not the Lab's own folders,
+6 folders deep at most), `LabMove.Run` checks again and renames (an open file makes Windows refuse: nothing moves),
+logs it, and the `lab` key follows.
+
+### Finding projects in the Lab folder (1.12.0)
+`LabResolve` runs 3 s after any board change and after any folder event under the Lab root (a `FileSystemWatcher`).
+It scans the Lab with `LabIndex.Scan` (off the UI thread; skips `_ . [+]` folders and links; 30,000 folders at most),
+then for each card with a `lab` key: there → stamp `project.lab` if missing, and the nesting check; gone → the one
+folder carrying its id becomes its `lab` (committed), or it's LAB MISSING. Duplicated ids ask once per copy. It never
+runs under `--snapshot`. `GroupRepo.FindGroups` now uses the same index, so groups are found under any home.
 
 ### Group sync
 `GroupRepo.Sync` (one at a time per group): `fetch` → if GitHub is ahead, `reset --mixed @{u}` (HEAD moves, no file

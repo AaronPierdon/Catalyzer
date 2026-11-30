@@ -198,30 +198,13 @@ namespace Catalyzer.Lab
             return m;
         }
 
-        /// <summary>Every group under a Lab folder: &lt;Type&gt;/Misc and &lt;Type&gt;/&lt;Kind folder&gt;/&lt;group&gt; (also &lt;Type&gt;/&lt;group&gt; from
-        /// 1.7.0). A folder counts when it has the ".git" pointer and a catalyzer.json naming a group kind.</summary>
-        public static List<string> FindGroups(string labLocal)
-        {
-            var found = new List<string>();
-            if (labLocal == null || !Directory.Exists(labLocal)) return found;
-            static bool Skip(string n) => n.StartsWith("_") || n.StartsWith(".") || n.StartsWith(LabTypes.RetirePrefix, StringComparison.OrdinalIgnoreCase);
-            static bool IsGroup(string d) => File.Exists(Path.Combine(d, ".git")) && LabManifest.Read(ReadExtra(d)).Group != null;
-            foreach (var t in LabTypes.All)
-            {
-                var c = Path.Combine(labLocal, t.Label);
-                if (!Directory.Exists(c)) continue;
-                string[] lv1; try { lv1 = Directory.GetDirectories(c); } catch { continue; }
-                foreach (var d in lv1)
-                {
-                    if (Skip(Path.GetFileName(d))) continue;
-                    if (IsGroup(d)) { found.Add(d); continue; }                       // Music/Misc (or a 1.7.0 Music/2026)
-                    if (File.Exists(Path.Combine(d, LabManifest.FileName))) continue;    // a project's own Lab folder: don't look inside
-                    string[] lv2; try { lv2 = Directory.GetDirectories(d); } catch { continue; }
-                    foreach (var g in lv2) if (!Skip(Path.GetFileName(g)) && IsGroup(g)) found.Add(g);   // Music/Years/2026
-                }
-            }
-            return found;
-        }
+        /// <summary>Every group under a Lab folder, wherever it sits (2026-11-30: types have homes, e.g. Media/Music, and
+        /// folders are Aaron's): a folder counts when it has the ".git" pointer and a catalyzer.json naming a group kind.
+        /// Retired groups (RETIRE--) and the Lab's own folders (_ . [+]) are left out; a group inside a group isn't one.</summary>
+        public static List<string> FindGroups(string labLocal) =>
+            LabIndex.Scan(labLocal).Entries
+                .Where(e => e.IsGroup && !e.InGroup && !LabIndex.LeafOf(e.Rel).StartsWith(LabTypes.RetirePrefix, StringComparison.OrdinalIgnoreCase))
+                .Select(e => e.Dir).ToList();
 
         public const string FrontDoorStart = "<!-- lab:members:start (The Lab keeps this list; edit outside it) -->";
         public const string FrontDoorEnd = "<!-- lab:members:end -->";

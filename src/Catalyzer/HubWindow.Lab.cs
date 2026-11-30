@@ -49,6 +49,7 @@ namespace Catalyzer
             LoadLabSettings();
             if (!Prefs.Offline) EnsureLabRoot();
             InitGroups();
+            InitLabFind();
             _odUser = Prefs.Value.OneDriveUser;   // shown at once; confirmed (or cleared) quietly below
             if (!Prefs.Offline) _ = CheckOneDrive();
         }
@@ -70,13 +71,19 @@ namespace Catalyzer
         {
             var f = FactsOf(p);
             var type = LabTypes.LabelOf(f.Type)?.ToUpperInvariant() ?? "LAB";
+            if (LabMissing(p))
+                return new BadgeState
+                {
+                    Text = "LAB MISSING", Tone = Tone.Warn,
+                    Tip = "ITS LAB FOLDER " + f.Lab.ToUpperInvariant() + " ISN'T THERE, AND NO FOLDER IN THE LAB CARRIES ITS ID  //  CLICK → LOCATE IT (OR FORGET IT)",
+                };
             string parent = null;
             if (f.Parent != null) parent = ById(f.Parent)?.Name ?? f.Parent;
             return new BadgeState
             {
                 Text = type + (parent != null ? "  ↑ " + parent.ToUpperInvariant() : ""),
                 Tone = Tone.Accent,
-                Tip = "THE LAB  //  " + type + (parent != null ? " IN " + parent.ToUpperInvariant() : "") + (f.Lab != null ? "  //  LAB FOLDER " + f.Lab.ToUpperInvariant() : "  //  NO LAB FOLDER") + "  //  CLICK TO CHANGE",
+                Tip = "THE LAB  //  " + type + (parent != null ? " IN " + parent.ToUpperInvariant() : "") + (f.Lab != null ? "  //  LAB FOLDER " + f.Lab.ToUpperInvariant() : "  //  NO LAB FOLDER") + (f.Lab != null && f.Group == null && !LabAtHome(p, f) ? "  //  NOT IN ITS HOME (" + LabHomeOf(p, f).ToUpperInvariant() + ")" : "") + "  //  CLICK TO CHANGE",
             };
         }
 
@@ -103,7 +110,8 @@ namespace Catalyzer
             if (kids.Count > 0) list.Add(new MenuEntry { Text = "Holds " + kids.Count + ": " + string.Join(", ", kids.Take(4)) + (kids.Count > 4 ? "…" : ""), Glyph = "" });
             list.Add(new MenuEntry { Text = "New project inside " + p.Name, Glyph = "\uE710", Hint = "type, repo, Lab folder", Run = () => NewProject(p) });
             list.Add(new MenuEntry { Separator = true });
-            if (f.Lab != null && LabNow.IsSet) list.Add(new MenuEntry { Text = "Open its Lab folder", Glyph = "", Hint = PluginHost.I?.FolderOpenerName, Run = () => OpenLab(p) });
+            list.AddRange(LabFindEntries(p));
+            if (f.Lab != null && LabNow.IsSet && !LabMissing(p)) list.Add(new MenuEntry { Text = "Open its Lab folder", Glyph = "", Hint = PluginHost.I?.FolderOpenerName, Run = () => OpenLab(p) });
             else list.Add(new MenuEntry { Text = "Make its Lab folder", Glyph = "", Hint = LabNow.IsSet ? "in OneDrive" : "set the Lab folder first", Run = () => _ = MakeLabFolder(p) });
             return list;
         }
@@ -147,7 +155,7 @@ namespace Catalyzer
 
         /// <summary>Change a project's type and / or parent: make sure both have ids, refuse loops, write
         /// catalyzer.json, commit that file alone + push, retag on GitHub, rescan.</summary>
-        private async Task ApplyLab(Project p, string type, Project parent, bool clearParent)
+        private async Task ApplyLab(Project p, string type, Project parent, bool clearParent, bool offerMove = true)
         {
             try
             {
@@ -185,6 +193,13 @@ namespace Catalyzer
                     catch (Exception ex) { Log.Write(p.Name + " topics: " + ex.Message); }
                 }
                 _board.Rescan();
+                // the folder follows the Lab file, with Aaron's OK (2026-11-30)
+                if (offerMove && f.Lab != null && f.Group == null && (what != null || where != null))
+                {
+                    var nf = FactsOf(p); nf.Type = newType; nf.Parent = parentId; nf.Lab = f.Lab; nf.Id = id;
+                    if (!LabAtHome(p, nf) && LabHomeOf(p, nf) is string home)
+                        OfferLabMove(p, home, where != null && parentId != null ? p.Name + " is inside " + (parent?.Name ?? parentId) + " now." : p.Name + " is " + (LabTypes.LabelOf(newType) ?? "untyped") + " now.");
+                }
             }
             catch (Exception ex) { Log.Write(p.Name + " lab: " + ex.Message, show: true); }
         }
@@ -372,6 +387,18 @@ namespace Catalyzer
             }
             box.Children.Add(chips);
             var type = LabTypes.Find(_labTypeShown) ?? LabTypes.Find("music");
+            box.Children.Add(Cz.Mono("HOME FOLDER IN THE LAB (E.G. MEDIA/MUSIC)", 10, "CzTextFaintBrush").Also(t => t.Margin = new Thickness(0, 8, 0, 4)));
+            var (hRow, hBox) = Field("e.g. Media/Music", S.Home(type.Id), 34);
+            hBox.LostKeyboardFocus += (s, e) =>
+            {
+                var v = hBox.Text.Trim().Replace('\\', '/').Trim('/');
+                if (v == S.Home(type.Id)) return;
+                if (v == "") { S.Homes.Remove(type.Id); SaveLabSettings(); Say(type.Label.ToUpperInvariant() + ": HOME BACK TO " + S.Home(type.Id).ToUpperInvariant()); return; }
+                if (LabSettings.CleanHome(v) is not string ok) { Say("NOT A HOME FOLDER: UP TO 6 FOLDERS, NO \\ : * ? \" < > |, AND NONE STARTING WITH _ . [+]"); hBox.Text = S.Home(type.Id); return; }
+                S.Homes[type.Id] = ok; SaveLabSettings();
+                Say(type.Label.ToUpperInvariant() + " HOME  //  " + ok.ToUpperInvariant() + "  //  NEW PROJECTS GO HERE; MOVED ONES ARE OFFERED A MOVE");
+            };
+            box.Children.Add(hRow);
             if (type.Grouped)
             {
                 var st = new WrapPanel { Margin = new Thickness(0, 6, 0, 2) };

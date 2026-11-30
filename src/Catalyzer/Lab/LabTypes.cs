@@ -155,7 +155,23 @@ namespace Catalyzer.Lab
         public static string Container(string type) => Find(type)?.Label ?? "Other";
 
         /// <summary>The Lab path (relative to the Lab root) of a project with its own repo: "Hardware/MOSS-HW".</summary>
-        public static string LabPathFor(string type, string name) => Container(type) + "/" + name;
+        public static string LabPathFor(string type, string name) => Home(type) + "/" + name;
+
+        /// <summary>The type's home folder under the Lab root (Settings → The Lab; default its label): "Media/Music".</summary>
+        public static string Home(string type) => LabSettings.Current.Home(type);
+
+        /// <summary>Which type's home holds this Lab path (the deepest home wins), or null.</summary>
+        public static string TypeOfHome(string rel)
+        {
+            if (string.IsNullOrEmpty(rel)) return null;
+            string best = null; int len = -1;
+            foreach (var t in All.Where(x => !x.Container))
+            {
+                var h = Home(t.Id);
+                if ((rel.Equals(h, StringComparison.OrdinalIgnoreCase) || rel.StartsWith(h + "/", StringComparison.OrdinalIgnoreCase)) && h.Length > len) { best = t.Id; len = h.Length; }
+            }
+            return best;
+        }
 
         /// <summary>The folder a group's kind lives in: year → "Years", album → "Albums"; misc has none (it IS "Misc").</summary>
         public static string KindFolder(string kind) => kind switch
@@ -167,7 +183,7 @@ namespace Catalyzer.Lab
         /// <summary>A group's Lab path (Aaron, 2026-11-29: set in stone for Music): Music/Years/2026, Music/Albums/Ambient,
         /// Music/Misc. Folders a person can browse; each one is one group repo.</summary>
         public static string GroupPath(string type, string kind, string group) =>
-            kind == "all" ? Container(type) : kind == "misc" || KindFolder(kind) == null ? Container(type) + "/Misc" : Container(type) + "/" + KindFolder(kind) + "/" + group;
+            kind == "all" ? Home(type) : kind == "misc" || KindFolder(kind) == null ? Home(type) + "/Misc" : Home(type) + "/" + KindFolder(kind) + "/" + group;
 
         /// <summary>A group's repo name on GitHub (GitHub has no folders, so the name carries the path): Music-2026 (a year),
         /// Music-Album-Ambient, Music-Genre-Techno, Music-Misc.</summary>

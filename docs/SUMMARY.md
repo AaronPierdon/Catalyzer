@@ -65,6 +65,20 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
 - **Guardrails:** NEW PROJECT warns at 50 repos of a type and wants a deliberate *Make it anyway* at 100; a group
   warns at 800 MB and goes red at 1 GB.
 
+### Folders and projects (1.12.0)
+- **Your folders, The Lab's projects.** Arrange the Lab folder however you like (`Software\`, `Businesses\`,
+  `Media\Music\FL Studio\<song>`). Any folder is just a folder; a folder with a `project.lab` file in it is a
+  project, and what's inside it is its stuff or its subprojects.
+- **Move folders yourself:** inside the Lab folder, the card follows by itself (in a few seconds). Moved outside or
+  deleted: the LAB chip says LAB MISSING; LOCATE browses to it, FORGET drops the link. Dragged into another
+  project's folder, it becomes that project's subproject; dragged into another type's home, The Lab asks whether its
+  type changes too. A copied project folder gets asked about and given its own id.
+- **Or let The Lab move them:** change a project's type or parent and The Lab offers to move its Lab folder to match
+  (to the type's home, or into the parent's folder). You see from → to first; LEAVE IT HERE is remembered; the LAB
+  chip can undo the last move. Anything with a file open (FL Studio, Bitwig) stops the move and nothing changes.
+- **Homes per type:** Settings → The Lab → per type → *Home folder* (e.g. Music → `Media/Music`). New projects of
+  that type go there.
+
 ### The board is yours (1.11.0)
 - The board no longer fills itself from `source\repos`. It shows the projects you picked, the ones made in The Lab
   (NEW PROJECT, clones) and your Lab groups. The first start of 1.11.0 asks once ("A fresh start": tick what

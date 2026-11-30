@@ -245,7 +245,7 @@ namespace Catalyzer.Lab
                 {
                     // its type folder may be a type-wide group (Business, Hardware, Records): this project has its own
                     // history, so its Lab folder stays out of the group's
-                    if (_p.Lab.LocalOf(LabTypes.Container(type.Id)) is string tc && File.Exists(Path.Combine(tc, ".git")))
+                    if (_p.Lab.LocalOf(LabTypes.Home(type.Id)) is string tc && File.Exists(Path.Combine(tc, ".git")))
                         new GroupRepo(tc).ExcludeFolder(_p.Name);
                     var r = await LabFolder.Create(_p.Lab, LabTypes.LabPathFor(type.Id, _p.Name), LabSettings.Current.Folders(type.Id), _p.SignedInToOneDrive, ct);
                     o.LabLocal = r.Local; o.LabWeb = r.WebUrl; o.LabHow = r.How;

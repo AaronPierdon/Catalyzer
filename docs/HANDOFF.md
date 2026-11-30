@@ -3,7 +3,27 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-11-29 (9): the board is yours (Catalyzer 1.11.0)
+## Last session — 2026-11-30: folders and projects (Catalyzer 1.12.0)
+- **Built by the live chat** (with the link), from Aaron's talk this morning (Claude Doc "Voice chat handover", section
+  2026-11-30): any folder is a container, a folder with a marker is a project, found by id not path.
+  - `Lab/LabIndex.cs`: `LabIndex` (scan by marker; skips `_ . [+]` and links), `LabMarker` (`project.lab` in an
+    own-repo project's Lab folder; never `catalyzer.json` there, groups would take it for a member), `LabMove`
+    (checked rename, run-time re-check, log + undo + "leave it here" in `%LOCALAPPDATA%\Catalyzer\lab-moves.json`).
+  - `HubWindow.LabFind.cs`: watcher + resolve after every board change: follows hand-moved folders (commits the new
+    `lab`), LAB MISSING with LOCATE / FORGET, copies get their own id (asked), nesting sets `parent`, moved into
+    another type's home asks for the type; type / parent changes offer the matching move.
+  - Homes per type (`LabSettings.Homes`, Settings → The Lab → per type → home folder; `LabTypes.Home`): new Lab paths
+    and group paths use it; repo names don't. `GroupRepo.FindGroups` now uses the index (groups under any home).
+- **Verified:** 118 tests (26 new: index, skips, nesting, groups under any home, copies, bad markers, scan cap, homes,
+  moves, refusals, an open file blocking a move on Windows, run-time re-check, undo, declines); snapshots render.
+  **Not tried by hand:** the dialogs (move offer, copy, type-by-home), LOCATE, the watcher on the real Lab folder.
+- **Not touched:** Aaron's real Lab folder; Settings → The Lab → Lab folder is still NOT SET on this PC, so none of
+  this acts until he chooses it.
+- **Ready to test:** choose `[+] Me\The Lab`; set Music's home to `Media/Music`; NEW PROJECT (Software, own repo)
+  → drag its Lab folder somewhere else in Explorer → the card follows in seconds; change its type → the move offer;
+  undo from the LAB chip.
+
+## Earlier — 2026-11-29 (9): the board is yours (Catalyzer 1.11.0)
 - **Did:** no auto-scan (`Prefs.ScanRoots` false after the one-time import); `HubWindow.Import.cs` ("A fresh start",
   Settings → IMPORT, Add existing on a folder of repos); NEW PROJECT and clones add themselves (`Prefs.Extra`).
   ROADMAP chunk L (agents, pipelines). Snapshot `catalyzer-import.png` looked at.
@@ -182,6 +202,8 @@ the lists true. History is in git, not here.
 ## Known gaps
 - Deleting a GitHub repo from The Lab needs `delete_repo`, which git's sign-in lacks (it opens the settings page).
 - Moving a project between groups (with history) is Stage 2 (R23).
+- A group (or a song inside one) moved by hand in Explorer loses its git link: its `.git` pointer is a relative path
+  (Stage 2, R23). The Lab never offers to move those; own-repo Lab folders move freely.
 - Group members aren't cards (by design); the GROUP chip lists the first 25, the folder has the rest.
 - Editing a `catalyzer.json` that has `//` comments is refused (System.Text.Json would drop them); remove them first.
 - NEW PROJECT's GitHub check uses the PC's git sign-in account; a repo under another account isn't seen.

@@ -21,6 +21,9 @@ namespace Catalyzer.Lab
         }
 
         public Dictionary<string, TypeSet> Types = new Dictionary<string, TypeSet>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Each type's home folder under the Lab root (Aaron, 2026-11-30): "Media/Music" for music. Where new projects
+        /// of that type go, and where a type change offers to move a Lab folder. Unset = the type's label ("Music").</summary>
+        public Dictionary<string, string> Homes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         /// <summary>Group sync every N minutes (0 = off).</summary>
         public int SyncMinutes = 10;
         public bool SyncAtStart = true;
@@ -53,6 +56,23 @@ namespace Catalyzer.Lab
             var kinds = LabTypes.KindsOf(type);
             if (k != null && kinds.Contains(k)) return k;
             return kinds.Contains("all") ? "all" : type == "music" ? "year" : "misc";
+        }
+
+        /// <summary>The type's home folder (a Lab path), never empty.</summary>
+        public string Home(string type)
+        {
+            var id = LabTypes.Find(type)?.Id;
+            if (id != null && Homes.TryGetValue(id, out var h) && CleanHome(h) is string ok) return ok;
+            return LabTypes.Find(type)?.Label ?? "Other";
+        }
+
+        /// <summary>A home must be a safe Lab path whose folders aren't the Lab's own (_x, .x, [+] x).</summary>
+        public static string CleanHome(string v)
+        {
+            var p = LabTypes.LabPath(v);
+            if (p == null) return null;
+            foreach (var seg in p.Split('/')) if (LabIndex.Skipped(seg)) return null;
+            return p;
         }
 
         public IReadOnlyList<string> Folders(string type) => Clean(T(type)?.Folders) ?? LabTypes.Find(type)?.LabFolders ?? Array.Empty<string>();
@@ -94,9 +114,12 @@ namespace Catalyzer.Lab
                 if (kv.Value.Tracked != null) o["tracked"] = new JsonArray(kv.Value.Tracked.Select(x => (JsonNode)x).ToArray());
                 if (o.Count > 0) types[kv.Key] = o;
             }
+            var homes = new JsonObject();
+            foreach (var kv in Homes.OrderBy(k => k.Key)) if (CleanHome(kv.Value) is string h) homes[kv.Key] = h;
             return new JsonObject
             {
                 ["types"] = types,
+                ["homes"] = homes,
                 ["sync"] = new JsonObject { ["minutes"] = SyncMinutes, ["atStart"] = SyncAtStart, ["apps"] = new JsonArray(SyncApps.Select(x => (JsonNode)x).ToArray()) },
                 ["vault"] = new JsonObject { ["on"] = VaultOn, ["months"] = VaultMonths },
                 ["softwareOnGitHub"] = SoftwareOnGitHub,
@@ -123,6 +146,9 @@ namespace Catalyzer.Lab
                         Tracked = L(t["tracked"]),
                     };
                 }
+            if (o["homes"] is JsonObject hs)
+                foreach (var kv in hs)
+                    if (LabTypes.Find(kv.Key) is LabType ht && CleanHome(S(kv.Value)) is string h) s.Homes[ht.Id] = h;
             if (o["sync"] is JsonObject sy)
             {
                 try { if (sy["minutes"] is JsonValue m && m.TryGetValue<int>(out var mi) && mi >= 0 && mi <= 1440) s.SyncMinutes = mi; } catch { }

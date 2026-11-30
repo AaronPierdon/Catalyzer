@@ -36,10 +36,25 @@ Put a `catalyzer.json` in a project's root folder. Every key is optional, and co
 - `parent` can't make a loop (a project inside its own descendant). An unknown `type`, a malformed `id` or `parent`,
   or a `lab` value with a path in it is ignored.
 - The repo is tagged on GitHub with `lab-<type>` and `lab-in-<parent>`; other topics are left alone.
-- Lab folders sit under their type container (`Hardware/MOSS-HW`), whatever the parent: the tree lives here, not in
-  folders. A single folder name (1.6.0) still works.
+- New Lab folders go in their type's **home** (Settings → The Lab → per type; default the type's label, e.g. set Music
+  to `Media/Music`). A single folder name (1.6.0) still works.
+- **Folders and projects (1.12.0, Aaron 2026-11-30).** The Lab folder's tree is Aaron's: any folder is a container;
+  a folder holding a **marker** is a project, and everything under it is its assets or subprojects. Markers:
+  `project.lab` (a small JSON file: `id`, `name`, `type`, `repo`) in the Lab folder of a project with its own repo,
+  written by The Lab once the folder exists; a member's `catalyzer.json` inside a group. Not `catalyzer.json` for
+  own-repo Lab folders: a group treats any sub-folder with one as a member. The Lab's own folders (`_x`, `.x`,
+  `[+] x`) are never projects and never searched.
+  - Projects are found **by id, not path**: move a Lab folder anywhere inside the Lab and the card follows (its `lab`
+    key is rewritten and committed). Not found: the LAB chip says LAB MISSING (LOCATE / FORGET).
+  - **Nesting is parentage:** a Lab folder inside another project's Lab folder sets `parent` to that project (the
+    folder wins). A `parent` between folders that live apart is just a link.
+  - Two folders with one id (a copy): The Lab asks, then gives the copy its own id (its `project.lab` is rewritten).
+  - A type or parent change offers to move the Lab folder (to the parent's Lab folder, else the type's home); moved
+    by hand into another type's home, it asks whether the type changes. Moves are logged in
+    `%LOCALAPPDATA%\Catalyzer\lab-moves.json` with an undo on the LAB chip; "leave it here" is remembered there too.
+  - Groups and their members don't move this way (their git folder points at them by a relative path): Stage 2, R23.
 - **The Lab's settings** live in TheLab's `lab.json` → `settings`: `types.<type>` (`storage` group|repo, `kind`,
-  `folders`, `tracked`) and `sync` (`minutes`, `atStart`, `apps`). A group's `.gitignore` has The Lab's part above
+  `folders`, `tracked`), `homes.<type>` (a Lab path such as `Media/Music`) and `sync` (`minutes`, `atStart`, `apps`). A group's `.gitignore` has The Lab's part above
   the marker line and yours below it.
 - **Kinds:** `year`, `album`, `genre`, `series`, `universe`, `channel`, `area`, `misc`, and `all` (one group for the
   whole type: Business, Hardware, Records). Paths: `Music/Years/2026`, `Music/Albums/<name>`, `Music/Misc`,

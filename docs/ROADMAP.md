@@ -78,7 +78,14 @@ R33 guardrails: built and tested (SUMMARY, ARCHITECTURE). Left: R22 MOSS (chunk 
 - **R25 Import the existing idea folders**: the old Lab folder's business, story, art, music and software idea
   folders become Lab projects (or orbs, R17), with a summary to approve first. Then the Lab-root setting moves from
   "The New Lab" to the real one.
+  - Decided (2026-11-30): no bulk import yet. Aaron adds projects one at a time and keeps the Lab folder clean; after
+    about four exist and work, the rest can go automatically with Claude's help. FL Studio's loose `.flp` files get
+    wrapped into one folder per song, and shared folders (`Audio`, `Backup`, `Assorted`) are asked about one by one.
   - Size: M
+- **R48 NEW PROJECT picks the folder**: choose where the Lab folder goes, a container under the type's home (e.g.
+  `Media/Music/FL Studio` next to `Media/Music/MyMusicApp`), not only the home itself. Today: make it, then drag the
+  folder; the card follows (1.12.0).
+  - Size: S
 
 ### J — Music projects (on group repos, R29)
 - **R26 New Bitwig project**: from a template or blank, makes the song folder in its group and opens Bitwig there
