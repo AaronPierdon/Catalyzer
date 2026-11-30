@@ -103,6 +103,35 @@ R33 guardrails: built and tested (SUMMARY, ARCHITECTURE). Left: R22 MOSS (chunk 
   - Size: S
 - Later, in a Business project: releases (distributor, cover art, dates).
 
+### N — Standard projects and app containers (agreed 2026-11-30)
+Two ways a project enters The Lab. Builds on 1.12.0 (markers, found by id, logged moves) and the group repos.
+- **R49 Add a folder as a project** (standard: one folder, one project): + → Add project → pick a folder in the Lab;
+  The Lab writes or updates its `project.lab`, guesses the type from the home it's in (changeable), then a sanity
+  check lists what's inside, all ticked as part of it; anything that looks like its own project (a marker, its own
+  DAW file) is flagged: part of it, make it a subproject, or leave it out (leaving out only stops counting it).
+  - Size: S
+- **R50 App profiles**: reusable settings per app, not per container: app (exe or process name), key file pattern
+  (newest wins), name from (key file / folder / ask), ignore patterns (auto-backups, temp), loose files (wrap, the
+  strong default, or leave), layout (flat / year / album / genre / your own), watch (folder, process, both), full
+  scan (off / hourly / daily), settle (app closed, else 2 min quiet), backup (git key files on app close; zip the
+  whole folder monthly). Built in: Bitwig, FL Studio, Ableton; copy and edit, or make one for any app.
+  - Decided: profiles live in TheLab's `lab.json` (they follow Aaron to other PCs).
+  - Size: M
+- **R51 App containers**: a folder whose `project.lab` says `kind: container` and `profile: <app>`; it is a group repo
+  with a profile (no third concept). Its songs / files are **ideas**: a marker with `status: idea`, no docs, no card.
+  Flow: the app saves into the container's `New` folder (set once as the app's default save location) → settle →
+  name it from the key file, wrap loose files (only the key file and files with the same stem; never while the app
+  runs; first wrap a dry run, check it opens) → file it once into its layout folder (`2026\`), logged with undo →
+  git commits the key files → the card shows NEW n, a list by last opened, and KEEP / PROMOTE / CULL per idea.
+  - Decided: an idea moves once, right after it settles, never later (the app's recent-files list breaks once); the
+    card's OPEN (launch the app with the file) is the normal way back in. A flat layout never moves anything.
+  - Decided: no alert per idea; at most a daily digest; culling to `_Archive` is only ever suggested.
+  - Decided: the separate re-org tool is scrapped; re-sorting old files is R25's import, with an approval summary.
+  - Open: promote moves the song out into a standard project folder, or keeps it in place and adds docs?
+  - Open: album layout needs a choice at filing time (ask then, or file by year and drag into an album later?).
+  - Replaces R26 (New Bitwig project: the card's NEW button opens the app in the container) and feeds R27, R34, R36.
+  - Size: L
+
 ### L — Agents and pipelines in The Lab (talked through 2026-11-29)
 The ladder: chat → skills → agents → scheduled tasks → orchestrated pipelines. Build each rung only when the one
 below is trusted. A project's CLAUDE.md is already an agent's briefing; the link is already the execution channel;
