@@ -119,6 +119,32 @@ the Dev Status doc is already the report.
 - Music: Claude helps with theory, arrangement, MIDI for Bitwig, Bitwig controller scripts (JavaScript) and a
   session-buddy chat; sound generation and live playing need other tools.
 
+### M — Markdown for everything, and out of OneNote (agreed 2026-11-30)
+Decided: everything Aaron writes is Markdown (plain text: any app, any AI, git-friendly, provider-proof). Word only
+for documents that must look a certain way for someone else. Excel stays (it makes data presentable); plain data
+lists can be CSV. OneNote stays for now, until R44 backs it up as text.
+- **R42 The Lab's Markdown editor (PC)**: a Nexus-styled editor in The Lab: live preview, headings, nested lists,
+  checklists, tables, paste an image (saved as a file beside the note, linked in it), fun to use.
+  - Size: M
+- **R43 Edit Markdown on the phone** (part of R19): open a .md from the Lab folder through Graph, edit, save back;
+  Graph's eTag (If-Match) refuses to overwrite a newer copy, so two devices never clobber each other.
+  - Size: M
+- **R44 OneNote, backed up as text, automatically**: Microsoft Graph's OneNote API (delegated Notes.Read, added to
+  the Azure app "The Lab") reads every notebook, section and page; The Lab converts each page to Markdown (images
+  saved beside it) into `The Lab\_Vault\OneNote\<notebook>\<section>\<page>.md`, on a schedule. At worst, the raw text
+  of everything is always there.
+  - Size: M
+- **R45 Move notebooks into The Lab**: from R44's export, pick notebooks / sections and turn them into Lab projects
+  (story frameworks → Literature, business ideas → Business, learning → Records), with a summary to approve first.
+  - Size: M
+- **R46 Convert Word docs to Markdown**: a batch conversion keeping headings and nested lists (e.g. the life plan,
+  old roadmaps); the .docx is kept beside it until Aaron deletes it.
+  - Size: S
+- **R47 COLD BACKUP**: a button that mirrors the Lab folder to a plugged-in drive (3-2-1: PC, OneDrive, cold drive)
+  and a reminder when it's been too long; OneDrive syncs mistakes too, so it isn't a backup on its own.
+  - Size: S
+- Later, in the phone app: a notes widget.
+
 ### B — Notes from anywhere
 - **R3 Notes from the phone**: "note this for <App>" in any chat lands a timestamped line in that repo's NOTES;
   Catalyzer shows it after the next fetch or SYNC.
