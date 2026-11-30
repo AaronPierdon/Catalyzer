@@ -57,7 +57,7 @@ namespace Catalyzer
                 {
                     var n = e.Name ?? "";
                     if (n.Contains("\\.") || n.StartsWith(".")) return;                    // .git and friends
-                    if (e.ChangeType != WatcherChangeTypes.Renamed && Path.HasExtension(n) && !n.EndsWith(LabIndex.MarkerName, StringComparison.OrdinalIgnoreCase)) return;   // ordinary files: no
+                    if (e.ChangeType == WatcherChangeTypes.Created && !Directory.Exists(e.FullPath) && !n.EndsWith(LabIndex.MarkerName, StringComparison.OrdinalIgnoreCase)) return;   // a new ordinary file: no
                     Dispatcher.BeginInvoke(new Action(LabResolveSoon));
                 }
                 w.Created += On; w.Deleted += On; w.Renamed += (s, e) => On(s, e);
@@ -265,7 +265,14 @@ namespace Catalyzer
             d.Body.Children.Add(Para(why + " Its Lab folder can follow:", 13.5));
             d.Body.Children.Add(Para("  from   " + plan.FromRel + "\n  to       " + plan.ToRel, 13, "CzTextBrush"));
             d.Body.Children.Add(Para("A rename inside OneDrive, so its files' history and share links stay. Close FL Studio, Bitwig or anything else that has a file from it open. You can undo it from the LAB chip.", 13));
-            d.Buttons.Children.Add(Btn("LEAVE IT HERE", () => { d.Close(); LabMove.Decline(f.Id, toParent); Say("LEFT WHERE IT IS  //  THE LAB CHIP CAN STILL MOVE IT"); }));
+            d.Buttons.Children.Add(Btn("LEAVE IT HERE", () =>
+            {
+                d.Close(); LabMove.Decline(f.Id, toParent);
+                // nesting is parentage: a folder left inside another project's folder stays that project's subproject
+                if (_labIndex?.Enclosing(f.Lab) is LabIndex.Entry enc && !enc.IsGroup && !enc.InGroup && enc.Id != null && !string.Equals(enc.Id, FactsOf(p).Parent, StringComparison.OrdinalIgnoreCase))
+                    Say("LEFT WHERE IT IS  //  IT'S STILL IN " + enc.Name.ToUpperInvariant() + "'S FOLDER, SO IT STAYS INSIDE " + enc.Name.ToUpperInvariant() + " (FOLDERS INSIDE A PROJECT ARE ITS SUBPROJECTS)");
+                else Say("LEFT WHERE IT IS  //  THE LAB CHIP CAN STILL MOVE IT");
+            }));
             d.Buttons.Children.Add(Btn("MOVE IT", () => { d.Close(); _ = DoLabMove(p, plan, why); }, "", primary: true));
             _dialogEsc = d.Close;
         }
