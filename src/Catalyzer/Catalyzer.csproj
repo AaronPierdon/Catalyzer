@@ -14,7 +14,7 @@
     <ApplicationIcon>Assets\catalyzer.ico</ApplicationIcon>
     <Product>Catalyzer</Product>
     <AssemblyTitle>Catalyzer</AssemblyTitle>
-    <Version>1.12.0</Version>
+    <Version>1.13.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Catalyzer.Tests" />

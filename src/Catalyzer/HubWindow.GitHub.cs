@@ -195,7 +195,7 @@ namespace Catalyzer
             row.ColumnDefinitions.Add(new ColumnDefinition()); row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var left = new StackPanel();
             left.Children.Add(Cz.Text(p.Name, 15, "CzTextBrush", "CzFontHead"));
-            left.Children.Add(Cz.Mono(p.Git.IsRepo ? (p.Git.Remote == null ? "GIT, NO REMOTE" : "REMOTE ISN'T GITHUB: " + p.Git.Remote) : "NOT A GIT REPO", 9.5, "CzTextFaintBrush"));
+            left.Children.Add(Cz.Mono(p.Git.IsRepo ? (p.Git.Remote == null ? (p.Git.OnVault ? "ONEDRIVE ONLY (THE VAULT)" : "GIT, NO REMOTE") : "REMOTE ISN'T GITHUB: " + p.Git.Remote) : "NOT A GIT REPO", 9.5, "CzTextFaintBrush"));
             row.Children.Add(left);
             if (p.Git.IsRepo && p.Git.Remote == null)
             {
@@ -235,7 +235,7 @@ namespace Catalyzer
         private void Publish(Project p)
         {
             var d = Dialog("Publish " + p.Name + " to GitHub", 560, onEsc: null);
-            d.Body.Children.Add(Para("Creates a new repo on your GitHub account and pushes this project's history to it. Nothing on this PC changes except the new remote.", 13.5));
+            d.Body.Children.Add(Para("Creates a new repo on your GitHub account and pushes this project's history to it, to share it. Nothing on this PC changes except the new remote. A OneDrive project stays one: OneDrive keeps the truth, and each push goes to GitHub too.", 13.5));
             d.Body.Children.Add(Caption("repo name"));
             var (nameRow, name) = Field("Name on GitHub", Regex.Replace(p.Name, @"[^A-Za-z0-9._-]", "-"));
             d.Body.Children.Add(nameRow);
@@ -257,7 +257,10 @@ namespace Catalyzer
                     var a = await GitHub.Git(p.Folder, "remote add origin \"" + r.CloneUrl + "\"");
                     if (a.code != 0) throw new Exception(GitHub.First(a.output));
                     set("PUSHING...", Tone.Select, true);
-                    var ps = await GitHub.Git(p.Folder, "push -u origin HEAD", 300000);
+                    // a OneDrive project stays a OneDrive project: GitHub is only where it's shared (no -u, the vault stays upstream)
+                    var up = await GitHub.Git(p.Folder, "rev-parse --abbrev-ref --symbolic-full-name @{u}");
+                    bool vault = up.code == 0 && up.output.Trim().StartsWith(Lab.Vault.Remote + "/");
+                    var ps = await GitHub.Git(p.Folder, "push --follow-tags " + (vault ? "" : "-u ") + "origin HEAD", 300000);
                     if (ps.code != 0) throw new Exception(GitHub.First(ps.output));
                     set("PUBLISHED  //  " + r.HtmlUrl.ToUpperInvariant(), Tone.Ok, false);
                     Log.Write("published " + p.Name + " to " + r.HtmlUrl, show: true);

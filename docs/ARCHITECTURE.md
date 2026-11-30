@@ -61,7 +61,7 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 | `OneDrive` | `Lab/OneDrive.cs` | MSAL sign-in, Graph calls (item by path, create folder, children) with retries, local ↔ OneDrive paths |
 | `LabCreate`, `LabFolder`, `LabRoot` | `Lab/LabCreate.cs` | NEW PROJECT without UI: checks, templates by type, commit, GitHub, topics, the Lab folder (cloud first) |
 | `GroupRepo` | `Lab/GroupRepo.cs` | a group repo: create (separate git dir + relative pointer + allowlist), members, sync, attach, track, size |
-| `Vault` | `Lab/Vault.cs` | one git bundle per project in `<Lab>/_Vault` (verified, swapped in atomically, skipped when refs haven't moved), monthly copies, loose doc copies, restore |
+| `Vault` | `Lab/Vault.cs` | one git bundle per project in `<Lab>/_Vault` (verified, swapped in atomically, skipped when refs haven't moved, refused when the bundle has commits this repo lacks), monthly copies, loose doc copies, restore; the bundle as the `vault` git remote (Attach, Track, Push, Get, Adopt, List) |
 | `LabSettings` | `Lab/LabSettings.cs` | per-type and sync settings: tolerant JSON, safe values only, defaults from LabTypes |
 | `LabRepo` | `Lab/LabRepo.cs` | TheLab repo: lab.json + index.json, written on change, committed alone |
 | `LabIndex`, `LabMarker`, `LabMove` | `Lab/LabIndex.cs` | the Lab's projects by marker (`project.lab` / a member's catalyzer.json), wherever they sit; the marker; checked, logged, undoable folder moves |
@@ -192,6 +192,14 @@ Where each store lives is in [SUMMARY → Where its data lives](SUMMARY.md#where
 - **Folders first; the vault, not GitHub, is the backup.** A bundle is one finished file, so OneDrive syncs it
   safely; git's live files never enter OneDrive. A bundle is built in %TEMP%, verified, then moved over the old one,
   so a bad backup never replaces a good one. GitHub is an opt-in remote per project.
+- **The vault is a git remote (1.13.0).** git fetches straight from a bundle file, so a repo's `vault` remote points
+  at its bundle and its branch tracks `vault/<branch>`: `Repo` keeps one model (ahead / behind / pull / diverged) for
+  OneDrive and GitHub alike, and only PUSH differs (`Vault.Push` writes a bundle instead of `git push`). The remote
+  URL is a path on this PC, so `Attach` sets it again on every PC at start (`.git/config` isn't committed). A bundle is
+  never replaced by a history that's missing any of its heads (`Vault.Missing`): two PCs share one file, and a stale
+  PC (or the 30-minute backup) must not erase the other's work. Repos with GitHub are only attached when Aaron
+  chooses ONEDRIVE FIRST; until then GitHub stays their upstream and the vault their backup. Known gap: OneDrive may
+  still be downloading the other PC's newest bundle; a push then waits for "pull first", it never loses work.
 - **Group repos: the work tree is the truth.** OneDrive moves the files between PCs; git only records versions. So a
   sync never merges or checks out: it moves HEAD and commits what's on disk. The git folder stays out of OneDrive.
 - **Cloud first, local fallback.** Lab folders are made through Graph when signed in (the OneDrive client brings

@@ -13,8 +13,11 @@ namespace Catalyzer
     {
         public static List<ProjectAction> BuiltIn() => new List<ProjectAction>
         {
-            new ProjectAction { Id = "folder", Label = "FOLDER", Glyph = "", Tip = "OPEN THE PROJECT FOLDER", Order = 0, Run = p => Shell("explorer.exe", "\"" + p.Folder + "\"") },
-            new ProjectAction { Id = "github", Label = "GITHUB", Glyph = "", Tip = "THE REPO ON GITHUB", Order = 10, AppliesTo = p => p.GitHub != null, Run = p => Url(p.GitHub) },
+            // SOURCE: a code repo's own folder on this PC (source\\repos). A folder that IS its Lab folder (a group in OneDrive) has
+            // only LAB; anything else keeps FOLDER.
+            new ProjectAction { Id = "source", Label = "SOURCE", Glyph = "\uE943", Tip = "THE SOURCE CODE ON THIS PC", Order = 0, AppliesTo = p => Directory.Exists(Path.Combine(p.Folder, ".git")), Run = p => Shell("explorer.exe", "\"" + p.Folder + "\"") },
+            new ProjectAction { Id = "folder", Label = "FOLDER", Glyph = "", Tip = "OPEN THE PROJECT FOLDER", Order = 0, AppliesTo = p => !Directory.Exists(Path.Combine(p.Folder, ".git")) && !(File.Exists(Path.Combine(p.Folder, ".git")) && p.Extra != null && p.Extra.ContainsKey("lab")), Run = p => Shell("explorer.exe", "\"" + p.Folder + "\"") },
+            new ProjectAction { Id = "github", Label = "GITHUB", Glyph = "", Tip = "PUBLISHED: THE REPO ON GITHUB", Order = 10, AppliesTo = p => p.GitHub != null, Run = p => Url(p.GitHub) },
             new ProjectAction { Id = "code", Label = "CODE", Glyph = "", Tip = "OPEN IN VS CODE", Order = 20, AppliesTo = _ => VsCode() != null, Run = p => Start(VsCode(), "\"" + p.Folder + "\"", p.Folder) },
             new ProjectAction { Id = "vs", Label = "VS", Glyph = "", Tip = "OPEN THE SOLUTION IN VISUAL STUDIO", Order = 30, AppliesTo = p => p.Solution != null && File.Exists(p.Solution), Run = p => Shell(p.Solution, null) },
             new ProjectAction { Id = "term", Label = "TERMINAL", Glyph = "", Tip = "A TERMINAL IN THE PROJECT FOLDER", Order = 40, Run = p => Terminal(p.Folder) },

@@ -37,6 +37,9 @@ namespace Catalyzer
 
         public sealed class Commit { public string Hash, Subject, When; }
 
+        /// <summary>A version: a tag, newest first.</summary>
+        public sealed class Tag { public string Name, Hash, When; }
+
         public sealed class State
         {
             public Kind Kind = Kind.NotRepo;
@@ -44,6 +47,10 @@ namespace Catalyzer
             public bool HasOrigin, HasUpstream;
             /// <summary>The GitHub remote: the one this branch tracks, else "origin", else the only one (Nexus calls its "Nexus").</summary>
             public string Remote;
+            /// <summary>The upstream is the OneDrive vault (a bundle), not GitHub: PUSH writes the bundle.</summary>
+            public bool OnVault => Remote == Lab.Vault.Remote;
+            /// <summary>Where this repo's other side is, for the words: ONEDRIVE or GITHUB.</summary>
+            public string Where => OnVault ? "ONEDRIVE" : "GITHUB";
             public int Ahead, Behind;
             public List<Change> Changes = new List<Change>();
             public List<Commit> Incoming = new List<Commit>(), Outgoing = new List<Commit>();
@@ -60,6 +67,11 @@ namespace Catalyzer
             public int Tracked => Changes.Count(c => !c.Untracked);
             /// <summary>Changes under _devSpace: never listed, never committed.</summary>
             public int ScratchHidden;
+            /// <summary>The versions (tags), newest first (up to 8), and how many commits came after the newest.</summary>
+            public List<Tag> Tags = new List<Tag>();
+            public int SinceTag;
+            /// <summary>The other remotes besides the upstream's (a vault repo published to GitHub has "origin" here).</summary>
+            public List<string> Others = new List<string>();
         }
 
         public string Folder { get; }
@@ -98,7 +110,9 @@ namespace Catalyzer
             if (Git("symbolic-ref -q HEAD").code != 0 && s.InProgress == null) s.Branch = null;
             var tracked = s.Branch != null ? Git("config --get \"branch." + s.Branch + ".remote\"").output.Trim() : "";
             s.Remote = remotes.Contains(tracked) ? tracked : remotes.Contains("origin") ? "origin" : remotes.FirstOrDefault();
+            s.Others = remotes.Where(r => r != s.Remote).ToList();
             Risks(s);
+            Versions(s);
             if (s.HasUpstream)
             {
                 if (s.Behind > 0) s.Incoming = Log("HEAD..@{u}");
@@ -107,6 +121,48 @@ namespace Catalyzer
             else if (s.Branch != null) s.Outgoing = Log("HEAD --not --remotes", 20);
             return Finish(s);
         }
+
+        private void Versions(State s)
+        {
+            var o = Git("for-each-ref refs/tags --sort=-creatordate --count=8 --format=%(refname:short)%1f%(objectname:short)%1f%(creatordate:relative)").output;
+            s.Tags = o.Split('\n').Where(l => l.Contains('\x1f')).Select(l => l.Trim().Split('\x1f')).Select(f => new Tag { Name = f[0], Hash = f[1], When = f.Length > 2 ? f[2] : "" }).ToList();
+            if (s.Tags.Count > 0 && int.TryParse(Git("rev-list --count \"" + s.Tags[0].Name + "\"..HEAD").output.Trim(), out var n)) s.SinceTag = n;
+        }
+
+        /// <summary>A tag name git accepts and Catalyzer suggests: v1.2.3, 2026-11 release...</summary>
+        public static bool GoodTag(string t) => !string.IsNullOrWhiteSpace(t) && System.Text.RegularExpressions.Regex.IsMatch(t, @"^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$");
+
+        /// <summary>Mark HEAD as a version (an annotated tag), then send it where the history lives: the vault (a new
+        /// bundle) or GitHub (that one tag). Never moves an existing tag.</summary>
+        public Task<(bool ok, string say)> MakeTag(string name, string message) => Task.Run(() =>
+        {
+            name = (name ?? "").Trim();
+            if (!GoodTag(name)) return (false, "NOT A VERSION NAME: LETTERS, DIGITS, . _ - (LIKE V1.2.0)");
+            var s = Read(fetch: false);
+            if (s.Kind == Kind.Busy || s.Kind == Kind.Conflict || s.LockedBy != null) return (false, "NOT TAGGED  //  " + (s.LockedBy ?? s.Why));
+            if (Git("rev-parse -q --verify \"refs/tags/" + name + "\"").code == 0) return (false, "THERE'S ALREADY A VERSION CALLED " + name.ToUpperInvariant());
+            if (Git("rev-parse -q --verify HEAD").code != 0) return (false, "NO COMMITS YET");
+            var tmp = Path.Combine(Path.GetTempPath(), "catalyzer-" + Guid.NewGuid().ToString("N") + ".msg");
+            try
+            {
+                File.WriteAllText(tmp, (string.IsNullOrWhiteSpace(message) ? name : message.Trim()) + "\n", new UTF8Encoding(false));
+                var t = Git("tag -a \"" + name + "\" -F \"" + tmp + "\"");
+                if (t.code != 0) return (false, "TAG FAILED  //  " + First(t.output));
+            }
+            finally { try { File.Delete(tmp); } catch { } }
+            var said = "VERSION " + name.ToUpperInvariant() + " MARKED" + (s.Changes.Count > 0 ? " (UNCOMMITTED CHANGES AREN'T IN IT)" : "");
+            if (s.OnVault)
+            {
+                var (ok, say) = Lab.Vault.Push(Folder).GetAwaiter().GetResult();
+                said += ok ? "  //  IN ONEDRIVE" : "  //  ONEDRIVE: " + say;
+            }
+            foreach (var r in s.OnVault ? s.Others : (s.Remote != null ? new List<string> { s.Remote } : new List<string>()))
+            {
+                var p = Git("push --quiet \"" + r + "\" \"refs/tags/" + name + "\"", 90000);
+                said += p.code == 0 ? "  //  ON GITHUB" : "  //  GITHUB: " + First(p.output);
+            }
+            return (true, said);
+        });
 
         private void Head(string h, State s)
         {
@@ -172,7 +228,7 @@ namespace Catalyzer
             if (s.Kind == Kind.Busy) { pullNo = pushNo = "GIT IS BUSY"; }
             else if (conflict) { s.Kind = Kind.Conflict; s.Why = (s.InProgress != null ? s.InProgress + " IS IN PROGRESS" : "CONFLICTS") + "  //  FINISH IT IN VISUAL STUDIO'S GIT WINDOW"; pullNo = pushNo = "RESOLVE THE CONFLICT FIRST"; }
             else if (s.Branch == null) { s.Kind = Kind.Detached; s.Why = "NOT ON A BRANCH (DETACHED HEAD)  //  PICK A BRANCH IN VISUAL STUDIO"; pullNo = pushNo = "NOT ON A BRANCH"; }
-            else if (!s.HasOrigin) { s.Kind = tracked || s.Changes.Count > 0 ? Kind.Changes : Kind.NoRemote; s.Why = "NOT ON GITHUB  //  PUBLISH IT FROM THE GITHUB PANEL"; pullNo = pushNo = "NO GITHUB REMOTE"; }
+            else if (!s.HasOrigin) { s.Kind = tracked || s.Changes.Count > 0 ? Kind.Changes : Kind.NoRemote; s.Why = "NOT IN ONEDRIVE YET  //  SET THE LAB FOLDER AND TURN THE VAULT ON (SETTINGS → THE LAB)"; pullNo = pushNo = "NO VAULT YET"; }
             else if (s.Upstream != null && !s.HasUpstream && s.Outgoing.Count == 0)
             {
                 // GitHub had this branch and deleted it (say, merged), and nothing here is new: pushing would bring it back
@@ -203,6 +259,12 @@ namespace Catalyzer
             if (s.Kind == Kind.NoUpstream || (s.Kind == Kind.Changes && !s.HasUpstream && s.HasOrigin && s.Branch != null && !conflict))
                 pushNo = s.Outgoing.Count == 0 ? "NOTHING TO PUSH: COMMIT FIRST" : null;
             if (s.Kind == Kind.Changes && s.HasUpstream && s.Behind == 0 && s.Ahead == 0) pushNo = "NOTHING TO PUSH: COMMIT FIRST";
+            if (s.OnVault)
+            {
+                // the same states, said for OneDrive (the other side is the vault's bundle, maybe written by the other PC)
+                static string V(string t) => t?.Replace("SIDES MOVED", "PCS MOVED").Replace("ON GITHUB", "IN ONEDRIVE").Replace("GITHUB", "ONEDRIVE").Replace("PUSH PUBLISHES IT", "PUSH SAVES IT");
+                s.Why = V(s.Why); pullNo = V(pullNo); pushNo = V(pushNo);
+            }
             if (s.LockedBy != null) { pullNo = s.LockedBy; pushNo = s.LockedBy; }
 
             s.PullBlock = pullNo; s.PushBlock = pushNo;
@@ -250,16 +312,28 @@ namespace Catalyzer
         {
             var s = Read(fetch: true);
             if (!s.CanPush) return (false, "NOT PUSHED  //  " + (s.PushBlock ?? s.Why));
+            if (s.OnVault)
+            {
+                // OneDrive: a new bundle, never git push. A published project goes to GitHub too, after (OneDrive first).
+                var (ok, say) = Lab.Vault.Push(Folder).GetAwaiter().GetResult();
+                if (!ok) return (false, say);
+                foreach (var r in s.Others)
+                {
+                    var g = Git("push --quiet --follow-tags \"" + r + "\" \"" + s.Branch + "\"", 90000);
+                    say += g.code == 0 ? "  //  GITHUB TOO" : "  //  GITHUB DIDN'T TAKE IT: " + First(g.output);
+                }
+                return (true, say);
+            }
             if (s.HasUpstream)
             {
-                var p = Git("push --quiet", 90000);
+                var p = Git("push --quiet --follow-tags", 90000);
                 return p.code == 0 ? (true, "PUSHED " + s.Ahead + " COMMIT(S)") : (false, "PUSH FAILED  //  " + First(p.output));
             }
             // a new branch: only if GitHub really doesn't have one by that name (never overwrite)
             var ls = Git("ls-remote --heads \"" + s.Remote + "\" \"" + s.Branch + "\"", 30000);
             if (ls.code != 0) return (false, "GITHUB UNREACHABLE  //  " + First(ls.output));
             if (ls.output.Trim() != "") return (false, "NOT PUSHED  //  GITHUB ALREADY HAS A BRANCH CALLED " + s.Branch.ToUpperInvariant() + ": SORT IT OUT IN VISUAL STUDIO");
-            var pu = Git("push --quiet -u \"" + s.Remote + "\" \"" + s.Branch + "\"", 90000);
+            var pu = Git("push --quiet --follow-tags -u \"" + s.Remote + "\" \"" + s.Branch + "\"", 90000);
             return pu.code == 0 ? (true, "PUBLISHED BRANCH " + s.Branch.ToUpperInvariant() + " TO GITHUB") : (false, "PUSH FAILED  //  " + First(pu.output));
         });
 

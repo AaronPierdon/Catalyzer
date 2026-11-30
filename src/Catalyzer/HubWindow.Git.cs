@@ -13,6 +13,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using Catalyzer.Sdk;
+using Catalyzer.Lab;
 
 namespace Catalyzer
 {
@@ -51,7 +52,13 @@ namespace Catalyzer
                 Click = GitGo,
                 Menu = GitMenu,
             });
-            _board.GitLoaded += p => { _ = RefreshRepo(p.Folder, fetch: false); };
+            PluginHost.I?.AddAction(new ProjectAction
+            {
+                Id = "gitwin", Label = "GIT", Glyph = "\uE81C", Order = 8, Tip = "THE GIT WINDOW: CHANGES, COMMIT, PUSH / PULL, HISTORY, VERSIONS",
+                AppliesTo = p => Directory.Exists(System.IO.Path.Combine(p.Folder, ".git")) || File.Exists(System.IO.Path.Combine(p.Folder, ".git")),
+                Run = p => OpenGit(p),
+            });
+            _board.GitLoaded += p => { _ = RefreshRepo(p.Folder, fetch: false); _ = AttachVault(p); };
             // GitHub is asked every 15 minutes, quietly, so "TO PULL" shows up without a click
             _gitFetchTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(15) };
             _gitFetchTimer.Tick += (s, e) => FetchAll(quiet: true);
@@ -95,23 +102,23 @@ namespace Catalyzer
         {
             if (_repoBusy.Contains(p.Folder)) return new BadgeState { Text = "GIT  ·  WORKING", Tone = Tone.Select, Pulse = true, Card = CardMood.Working, Tip = "GIT IS RUNNING FOR THIS REPO" };
             if (!_repoOf.TryGetValue(p.Folder, out var s) || s.Kind == Repo.Kind.NotRepo) return null;
-            string checkedAt = "\nCHECKED GITHUB " + Since(s.Fetched);
+            string checkedAt = "\nCHECKED " + s.Where + " " + Since(s.Fetched);
             BadgeState B(string text, Tone tone, bool pulse, string click) => new BadgeState { Text = text, Tone = tone, Pulse = pulse, Tip = s.Why + checkedAt + "\nCLICK: " + click + "  //  RIGHT-CLICK: MORE" };
             if (s.LockedBy != null && s.Kind != Repo.Kind.InStep) return B("GIT  ·  WAIT", Tone.Dim, true, "OPEN THE GIT PANEL");
             return s.Kind switch
             {
                 Repo.Kind.Pull when s.CanPull => B("PULL  ↓" + s.Behind, Tone.Accent, true, "PULL (FAST-FORWARD ONLY)"),
                 Repo.Kind.Pull => B("↓" + s.Behind + "  ·  COMMIT FIRST", Tone.Warn, true, "OPEN THE GIT PANEL"),
-                Repo.Kind.Push => B("PUSH  ↑" + s.Ahead, Tone.Select, true, "PUSH"),
-                Repo.Kind.NoUpstream when s.CanPush => B("PUBLISH BRANCH", Tone.Select, true, "PUSH THE BRANCH TO GITHUB"),
+                Repo.Kind.Push => B("PUSH  ↑" + s.Ahead, Tone.Select, true, s.OnVault ? "SAVE TO ONEDRIVE" : "PUSH TO GITHUB"),
+                Repo.Kind.NoUpstream when s.CanPush => B(s.OnVault ? "PUSH NEW BRANCH" : "PUBLISH BRANCH", Tone.Select, true, "PUSH THE BRANCH TO " + s.Where),
                 Repo.Kind.Changes => B("COMMIT  " + s.Changes.Count, Tone.Warn, false, "OPEN THE GIT PANEL"),
                 Repo.Kind.Diverged => B("DIVERGED  ↕", Tone.Danger, true, "VISUAL STUDIO'S GIT WINDOW").Also(b => b.Card = CardMood.Warn),
                 Repo.Kind.Conflict => B("CONFLICT", Tone.Danger, true, "VISUAL STUDIO'S GIT WINDOW").Also(b => b.Card = CardMood.Danger),
                 Repo.Kind.Detached => B("DETACHED", Tone.Warn, false, "VISUAL STUDIO'S GIT WINDOW"),
                 Repo.Kind.Gone => B("BRANCH GONE", Tone.Warn, false, "VISUAL STUDIO'S GIT WINDOW"),
                 Repo.Kind.Busy => B("GIT BUSY", Tone.Warn, true, "CHECK AGAIN"),
-                Repo.Kind.NoRemote => B("NOT ON GITHUB", Tone.Faint, false, "OPEN THE GIT PANEL"),
-                Repo.Kind.InStep => B("✓  IN STEP", Tone.Faint, false, "CHECK GITHUB NOW"),
+                Repo.Kind.NoRemote => B("NO VAULT", Tone.Faint, false, "OPEN THE GIT PANEL"),
+                Repo.Kind.InStep => B("✓  IN STEP", Tone.Faint, false, "CHECK " + s.Where + " NOW"),
                 _ => null,
             };
         }
@@ -340,10 +347,10 @@ namespace Catalyzer
             _gitBody.Children.Clear();
             bool busy = _repoBusy.Contains(p.Folder);
             if (!_repoOf.TryGetValue(p.Folder, out var s)) { _gitBody.Children.Add(Cz.Mono("READING THE REPO...", 10.5, "CzTextFaintBrush")); return; }
-            if (s.Kind == Repo.Kind.NotRepo) { _gitBody.Children.Add(Cz.Text("This folder isn't a git repo. Publish it from the GitHub panel to start one.", 13.5, "CzTextDimBrush")); return; }
+            if (s.Kind == Repo.Kind.NotRepo) { _gitBody.Children.Add(Cz.Text("This folder isn't a git repo.", 13.5, "CzTextDimBrush")); return; }
 
             // where it stands
-            var where = (s.Branch ?? "(NO BRANCH)").ToUpperInvariant() + (s.Upstream != null ? "  →  " + s.Upstream.ToUpperInvariant() : s.HasOrigin ? "  →  NOT ON GITHUB YET" : "  //  NO GITHUB REMOTE") + "   //   CHECKED GITHUB " + Since(s.Fetched);
+            var where = (s.Branch ?? "(NO BRANCH)").ToUpperInvariant() + (s.Upstream != null ? "  →  " + (s.OnVault ? "ONEDRIVE (" + s.Upstream.ToUpperInvariant() + ")" : s.Upstream.ToUpperInvariant()) : s.HasOrigin ? "  →  NOT IN " + s.Where + " YET" : "  //  NOT IN ONEDRIVE YET") + (s.OnVault && s.Others.Count > 0 ? "  +  PUBLISHED ON GITHUB" : "") + "   //   CHECKED " + s.Where + " " + Since(s.Fetched);
             _gitBody.Children.Add(Cz.Mono(where, 10, "CzTextFaintBrush").Also(t => { t.TextTrimming = TextTrimming.CharacterEllipsis; t.ToolTip = where; }));
             var bad = s.Kind == Repo.Kind.Conflict || s.Kind == Repo.Kind.Diverged;
             var warn = s.Kind == Repo.Kind.Detached || s.Kind == Repo.Kind.Gone || s.Kind == Repo.Kind.Busy || s.LockedBy != null || (s.Kind == Repo.Kind.Pull && !s.CanPull);
@@ -353,10 +360,13 @@ namespace Catalyzer
 
             var row = new WrapPanel();
             row.Children.Add(GitBtn(busy ? "WORKING..." : "PULL" + (s.Behind > 0 ? "  ↓" + s.Behind : ""), () => DoPull(p), "", s.CanPull && !busy, s.CanPull ? "FETCH + FAST-FORWARD  //  NEVER MERGES, NEVER TOUCHES UNCOMMITTED WORK" : s.PullBlock, primary: s.CanPull));
-            row.Children.Add(GitBtn(busy ? "WORKING..." : "PUSH" + (s.Ahead > 0 ? "  ↑" + s.Ahead : ""), () => DoPush(p), "", s.CanPush && !busy, s.CanPush ? (s.HasUpstream ? "CHECKS GITHUB, THEN PUSHES  //  NEVER FORCES" : "PUBLISHES THE BRANCH  //  ONLY IF GITHUB HAS NONE BY THAT NAME") : s.PushBlock, primary: s.CanPush && !s.CanPull));
-            row.Children.Add(GitBtn("CHECK GITHUB", () => CheckNow(p), "", !busy, "FETCH  //  CHANGES NOTHING HERE"));
+            row.Children.Add(GitBtn(busy ? "WORKING..." : "PUSH" + (s.Ahead > 0 ? "  ↑" + s.Ahead : ""), () => DoPush(p), "", s.CanPush && !busy, s.CanPush ? (s.OnVault ? "WRITES THE HISTORY TO ONEDRIVE  //  REFUSED IF THE OTHER PC SAVED NEWER WORK" + (s.Others.Count > 0 ? "  //  THEN GITHUB" : "") : s.HasUpstream ? "CHECKS GITHUB, THEN PUSHES  //  NEVER FORCES" : "PUBLISHES THE BRANCH  //  ONLY IF GITHUB HAS NONE BY THAT NAME") : s.PushBlock, primary: s.CanPush && !s.CanPull));
+            row.Children.Add(GitBtn("CHECK " + s.Where, () => CheckNow(p), "", !busy, "FETCH  //  CHANGES NOTHING HERE"));
             row.Children.Add(GitBtn("VISUAL STUDIO", () => OpenVsGit(p), "", true, "THE SOLUTION ON THE GIT CHANGES WINDOW  //  FOR CONFLICTS, MERGES, BRANCHES, HISTORY", primary: bad || s.Kind == Repo.Kind.Detached || s.Kind == Repo.Kind.Gone));
             if (p.GitHub != null) row.Children.Add(GitBtn("GITHUB", () => Launch.Url(p.GitHub), "", true, p.GitHub.ToUpperInvariant()));
+            else if (s.OnVault && s.Others.Count == 0) row.Children.Add(GitBtn("PUBLISH TO GITHUB", () => Publish(p), "", !busy && s.Kind != Repo.Kind.Conflict, "ONLY TO SHARE IT  //  ONEDRIVE STAYS THE TRUTH, AND EACH PUSH GOES TO GITHUB TOO"));
+            if (!s.OnVault && s.HasOrigin && LabSettings.Current.VaultOn && LabNow.IsSet && Directory.Exists(System.IO.Path.Combine(p.Folder, ".git")))
+                row.Children.Add(GitBtn("ONEDRIVE FIRST", () => AdoptVault(p), "\uE753", !busy && s.Kind == Repo.Kind.InStep || !busy && s.Kind == Repo.Kind.Changes && s.Ahead == 0 && s.Behind == 0, "MAKE ONEDRIVE THIS PROJECT'S TRUTH  //  PUSHES SAVE TO ONEDRIVE, THEN GITHUB  //  NEEDS IT IN STEP WITH GITHUB FIRST"));
             _gitBody.Children.Add(row);
 
             // incoming / outgoing
@@ -375,8 +385,9 @@ namespace Catalyzer
                 }
                 if (list.Count > 12) _gitBody.Children.Add(Cz.Mono("+" + (list.Count - 12) + " MORE", 9.5, "CzTextFaintBrush").Also(t => t.Margin = new Thickness(74, 2, 0, 0)));
             }
-            Commits("ON GITHUB, NOT HERE", s.Incoming, "CzAccentBrush");
-            Commits(s.HasUpstream ? "HERE, NOT ON GITHUB" : "NOT ON GITHUB YET", s.Outgoing, "CzSelectBrush");
+            Commits(s.OnVault ? "IN ONEDRIVE (FROM THE OTHER PC), NOT HERE" : "ON GITHUB, NOT HERE", s.Incoming, "CzAccentBrush");
+            Commits(s.HasUpstream ? "HERE, NOT IN " + s.Where + " YET" : "NOT IN " + s.Where + " YET", s.Outgoing, "CzSelectBrush");
+            GitVersions(p, s, busy);
 
             // changes + commit
             if (s.Changes.Count == 0) { _gitBody.Children.Add(GitHead("CHANGES", 0)); _gitBody.Children.Add(Cz.Text("Nothing uncommitted.", 12.5, "CzTextFaintBrush").Also(t => t.Margin = new Thickness(4, 0, 0, 0))); return; }
@@ -414,11 +425,66 @@ namespace Catalyzer
             var go = new WrapPanel();
             go.Children.Add(GitBtn("COMMIT " + n, () => DoCommit(p, push: false), "", can, block ?? "COMMITS EXACTLY THE TICKED FILES"));
             bool pushAfter = s.HasOrigin && s.Behind == 0 && s.Kind != Repo.Kind.Diverged && s.Kind != Repo.Kind.Gone;
-            go.Children.Add(GitBtn("COMMIT + PUSH", () => DoCommit(p, push: true), "", can && pushAfter, block ?? (pushAfter ? "COMMIT, THEN CHECK GITHUB AND PUSH" : "GITHUB IS AHEAD: COMMIT, THEN PULL ISN'T POSSIBLE HERE  //  COMMIT ONLY"), primary: true));
+            go.Children.Add(GitBtn("COMMIT + PUSH", () => DoCommit(p, push: true), "", can && pushAfter, block ?? (pushAfter ? "COMMIT, THEN CHECK " + s.Where + " AND PUSH" : s.Where + " IS AHEAD: COMMIT, THEN PULL ISN'T POSSIBLE HERE  //  COMMIT ONLY"), primary: true));
             var risky = s.Changes.Count(c => c.Risk != null && _gitChecked.Contains(c.Path));
             if (risky > 0) go.Children.Add(Cz.Mono("⚠  " + risky + " TICKED FILE(S) FLAGGED: CHECK THEM", 10, "CzWarnBrush").Also(t => { t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(4, 0, 0, 8); }));
             _gitBody.Children.Add(go);
         }
+
+        // ------------------------------------------------------------------ versions (tags)
+
+        private readonly TextBox _tagBox = new TextBox();
+        private string _tagFor;
+
+        /// <summary>VERSIONS: the last tags, how many commits since, and MARK VERSION (an annotated tag on HEAD, sent to
+        /// OneDrive or GitHub). The name starts as v + the app's &lt;Version&gt; when that isn't tagged yet.</summary>
+        private void GitVersions(Project p, Repo.State s, bool busy)
+        {
+            _gitBody.Children.Add(GitHead("VERSIONS", s.Tags.Count, "CzTextDimBrush"));
+            if (s.Tags.Count == 0) _gitBody.Children.Add(Cz.Text("No versions marked yet.", 12.5, "CzTextFaintBrush").Also(t => t.Margin = new Thickness(4, 0, 0, 4)));
+            else
+            {
+                _gitBody.Children.Add(Cz.Mono(s.SinceTag == 0 ? "THE LAST COMMIT IS " + s.Tags[0].Name.ToUpperInvariant() : s.SinceTag + " COMMIT(S) SINCE " + s.Tags[0].Name.ToUpperInvariant(), 9.5, s.SinceTag == 0 ? "CzOkBrush" : "CzTextFaintBrush").Also(t => t.Margin = new Thickness(4, 0, 0, 4)));
+                foreach (var t in s.Tags)
+                {
+                    var g = new Grid { Margin = new Thickness(4, 1, 0, 1) };
+                    g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) }); g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                    g.Children.Add(Cz.Mono(t.Hash, 10, "CzTextFaintBrush"));
+                    var n = Cz.Text(t.Name, 12.5, "CzTextBrush", "CzFontMono"); Grid.SetColumn(n, 1); g.Children.Add(n);
+                    var w = Cz.Mono(t.When.ToUpperInvariant(), 9.5, "CzTextFaintBrush"); w.Margin = new Thickness(10, 0, 0, 0); Grid.SetColumn(w, 2); g.Children.Add(w);
+                    _gitBody.Children.Add(g);
+                }
+            }
+            if (_tagFor != p.Folder)
+            {
+                _tagFor = p.Folder;
+                var v = ReadApp(p)?.Repo;
+                var want = v != null ? "v" + v.ToString(v.Build < 0 ? 2 : 3) : "";
+                _tagBox.Text = want != "" && s.Tags.All(t => !string.Equals(t.Name, want, StringComparison.OrdinalIgnoreCase)) ? want : "";
+            }
+            var row = new Grid { Margin = new Thickness(0, 8, 0, 4) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(200) }); row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var box = new Grid { Height = 30, Margin = new Thickness(0, 0, 8, 8) };
+            var frame = new System.Windows.Shapes.Path { StrokeThickness = 1 };
+            frame.SetResourceReference(Shape.StrokeProperty, "CzLineBrush");
+            box.SizeChanged += (o, e) => frame.Data = Cz.Chamfer(Math.Max(4, box.ActualWidth), Math.Max(4, box.ActualHeight), 6);
+            box.Children.Add(Cz.Under(frame));
+            if (_tagBox.Parent is Panel old) old.Children.Remove(_tagBox);
+            _tagBox.Background = Brushes.Transparent; _tagBox.BorderThickness = new Thickness(0); _tagBox.VerticalContentAlignment = VerticalAlignment.Center; _tagBox.Padding = new Thickness(8, 0, 8, 0);
+            _tagBox.SetResourceReference(Control.ForegroundProperty, "CzTextBrush"); _tagBox.SetResourceReference(Control.FontFamilyProperty, "CzFontMono"); _tagBox.SetResourceReference(TextBox.CaretBrushProperty, "CzAccentBrush");
+            _tagBox.ToolTip = "THE VERSION'S NAME, LIKE V1.2.0";
+            box.Children.Add(_tagBox);
+            row.Children.Add(box);
+            var go = GitBtn("MARK VERSION", async () =>
+            {
+                var name = _tagBox.Text;
+                if (await RunGit(p, "MARKING " + name.Trim().ToUpperInvariant(), r => r.MakeTag(name, p.Name + " " + name.Trim()))) _tagFor = null;
+                if (GitOpen && _gitFor == p) GitRefresh();
+            }, "", !busy && s.Branch != null && s.Kind != Repo.Kind.Conflict && s.Kind != Repo.Kind.Busy, "TAGS THE LAST COMMIT  //  THEN SENDS IT TO " + s.Where + (s.Others.Count > 0 && s.OnVault ? " AND GITHUB" : ""));
+            Grid.SetColumn(go, 1); row.Children.Add(go);
+            _gitBody.Children.Add(row);
+        }
+
 
         private FrameworkElement ChangeRow(Repo.Change c, bool enabled)
         {
@@ -455,6 +521,16 @@ namespace Catalyzer
             _gitChecked.Clear(); _gitMsgTouched = false; SetMsg("");
             if (push) await RunGit(p, "PUSHING", r => r.Push());
             if (GitOpen && _gitFor == p) GitRefresh();
+        }
+    
+        /// <summary>--snapshot: the git window on Catalyzer's own card (read once, nothing fetched or written).</summary>
+        internal void GitForSnapshot()
+        {
+            CloseFeed(); ClosePrompt(); CloseNotes();
+            var p = _board.Items.FirstOrDefault(x => IsSelf(x.Folder)) ?? _board.Items.FirstOrDefault(x => Directory.Exists(System.IO.Path.Combine(x.Folder, ".git")));
+            if (p == null) return;
+            _repoOf[p.Folder] = new Repo(p.Folder).Read(fetch: false);
+            OpenGit(p);
         }
     }
 }

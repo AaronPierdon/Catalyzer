@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what changed and **what an app must do**.
 
+## 8.2.0 — 2026-11-30
+**OneDrive is the source of truth; GitHub is only for publishing** (01, 04, 05 rule 11, 07). The vault's bundle is a
+real git remote (`vault`): a repo that isn't on GitHub pulls from and pushes to it, so the PC and the laptop share
+work through OneDrive alone. A push is refused when the bundle has the other PC's newer work. New software projects
+no longer go on GitHub by default. Category folders sit straight under the Lab (`Media/Music`, no `Development`).
+"Push" in rule 11 means push to the project's upstream, vault or GitHub.
+
+**What an app must do:** nothing. Repos on GitHub keep working as they are; *ONEDRIVE FIRST* in Catalyzer's git
+window moves one over when Aaron wants. Bump `.catalyzer-principles` to `8.2.0` when next touched.
+
 ## 8.1.0 — 2026-11-29
 **OneDrive first, GitHub second: GitHub is for code** (07). Software goes on GitHub by default; other projects only
 when they have code; music, business, hardware ideas, records and the rest never. The phone reads The Lab through

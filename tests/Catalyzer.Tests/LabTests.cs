@@ -285,9 +285,9 @@ namespace Catalyzer.Tests
             Directory.CreateDirectory(Path.Combine(Src, "Taken"));
             var o = await Run(new LabCreate(Plan("Taken", "art", false), null));
             Assert.False(o.Ok); Assert.Contains("ALREADY IN", o.Error);
-            Assert.False(Directory.Exists(Path.Combine(LabDir, "Art", "Taken")));
+            Assert.False(Directory.Exists(Path.Combine(LabDir, "Media", "Art", "Taken")));
 
-            Directory.CreateDirectory(Path.Combine(LabDir, "Art", "InLab"));
+            Directory.CreateDirectory(Path.Combine(LabDir, "Media", "Art", "InLab"));
             o = await Run(new LabCreate(Plan("InLab", "art", false), null));
             Assert.False(o.Ok); Assert.Contains("THE LAB ALREADY HAS", o.Error);
             Assert.False(Directory.Exists(Path.Combine(Src, "InLab")));

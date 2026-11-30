@@ -13,6 +13,14 @@ Catalyzer is refactored into **The Lab**: Aaron's one interface for every projec
   history is backed up as ONE git bundle in `The Lab\_Vault` (plus monthly copies and loose doc copies). **OneDrive
   first, GitHub second: GitHub is for code** (Software on by default, other types with code can opt in, everything
   else never). Repos already on GitHub stay as they are. Catalyzer is The Lab's software and git part.
+- **OneDrive is the source of truth; GitHub is only for publishing (decided 2026-11-30, built in 1.13.0).** The
+  vault's bundle is each repo's git remote (`vault`): PULL / PUSH between the PC and the laptop go through OneDrive
+  alone. GitHub is the edge case: PUBLISH TO GITHUB to share or show off; the vault stays the upstream and each push
+  goes to GitHub after it. New Software is no longer on GitHub by default. Aaron works with Claude in a chat linked
+  to the PC (not Claude Code, not the cloud), so nothing needs GitHub to reach his code. Cards: LAB (the OneDrive
+  folder: assets), SOURCE (the code on this PC), GIT (the git window: changes, push / pull, versions), GITHUB only
+  when published. Category folders sit straight under the Lab: Software, Business... and Media/Music, Media/Video,
+  Media/Art; no Development level.
 - **The phone (R19) reads OneDrive:** `The Lab\_Vault\index.json` and `lab.json` are loose files listing every
   project, so the phone app needs only the same Microsoft sign-in (Graph), no git and no GitHub.
 - **Two backends (before folders first; GitHub is now opt-in):**

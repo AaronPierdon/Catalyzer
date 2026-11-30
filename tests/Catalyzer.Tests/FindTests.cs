@@ -151,7 +151,11 @@ namespace Catalyzer.Tests
         [Fact]
         public void HomesDefaultToTheLabelAndCanMove()
         {
-            Assert.Equal("Music", LabTypes.Home("music"));
+            Assert.Equal("Media/Music", LabTypes.Home("music"));   // category folders straight under the Lab
+            Assert.Equal("Software", LabTypes.Home("software"));
+            Assert.Equal("Business", LabTypes.Home("business"));
+            Assert.Equal("Media/Music/Song", LabTypes.LabPathFor("music", "Song"));
+            LabSettings.Current.Homes["music"] = "Music";
             Assert.Equal("Music/Song", LabTypes.LabPathFor("music", "Song"));
             LabSettings.Current.Homes["music"] = "Media/Music";
             Assert.Equal("Media/Music/Song", LabTypes.LabPathFor("music", "Song"));
@@ -180,7 +184,7 @@ namespace Catalyzer.Tests
             s.Homes["music"] = "Media/Music"; s.Homes["art"] = "_Bad";
             var back = LabSettings.FromJson(s.ToJson());
             Assert.Equal("Media/Music", back.Home("music"));
-            Assert.Equal("Art", back.Home("art"));
+            Assert.Equal("Media/Art", back.Home("art"));
             var j = JsonNode.Parse("{\"homes\":{\"music\":\"Media/Music\",\"nope\":\"X\",\"art\":5}}");
             var t = LabSettings.FromJson(j);
             Assert.Equal("Media/Music", t.Home("music"));

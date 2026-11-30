@@ -18,8 +18,9 @@ namespace Catalyzer.Sdk
         /// 4 = a badge can set its whole card's mood (<see cref="BadgeState.Card"/>, <see cref="CardMood"/>).
         /// 5 = folder openers (<see cref="ICatalyzerHost.AddFolderOpener"/>): the LAB button opens a folder in your file
         ///     manager of choice.
+        /// 6 = <see cref="GitState.OnVault"/>: the repo keeps its history in the OneDrive vault (GitHub is optional).
         /// </summary>
-        public const int Version = 5;
+        public const int Version = 6;
     }
 
     /// <summary>
@@ -288,6 +289,8 @@ namespace Catalyzer.Sdk
         public string LastSubject { get; set; }
         public DateTime? LastWhen { get; set; }
         public string Remote { get; set; }
+        /// <summary>The repo has the OneDrive vault as a remote (API 6). <see cref="Remote"/> never names the vault.</summary>
+        public bool OnVault { get; set; }
         /// <summary>Commits per day, oldest first (the last 21 days).</summary>
         public int[] Daily { get; set; } = Array.Empty<int>();
     }

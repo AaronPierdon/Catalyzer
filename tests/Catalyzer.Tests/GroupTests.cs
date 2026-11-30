@@ -41,7 +41,7 @@ namespace Catalyzer.Tests
         public async Task CreateKeepsGitOutOfTheWorkTree()
         {
             var m = await MakeGroup();
-            Assert.Equal(Path.Combine(LabDir, "Music", "Years", "2026"), m.WorkTree);
+            Assert.Equal(Path.Combine(LabDir, "Media", "Music", "Years", "2026"), m.WorkTree);
             Assert.Equal(Path.Combine(Src, ".lab", "Music-2026.git"), m.GitDir);
             var g = new GroupRepo(m.WorkTree);
             Assert.True(File.Exists(g.PointerPath)); Assert.False(Directory.Exists(g.PointerPath));   // a pointer file, not a .git folder
@@ -50,7 +50,7 @@ namespace Catalyzer.Tests
             Assert.True(g.Attached);
             Assert.Equal(Path.GetFullPath(m.GitDir), g.GitDir());
             var mf = JsonNode.Parse(File.ReadAllText(Path.Combine(m.WorkTree, "catalyzer.json"))).AsObject();
-            Assert.Equal("music", (string)mf["type"]); Assert.Equal("year", (string)mf["group"]); Assert.Equal("Music/Years/2026", (string)mf["lab"]); Assert.Equal("music-2026", (string)mf["id"]);
+            Assert.Equal("music", (string)mf["type"]); Assert.Equal("year", (string)mf["group"]); Assert.Equal("Media/Music/Years/2026", (string)mf["lab"]); Assert.Equal("music-2026", (string)mf["id"]);
             Assert.Contains(GroupRepo.FrontDoorStart, File.ReadAllText(Path.Combine(m.WorkTree, "README.md")));
             Assert.True(File.Exists(Path.Combine(m.WorkTree, "docs", "NOTES.md")));
             Assert.Equal(Git(m.WorkTree, "rev-parse HEAD"), Git(Remote("Music-2026"), "rev-parse main"));
@@ -262,7 +262,7 @@ namespace Catalyzer.Tests
             File.WriteAllText(Path.Combine(LabDir, "Business", "MOSS", "catalyzer.json"), "{}");
             Directory.CreateDirectory(Path.Combine(LabDir, "_Inbox", "x"));
             var found = GroupRepo.FindGroups(LabDir).Select(d => Path.GetRelativePath(LabDir, d).Replace('\\', '/')).OrderBy(x => x).ToList();
-            Assert.Equal(new[] { "Music/Albums/Ambient", "Music/Misc", "Music/Years/2026" }, found);
+            Assert.Equal(new[] { "Media/Music/Albums/Ambient", "Media/Music/Misc", "Media/Music/Years/2026" }, found);
             Assert.Empty(GroupRepo.FindGroups(Path.Combine(_tmp, "nowhere")));
         }
 
@@ -426,9 +426,9 @@ namespace Catalyzer.Tests
             Assert.Equal("Music-2026", LabTypes.GroupRepoName("music", "year", "2026"));
             Assert.Equal("Music-Album-Ambient", LabTypes.GroupRepoName("music", "album", "Ambient"));
             Assert.Equal("Music-Misc", LabTypes.GroupRepoName("music", "misc", "whatever"));
-            Assert.Equal("Music/Years/2026", LabTypes.GroupPath("music", "year", "2026"));
-            Assert.Equal("Music/Albums/Ambient", LabTypes.GroupPath("music", "album", "Ambient"));
-            Assert.Equal("Music/Misc", LabTypes.GroupPath("music", "misc", "x"));
+            Assert.Equal("Media/Music/Years/2026", LabTypes.GroupPath("music", "year", "2026"));
+            Assert.Equal("Media/Music/Albums/Ambient", LabTypes.GroupPath("music", "album", "Ambient"));
+            Assert.Equal("Media/Music/Misc", LabTypes.GroupPath("music", "misc", "x"));
             Assert.Null(LabTypes.GroupNameProblem("year", "2027a")); Assert.NotNull(LabTypes.GroupNameProblem("year", "27"));
             Assert.Contains("misc", LabTypes.KindsOf("music")); Assert.Contains("year", LabTypes.KindsOf("music"));
             Assert.Equal(new[] { "misc" }, LabTypes.KindsOf("software"));

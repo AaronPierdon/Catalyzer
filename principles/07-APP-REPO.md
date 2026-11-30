@@ -1,8 +1,8 @@
 # 07 — What every app repo contains
 
 Every app is built **with Catalyzer in mind**:
-- it has local git history, backed up by The Lab's vault (one bundle per project in OneDrive); **OneDrive first,
-  GitHub second**: GitHub is for code (software apps), never for music, business, records and the like;
+- it has local git history, kept in The Lab's vault (one bundle per project in OneDrive). **OneDrive is the source
+  of truth; GitHub is only for publishing** (sharing, showing off), never needed to work on two machines (8.2.0);
 - it describes itself to Catalyzer (`catalyzer.json`);
 - it keeps its notes and docs in the repo, where Aaron, Catalyzer and every chat can read them.
 
@@ -73,7 +73,14 @@ Organization, and Collection (a bare container for related projects).
   (retired and frozen projects). **Records** is the type for a file cabinet: lists, JSON, text, logs in a plain
   repo; nothing over 100 MB ever goes into git (GitHub's limit).
 - **Folders first (8.0.0):** every project's history is backed up as one git bundle in `<Lab>/_Vault/<Name>/`
-  (plus monthly copies and loose doc copies). GitHub is opt-in per project. Business, Hardware and Records are one
+  (plus monthly copies and loose doc copies). GitHub is opt-in per project.
+- **The vault is the remote (8.2.0):** a repo that isn't on GitHub has a git remote called `vault` whose URL is its
+  bundle on this PC; its branch tracks `vault/<branch>`. PULL fetches the bundle; PUSH writes a new one, and is
+  refused when the bundle holds work this PC doesn't have (pull first). A second PC gets the project with *Settings →
+  The Lab → In OneDrive, not on this PC → GET*. Publishing to GitHub later keeps the vault as the upstream: each push
+  saves to OneDrive, then GitHub. *ONEDRIVE FIRST* in the git window does the same for a repo on GitHub today.
+- **Category folders sit straight under the Lab** (no `Development` level): `Software`, `Business`, `Hardware`,
+  `Literature`, `Records`... and `Media/Music`, `Media/Video`, `Media/Art`. Settings → The Lab → per type can move a home. Business, Hardware and Records are one
   history each, a folder per project; Music is Years / Albums / Misc; Software is flat.
 - **Group repos** hold many small content projects (songs, books, art, videos) as folders: `<Lab>/Music/2026/<Song>`.
   The group's OneDrive folder is git's work tree; its git folder lives in `source\repos\.lab\<Type>-<Group>.git`,
@@ -158,8 +165,8 @@ instructions only point to it (PROMPTS → *Project instructions*). It always st
 
 ## Wiring an app to Catalyzer (do this once per app)
 A chat that's been handed the Catalyzer repo and told "let's build something" follows these steps:
-1. **GitHub repo** `AaronPierdon/<App>`, and the folder `C:\Users\Aaron\source\repos\<App>`. The folder is
-   enough for Catalyzer to show a card (it scans `repos`).
+1. **A git repo** in the folder `C:\Users\Aaron\source\repos\<App>`, with its history in the OneDrive vault
+   (NEW PROJECT does both). `AaronPierdon/<App>` on GitHub only when Aaron wants it published.
 2. **`catalyzer.json`** at the root, from [`templates/catalyzer.json`](templates/catalyzer.json): name,
    description, accent, and buttons for build and install.
 3. **`tools\` scripts** from [`templates/tools/`](templates/tools/):
@@ -206,7 +213,8 @@ changed. Catalyzer compares it with the installed exe's version; an unbumped cha
   `run-action.sh` when nothing uses them. Then say so in HANDOFF.
 
 ## GitHub and Catalyzer
-- **GitHub:** each app has its own repo, `AaronPierdon/<App>`, created before the first handover, with `main` pushed.
+- **GitHub (optional):** an app Aaron publishes has its own repo, `AaronPierdon/<App>`. Apps already on GitHub stay
+  there. Either way the OneDrive vault holds its whole history.
   Large binaries (media, builds) stay off GitHub: they live on the file server, and the repo says where.
 - **catalyzer.json:** see `Catalyzer/docs/design/MANIFEST.md`.
   - At minimum: `name`, `description`, `accent`.

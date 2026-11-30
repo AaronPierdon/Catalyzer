@@ -3,7 +3,37 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-11-30: folders and projects (Catalyzer 1.12.0)
+## Last session — 2026-11-30 (2): OneDrive is the truth, GitHub only publishes (Catalyzer 1.13.0, principles 8.2.0)
+- **Aaron's decision (live chat, 11:09–11:13):** OneDrive holds every repo (its bundle) and is the source of truth;
+  the local folder is where the work happens (a chat linked to the PC); GitHub is an edge case for sharing / showing
+  off, and both at once must work. Cards: LAB, SOURCE, GIT window, GITHUB only when published. No `Development`
+  level: category folders straight under the Lab.
+- **Did:**
+  - `Lab/Vault.cs`: the bundle as the `vault` git remote: `Attach` (URL = this PC's bundle path, re-set each run;
+    tracks `vault/<branch>` when there's no other remote; writes the first bundle), `Push` (bundle, read back, track),
+    `Get` (clone from OneDrive, remote renamed to vault), `Adopt` (ONEDRIVE FIRST for a GitHub repo), `List`, `.kind`
+    (groups never offered by GET). **Guard:** `Backup` refuses when the bundle holds a head this repo lacks
+    (`Missing`); before this, a stale PC's 30-minute backup could replace the other PC's newer bundle.
+  - `Repo.cs`: `OnVault` / `Where` / `Others`; the same states said for OneDrive; PUSH routes to the vault, then
+    GitHub for published ones; `--follow-tags`; `Tags`, `SinceTag`, `MakeTag` (annotated, never moves one).
+  - Git window: CHECK ONEDRIVE, OneDrive wording, VERSIONS + MARK VERSION (`v` + the app's `<Version>`), PUBLISH TO
+    GITHUB (no `-u` for vault repos), ONEDRIVE FIRST. Card: GIT button (Order 8), SOURCE for a code repo, FOLDER only
+    when it isn't the Lab folder, LAB first (Order -5), card text ONEDRIVE / ONEDRIVE + GITHUB. Settings → THE VAULT:
+    *In OneDrive, not on this PC* with GET. GitHub off by default for new software. Homes: `Media/Music`,
+    `Media/Video`, `Media/Art` (`LabType.DefaultHome`). SDK API 6 (`GitState.OnVault`). `--snapshot` adds `catalyzer-git.png`.
+- **Verified:** 127 tests (6 new in `VaultSyncTests`: tracking the bundle, two PCs sharing work through it, a stale
+  PC refused by both PUSH and the backup with the other PC's work intact, versions in the bundle, ONEDRIVE FIRST
+  pushing to both, homes). Snapshots looked at: cards (SOURCE · GIT · GITHUB · NEXUS) and the git window (VERSIONS).
+  **Not tried by hand:** GET, ONEDRIVE FIRST and PUBLISH on real repos; the laptop.
+- **Not touched:** Aaron's real Lab folder. It still has `The Lab\Development\Media\Music` on disk (the code never
+  makes a Development level); Aaron moves it to `The Lab\Media\Music` himself, or asks.
+- **Ready to test:** install 1.13.0 → Settings → The Lab → CHOOSE `[+] Me\The Lab` → a NEW PROJECT (Software, GitHub
+  off) → commit → PUSH (the chip says SAVED TO ONEDRIVE) → on the laptop: Settings → The Lab → GET → commit, PUSH →
+  back on the PC: CHECK ONEDRIVE → PULL ↓1. Then GIT → MARK VERSION.
+- **Open (ask Aaron):** do code projects' docs stay in the repo (assumed yes); Sync on button only or also on open /
+  close; adopt the 16 GitHub repos with ONEDRIVE FIRST now or one at a time; which GitHub repos stay published.
+
+## Earlier — 2026-11-30: folders and projects (Catalyzer 1.12.0)
 - **Built by the live chat** (with the link), from Aaron's talk this morning (Claude Doc "Voice chat handover", section
   2026-11-30): any folder is a container, a folder with a marker is a project, found by id not path.
   - `Lab/LabIndex.cs`: `LabIndex` (scan by marker; skips `_ . [+]` and links), `LabMarker` (`project.lab` in an
@@ -203,6 +233,11 @@ the lists true. History is in git, not here.
 ## Bugs
 
 ## Known gaps
+- A project whose branch was deleted on purpose still sits in its bundle, so the vault guard refuses every later
+  push ("pull first"). Fix by hand for now: delete the branch's ref from the bundle by re-bundling (a FORGET BRANCH
+  button is a small follow-up).
+- OneDrive may still be downloading the other PC's newest bundle when you push: the push is refused until it lands
+  (never lost), and CHECK ONEDRIVE a minute later shows PULL.
 - Deleting a GitHub repo from The Lab needs `delete_repo`, which git's sign-in lacks (it opens the settings page).
 - Moving a project between groups (with history) is Stage 2 (R23).
 - A group (or a song inside one) moved by hand in Explorer loses its git link: its `.git` pointer is a relative path

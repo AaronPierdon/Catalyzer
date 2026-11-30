@@ -200,8 +200,9 @@ namespace Catalyzer.Tests
             Assert.False(b.VaultOn); Assert.Equal(24, b.VaultMonths); Assert.False(b.SoftwareOnGitHub);
             var d = new LabSettings();
             Assert.True(d.VaultOn);
-            // OneDrive first, GitHub second: GitHub is for code
-            Assert.True(d.GitHubDefault("software")); Assert.False(d.GitHubDefault("business")); Assert.False(d.GitHubDefault("music"));
+            // OneDrive is the truth, GitHub only for publishing (2026-11-30): off by default, and code-only when switched on
+            Assert.False(d.GitHubDefault("software"));
+            Assert.True(new LabSettings { SoftwareOnGitHub = true }.GitHubDefault("software")); Assert.False(d.GitHubDefault("business")); Assert.False(d.GitHubDefault("music"));
             Assert.True(LabSettings.GitHubAllowed("software", false)); Assert.True(LabSettings.GitHubAllowed("hardware", true));
             Assert.False(LabSettings.GitHubAllowed("music", false)); Assert.False(LabSettings.GitHubAllowed("records", false));
             Assert.True(d.Grouped("business")); Assert.Equal("all", d.Kind("business"));

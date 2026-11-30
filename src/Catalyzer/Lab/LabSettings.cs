@@ -34,7 +34,7 @@ namespace Catalyzer.Lab
         public int VaultMonths = 12;
         /// <summary>OneDrive first, GitHub second (Aaron, 2026-11-29): GitHub is for code. New Software projects go on GitHub by
         /// default (switch per project); other types with code can opt in; everything else never touches GitHub.</summary>
-        public bool SoftwareOnGitHub = true;
+        public bool SoftwareOnGitHub = false;   // OneDrive is the truth; GitHub is for publishing (Aaron, 2026-11-30)
 
         /// <summary>Can a new project of this type go on GitHub at all, and is it on by default?</summary>
         public static bool GitHubAllowed(string type, bool code) => type == "software" || code;
@@ -63,7 +63,7 @@ namespace Catalyzer.Lab
         {
             var id = LabTypes.Find(type)?.Id;
             if (id != null && Homes.TryGetValue(id, out var h) && CleanHome(h) is string ok) return ok;
-            return LabTypes.Find(type)?.Label ?? "Other";
+            return LabTypes.Find(type) is LabType t ? (t.DefaultHome ?? t.Label) : "Other";
         }
 
         /// <summary>A home must be a safe Lab path whose folders aren't the Lab's own (_x, .x, [+] x).</summary>

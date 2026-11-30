@@ -96,6 +96,13 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
   (*Also on GitHub*, per project; Settings → THE VAULT can flip the default); other types show the switch only when
   they have code; Music, Business, Hardware, Records and the rest never touch GitHub (groups and the Lab repo are
   local + vault). Nothing already on GitHub changes.
+- **OneDrive is the truth, GitHub only publishes (1.13.0).** A repo that isn't on GitHub pulls from and pushes to
+  its own bundle (the `vault` remote): commit on the laptop, PUSH, and the PC's GIT chip says PULL ↓1 at its next
+  check. PUSH is refused while OneDrive holds the other PC's newer work (pull first), and so is the automatic backup.
+  Settings → The Lab → *In OneDrive, not on this PC* → GET puts a project on the laptop. The git window: PULL / PUSH
+  (OneDrive), CHECK ONEDRIVE, VERSIONS (the last tags, commits since, MARK VERSION with the app's version filled in),
+  PUBLISH TO GITHUB (the vault stays upstream; each push then goes to GitHub too), and ONEDRIVE FIRST for a repo on
+  GitHub today. Cards: LAB · SOURCE · GIT · GITHUB (only when published). GitHub is off by default for new software.
 - **For the phone:** `The Lab\_Vault\index.json` (every project) and `lab.json` (groups, settings) are kept as plain
   files in OneDrive.
 - **Business, Hardware, Records: one history each**, a folder per project (`Business\MOSS`). An own-repo project's

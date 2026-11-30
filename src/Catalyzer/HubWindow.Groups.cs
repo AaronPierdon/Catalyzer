@@ -277,6 +277,42 @@ namespace Catalyzer
             if (!r.Ok) Log.Write("vault " + p.Name + ": " + r.Say, show: true);
         }
 
+        private readonly HashSet<string> _vaultAttached = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Once per run per repo: a repo with no GitHub (or already on the vault) gets its "vault" remote pointed
+        /// at this PC's copy of its bundle, and tracks it. Repos on GitHub are left as they are until ONEDRIVE FIRST.</summary>
+        private async Task AttachVault(Project p)
+        {
+            if (Prefs.Offline || !LabSettings.Current.VaultOn || Vault.Root(LabNow) is not string root || !Directory.Exists(LabNow.Local())) return;
+            if (!Directory.Exists(Path.Combine(p.Folder, ".git")) || !_vaultAttached.Add(p.Folder)) return;
+            var (rc, remotes) = await GitHub.Git(p.Folder, "remote", 15000);
+            var list = remotes.Replace("\r", "").Split('\n').Select(x => x.Trim()).Where(x => x != "").ToList();
+            if (rc != 0 || list.Any(x => x != Vault.Remote) && !list.Contains(Vault.Remote)) return;
+            var (ok, say) = await Vault.Attach(p.Folder, VaultName(p), root);
+            if (!ok) Log.Write("vault " + p.Name + ": " + say);
+            await RefreshRepo(p.Folder, fetch: false);
+        }
+
+        /// <summary>ONEDRIVE FIRST on a GitHub repo (the git drawer).</summary>
+        private async void AdoptVault(Project p)
+        {
+            if (Vault.Root(LabNow) is not string root || !Directory.Exists(LabNow.Local())) { Say("SET THE LAB FOLDER FIRST  //  SETTINGS → THE LAB"); return; }
+            _vaultAttached.Add(p.Folder);
+            await RunGit(p, "MOVING TO ONEDRIVE FIRST", _ => Vault.Adopt(p.Folder, VaultName(p), root));
+        }
+
+        /// <summary>GET FROM ONEDRIVE: a project in the vault that isn't on this PC, cloned into the source folder.</summary>
+        private async void GetFromVault(string name, string bundle)
+        {
+            var dest = Path.Combine(ProjectsRoot, name);
+            if (Directory.Exists(dest) && Directory.EnumerateFileSystemEntries(dest).Any()) { Say(dest.ToUpperInvariant() + " IS ALREADY THERE"); return; }
+            Say("GETTING " + name.ToUpperInvariant() + " FROM ONEDRIVE...");
+            var (ok, say) = await Vault.Get(bundle, dest);
+            Log.Write(name + ": " + say, show: true);
+            if (ok) { Prefs.Save(x => { if (!x.Extra.Contains(dest, StringComparer.OrdinalIgnoreCase)) x.Extra.Add(dest); }); _board.Rescan(); }
+            if (_drawerOpen) BuildSettings();
+        }
+
         /// <summary>Every project with history into the vault (unchanged ones are skipped in a moment each).</summary>
         private async Task BackupAll(bool loud)
         {
@@ -286,7 +322,7 @@ namespace Catalyzer
             if (root == null || !Directory.Exists(LabNow.Local())) { if (loud) Say("SET THE LAB FOLDER FIRST  //  SETTINGS → THE LAB"); return; }
             _vaultBusy = true;
             Vault.KeepMonthly = LabSettings.Current.VaultMonths;
-            int done = 0, wrote = 0, failed = 0;
+            int done = 0, wrote = 0, failed = 0, waiting = 0;
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var todo = _board.Items.Where(p => HasHistory(p.Folder)).Select(p => (folder: p.Folder, name: VaultName(p))).ToList();
             if (LabRepo.Exists(ProjectsRoot)) todo.Add((LabRepo.Folder(ProjectsRoot), LabRepo.Name));
@@ -299,13 +335,14 @@ namespace Catalyzer
                 {
                     var r = await Vault.Backup(folder, name, root);
                     done++; if (r.Written) wrote++;
-                    if (!r.Ok && !r.Say.StartsWith("NOT A GIT")) { failed++; Log.Write("vault " + name + ": " + r.Say); }
+                    if (r.Behind) { waiting++; Log.Write("vault " + name + ": " + r.Say); }
+                    else if (!r.Ok && !r.Say.StartsWith("NOT A GIT")) { failed++; Log.Write("vault " + name + ": " + r.Say); }
                 }
                 catch (Exception ex) { failed++; Log.Write("vault " + name + ": " + ex.Message); }
             }
             _vaultBusy = false;
             _vaultWhen = DateTime.Now;
-            _vaultSaid = done + " CHECKED  //  " + wrote + " NEW BACKUP(S)" + (failed > 0 ? "  //  " + failed + " FAILED (SEE THE LOG)" : "");
+            _vaultSaid = done + " CHECKED  //  " + wrote + " NEW BACKUP(S)" + (waiting > 0 ? "  //  " + waiting + " WAIT FOR A PULL (THE OTHER PC SAVED NEWER WORK)" : "") + (failed > 0 ? "  //  " + failed + " FAILED (SEE THE LOG)" : "");
             Log.Write("vault: " + _vaultSaid, show: loud || failed > 0);
             if (_drawerOpen) BuildSettings();
         }
@@ -325,8 +362,30 @@ namespace Catalyzer
             if (Vault.Root(LabNow) is string vr && Directory.Exists(LabNow.Local())) acts.Children.Add(new CzButton("OPEN", () => { Directory.CreateDirectory(vr); PluginHost.I?.OpenFolder(vr); }, "\uE838", height: 28) { Margin = new Thickness(0, 0, 8, 8) });
             box.Children.Add(acts);
             if (_vaultSaid != null) box.Children.Add(Cz.Mono("LAST: " + _vaultWhen?.ToString("HH:mm") + "  //  " + _vaultSaid, 10, "CzTextFaintBrush").Also(t => { t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 0, 0, 6); }));
-            box.Children.Add(Note("Each project's whole history in ONE file (a git bundle) in The Lab\\_Vault, refreshed when it changes, plus a copy each month, plus its docs as plain copies you can read anywhere. Restore any project without GitHub: git clone <name>.bundle. GitHub is for code only."));
-            box.Children.Add(new CzToggle(S.SoftwareOnGitHub, v => { S.SoftwareOnGitHub = v; SaveLabSettings(); }, "New software projects go on GitHub too") { Margin = new Thickness(0, 6, 0, 4), ToolTip = "ONEDRIVE FIRST, GITHUB SECOND: GITHUB IS FOR CODE  //  MUSIC, BUSINESS, RECORDS AND THE REST NEVER GO THERE" });
+            box.Children.Add(Note("OneDrive is the source of truth. Each project's whole history is ONE file (a git bundle) in The Lab\\_Vault, plus a copy each month, plus its docs as plain copies you can read anywhere. A repo that isn't on GitHub pulls from and pushes to its bundle, so the PC and the laptop share work through OneDrive alone. GitHub is only for publishing."));
+            if (Vault.Root(LabNow) is string vroot && Directory.Exists(LabNow.Local()))
+            {
+                var here = new HashSet<string>(_board.Items.Select(VaultName), StringComparer.OrdinalIgnoreCase);
+                var missing = Vault.List(vroot).Where(v => !here.Contains(v.name) && v.name != LabRepo.Name && !Directory.Exists(Path.Combine(ProjectsRoot, v.name))).ToList();
+                if (missing.Count > 0)
+                {
+                    box.Children.Add(Cz.Mono("IN ONEDRIVE, NOT ON THIS PC  ·  " + missing.Count, 10, "CzTextDimBrush").Also(t => t.Margin = new Thickness(0, 10, 0, 4)));
+                    foreach (var v in missing.Take(40))
+                    {
+                        var g = new Grid { Margin = new Thickness(0, 2, 0, 2) };
+                        g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                        var l = new StackPanel();
+                        l.Children.Add(Cz.Text(v.name, 13.5, "CzTextBrush", "CzFontHead"));
+                        l.Children.Add(Cz.Mono("SAVED " + Cz.Ago(v.when.ToUniversalTime()).ToUpperInvariant() + "  //  " + Vault.Size(v.size), 9.5, "CzTextFaintBrush"));
+                        g.Children.Add(l);
+                        var vv = v;
+                        var b = new CzButton("GET", () => GetFromVault(vv.name, vv.bundle), "\uE896", height: 26, tip: "CLONE IT INTO " + Path.Combine(ProjectsRoot, v.name).ToUpperInvariant());
+                        b.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(b, 1); g.Children.Add(b);
+                        box.Children.Add(g);
+                    }
+                }
+            }
+            box.Children.Add(new CzToggle(S.SoftwareOnGitHub, v => { S.SoftwareOnGitHub = v; SaveLabSettings(); }, "New software projects go on GitHub too") { Margin = new Thickness(0, 6, 0, 4), ToolTip = "OFF BY DEFAULT: ONEDRIVE IS THE TRUTH  //  PUBLISH ANY CODE PROJECT LATER FROM ITS GIT WINDOW" });
             return box;
         }
 

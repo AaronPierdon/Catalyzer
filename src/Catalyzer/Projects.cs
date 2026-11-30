@@ -124,7 +124,8 @@ namespace Catalyzer
                     if (f.Length > 2 && long.TryParse(f[2], out var ts)) g.LastWhen = DateTimeOffset.FromUnixTimeSeconds(ts).UtcDateTime;
                 }
                 var remotes = Run(p.Folder, "remote -v") ?? "";
-                g.Remote = remotes.Split('\n').Select(l => l.Split('\t', ' ')).Where(x => x.Length > 1).Select(x => x[1]).FirstOrDefault();
+                g.Remote = remotes.Split('\n').Select(l => l.Split('\t', ' ')).Where(x => x.Length > 1 && x[0] != Lab.Vault.Remote).Select(x => x[1]).FirstOrDefault();   // the vault isn't a remote to show
+                g.OnVault = remotes.Split('\n').Any(l => l.StartsWith(Lab.Vault.Remote + "\t"));
                 // the last 21 days, a count per day (oldest first)
                 var days = new int[21];
                 var times = Run(p.Folder, "log --since=21.days --format=%ct") ?? "";

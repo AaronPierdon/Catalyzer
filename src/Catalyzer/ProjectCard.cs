@@ -272,7 +272,9 @@ namespace Catalyzer
             var parts = new List<string> { (g.Branch ?? "?").ToUpperInvariant() };
             if (g.Ahead > 0) parts.Add("↑" + g.Ahead);
             if (g.Behind > 0) parts.Add("↓" + g.Behind);
-            if (g.Remote == null) parts.Add("NO REMOTE");
+            if (g.OnVault && g.Remote == null) parts.Add("ONEDRIVE");
+            else if (g.OnVault) parts.Add("ONEDRIVE + GITHUB");
+            else if (g.Remote == null) parts.Add("NO REMOTE");
             _branch.Text = string.Join("   ", parts);
             _when.Text = g.LastHash != null ? g.LastHash + "  ·  " + Cz.Ago(g.LastWhen) : "NO COMMITS YET";
             _commit.Text = g.LastSubject ?? "";

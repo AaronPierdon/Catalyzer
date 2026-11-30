@@ -35,7 +35,7 @@ namespace Catalyzer
             if (Prefs.Value.OneDriveClientId is string cid && Guid.TryParse(cid, out _)) OneDrive.ClientId = cid;
             PluginHost.I?.AddAction(new ProjectAction
             {
-                Id = "lab", Label = "LAB", Glyph = "", Order = 5, Tip = "ITS LAB FOLDER (ONEDRIVE)",
+                Id = "lab", Label = "LAB", Glyph = "", Order = -5, Tip = "ITS LAB FOLDER (ONEDRIVE): ASSETS, FILES, DOCS",
                 AppliesTo = p => FactsOf(p).Lab != null && LabNow.IsSet,
                 Run = p => OpenLab(p),
             });
