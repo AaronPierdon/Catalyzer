@@ -96,6 +96,29 @@ R33 guardrails: built and tested (SUMMARY, ARCHITECTURE). Left: R22 MOSS (chunk 
   - Size: S
 - Later, in a Business project: releases (distributor, cover art, dates).
 
+### L — Agents and pipelines in The Lab (talked through 2026-11-29)
+The ladder: chat → skills → agents → scheduled tasks → orchestrated pipelines. Build each rung only when the one
+below is trusted. A project's CLAUDE.md is already an agent's briefing; the link is already the execution channel;
+the Dev Status doc is already the report.
+- **R37 The Nexus polisher agent**: given an app, snapshot every screen, check against the Nexus skills (nexus-ui,
+  nexus-adopt), fix what's off, report with before / after shots. First experiment: one app, judge the output.
+  - Size: M
+- **R38 A reviewer agent**: fresh eyes on a change before install (logic, safety, docs updated).
+  - Size: S
+- **R39 Style bibles** (Literature): per story world, Aaron's voice and vibe, sample passages, characters, as a skill.
+  Writing stays a conversation (AI drafts, Aaron paraphrases and steers). Later: a **continuity checker** agent
+  across a series (timeline, characters), reading the project's folder.
+  - Size: S
+- **R40 Lab pipelines (the orchestrator)**: work streams as pipelines of agents per project type (e.g. nightly for
+  every app: tests, polish pass, HANDOFF, a "needs you" list in the morning). The Lab is the dispatch board. Only
+  after R37 and R38 have earned trust.
+  - Size: L
+- **R41 Claude Code on the PC** for software work (direct, not through the link), with the link kept for phone and
+  voice sessions.
+  - Size: S
+- Music: Claude helps with theory, arrangement, MIDI for Bitwig, Bitwig controller scripts (JavaScript) and a
+  session-buddy chat; sound generation and live playing need other tools.
+
 ### B — Notes from anywhere
 - **R3 Notes from the phone**: "note this for <App>" in any chat lands a timestamped line in that repo's NOTES;
   Catalyzer shows it after the next fetch or SYNC.
