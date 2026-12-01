@@ -168,8 +168,8 @@ namespace Catalyzer.Cabinet
 
         public sealed class BackupResult { public string Zip; public int Files; public long Bytes; }
 
-        /// <summary>BACK UP: the whole folder (every file, sub-folders like <c>_attachments</c> included) into one zip in
-        /// <c>&lt;folder&gt;\[⏣] Archives\&lt;Folder&gt; yyyy-MM-dd HHmm.zip</c>. Skips marked folders (so archives never
+        /// <summary>BACK UP: the whole folder (every file, sub-folders like <c>[⌬] Attachments</c> included) into one zip in
+        /// <c>&lt;folder&gt;\[⏣] Archives\&lt;Folder&gt; yyyy-MM-dd HHmm.zip</c>. Skips archives folders (so archives never
         /// nest), dot folders, half-written <c>.part</c> files and desktop.ini. Written as .part, opened again and checked
         /// (same files, same sizes), then renamed. Nothing is moved or deleted: the originals stay where they are.</summary>
         public static BackupResult Backup(string folder, DateTime? when = null)
@@ -188,7 +188,7 @@ namespace Catalyzer.Cabinet
                 foreach (var d in Directory.GetDirectories(dir))
                 {
                     var n = System.IO.Path.GetFileName(d);
-                    if (n.StartsWith(".") || (n.StartsWith("[") && Marks.Skip(n))) continue;   // archives and inboxes never go in; _attachments does
+                    if (n.StartsWith(".") || Marks.IsArchives(n)) continue;   // archives never nest; attachments and everything else go in
                     Walk(d, rel + n + "/");
                 }
             }

@@ -115,14 +115,15 @@ namespace Catalyzer.Tests
         {
             var when = new DateTime(2026, 12, 1, 9, 41, 0);
             var p = CabinetFiles.NewIdea(Ideas, "Solar pods", "sketch below");
-            Directory.CreateDirectory(Path.Combine(Ideas, "_attachments", "idea-x"));
-            File.WriteAllBytes(Path.Combine(Ideas, "_attachments", "idea-x", "sketch.png"), new byte[3000]);
+            Directory.CreateDirectory(Path.Combine(Ideas, "[⌬] Attachments", "idea-x"));
+            File.WriteAllBytes(Path.Combine(Ideas, "[⌬] Attachments", "idea-x", "sketch.png"), new byte[3000]);
+            Assert.Equal("[⌬] Attachments", Marks.AttachmentsFolderName);
             File.WriteAllText(Path.Combine(Ideas, "half.md.part"), "skip me");
             var r = CabinetFiles.Backup(Ideas, when);
             Assert.Equal(Path.Combine(Ideas, "[⏣] Archives", "Ideas 2026-12-01 0941.zip"), r.Zip);
             Assert.Equal(2, r.Files);
             using (var z = ZipFile.OpenRead(r.Zip))
-                Assert.Equal(new[] { "Solar pods.md", "_attachments/idea-x/sketch.png" }, z.Entries.Select(e => e.FullName).OrderBy(x => x, StringComparer.Ordinal));
+                Assert.Equal(new[] { "Solar pods.md", "[⌬] Attachments/idea-x/sketch.png" }, z.Entries.Select(e => e.FullName).OrderBy(x => x, StringComparer.Ordinal));
             Assert.True(File.Exists(p));                                        // originals stay
             var r2 = CabinetFiles.Backup(Ideas, when);                          // same minute: a new name, and the archives folder isn't zipped into itself
             Assert.EndsWith("Ideas 2026-12-01 0941 (2).zip", r2.Zip); Assert.Equal(2, r2.Files);

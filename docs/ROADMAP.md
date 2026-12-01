@@ -40,7 +40,7 @@ the local repo is where work happens, GitHub is only for publishing. Nothing ent
   no source on this PC (next to EVERY REPO / IN THE LAB / NOT IN THE LAB). Their cards are slim: GET, the Lab folder,
   notes; no LINK, helpers, PREVIEW, git or terminal until the source is here. Size: S
 - **R63 Attachments** (Aaron, 2026-11-30): an idea or note stays one flat .md; its images and files go in
-  `<folder>\_attachments\<id>\` (by id, so renames never break it) with a relative Markdown link added to the .md.
+  `<folder>\[⌬] Attachments\<id>\` (by id, so renames never break it) with a relative Markdown link added to the .md.
   Drag and drop onto a row or card, or a small upload button beside it; later from the phone app. A picture marker on
   rows that have some; moving or scrapping an idea takes its folder along. Never one folder per idea. Size: S
 - **R62 List watchers** (Aaron, 2026-11-30): link a list file to a Google Tasks list (locked in by the list's id, the
@@ -101,11 +101,11 @@ may come later (chunk E), the files never change for it. Shopping stays in Googl
 Keep Live adds to the list by voice); other voice lists go Google Tasks → R62 → a list file.
 - **R42 The notes editor (PC), OneNote's replacement** (scope from Aaron, 2026-12-01): formatted text with images
   inline: bold, colour, headings, bullet and numbered lists, checklists; an image can be aligned left / centre /
-  right or nudged a few pixels; paste or drop an image (R63's `_attachments`); notebooks → sections → pages as
+  right or nudged a few pixels; paste or drop an image (R63's `[⌬] Attachments`); notebooks → sections → pages as
   folders → folders → .md files, shown as a tree. Fun to use, Nexus-styled.
   - Decided: plain .md underneath; no free canvas, ink or squiggles (liked, not used).
   - Open: how alignment, nudge and colour are written down. Proposal: Pandoc-style attributes
-    (`![](_attachments/<id>/a.png){align=center nudge=8}`, `[teal text]{color=teal}`): readable by any AI, rendered
+    (`![](<[⌬] Attachments/<id>/a.png>){align=center nudge=8}`, `[teal text]{color=teal}`): readable by any AI, rendered
     by Pandoc and markdown-it, shown as plain text elsewhere.
   - Size: L
 - **R43 Edit Markdown on the phone** (part of R19): open a .md from the Lab folder through Graph, edit, save back;

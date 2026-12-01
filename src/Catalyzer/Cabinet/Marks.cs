@@ -46,6 +46,14 @@ namespace Catalyzer.Cabinet
             string.IsNullOrEmpty(name) || name.StartsWith("_") || name.StartsWith(".") || _skip.Any(m => name.StartsWith(m, StringComparison.Ordinal));
 
         public static string ArchiveFolderName => Archive + " Archives";
+        /// <summary>Where an idea's or note's pictures and files live: <c>&lt;folder&gt;\[⌬] Attachments\&lt;id&gt;\</c>
+        /// (Aaron, 2026-12-01), linked from the .md as <c>![x](&lt;[⌬] Attachments/&lt;id&gt;/a.png&gt;)</c>.</summary>
+        public static string AttachmentsFolderName => Of(Kind.AppData) + " Attachments";
+
+        /// <summary>An archives folder (this mark, the default, or 2.2.0's <c>[=]</c>): BACK UP never zips these into a new
+        /// backup. Everything else in the folder, attachments included, goes in.</summary>
+        public static bool IsArchives(string name) =>
+            new[] { Archive, Defaults[Kind.Archives], "[=]" }.Any(m => name.StartsWith(m, StringComparison.Ordinal));
         public static IEnumerable<string> Known => _skip;
     }
 }

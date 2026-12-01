@@ -95,8 +95,8 @@ inbox, a library's exports); most folders get no mark.
 | `[→]` | **Incoming:** unsorted, things arriving (an app's drop folder) | `Bitwig\[→] Unsorted` |
 | `[←]` | **Leaving:** exports, things on their way out | `Photos\[←] Exports` |
 | `[⏣]` | **Archives and backups:** settled copies (Catalyzer's BACK UP writes here) | `Ideas\[⏣] Archives` |
-| `[⌬]` | **App data, temp and dev space** in personal storage | `[⌬] Cache` |
-| `_` | **The same, inside repos and an app's own folders** (`_devSpace`, `_Catalyzer`, `_Scrapped`, `_attachments`): git and dev tools expect plain names there, so code and repos keep `_` | `_devSpace` |
+| `[⌬]` | **App data, temp and dev space** in personal storage, and **app-managed content** like an idea's pictures (backed up with its folder) | `[⌬] Cache`, `Ideas\[⌬] Attachments` |
+| `_` | **The same, inside repos and an app's own folders** (`_devSpace`, `_Catalyzer`, `_Scrapped`): git and dev tools expect plain names there, so code and repos keep `_` | `_devSpace` |
 - Marked folders are never projects, categories or entries (Catalyzer skips them; each mark is a setting there, and a
   mark used before stays skipped). The 2.2.0 marks `[+]` and `[=]` are old names for drawer and archives.
 - **Safe for storage and backups:** these are plain text characters (not emoji), allowed by Windows, OneDrive,

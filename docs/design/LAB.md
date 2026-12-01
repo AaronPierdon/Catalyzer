@@ -55,7 +55,7 @@ Idea header: `schema, id, title, created, updated, category (exactly one, define
 named from its first line. Files are written atomically (`.part`, move, read back); a name clash adds the time,
 never overwrites. Other files already in the folders are listed as they are. Categories and tags will live in
 `<Lab>\_Catalyzer\taxonomy.json`.
-**BACK UP** (Ideas, Notes, Lists): the whole folder, `_attachments` included, into one zip at
+**BACK UP** (Ideas, Notes, Lists): the whole folder, `[⌬] Attachments` included, into one zip at
 `<folder>\[⏣] Archives\<Folder> yyyy-MM-dd HHmm.zip`, written as `.part`, opened again and checked (same files, same
 sizes), then renamed; nothing is moved or deleted; archives never nest.
 **Google Tasks** is only an entry point: Aaron picks one list for ideas and one for notes (asked after sign-in, or on
