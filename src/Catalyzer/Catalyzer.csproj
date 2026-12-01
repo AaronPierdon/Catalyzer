@@ -14,10 +14,11 @@
     <ApplicationIcon>Assets\catalyzer.ico</ApplicationIcon>
     <Product>Catalyzer</Product>
     <AssemblyTitle>Catalyzer</AssemblyTitle>
-    <Version>2.3.1</Version>
+    <Version>2.4.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Catalyzer.Tests" />
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" Version="11.0.1" />
     <ProjectReference Include="..\Catalyzer.Sdk\Catalyzer.Sdk.csproj" />
     <!-- The Lab: OneDrive sign-in (Microsoft's own library) and its encrypted token cache. Graph itself is plain HTTP. -->
     <PackageReference Include="Microsoft.Identity.Client" Version="4.92.0" />

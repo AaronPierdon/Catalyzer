@@ -5,6 +5,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Threading.Tasks;
 using Catalyzer.Cabinet;
+using Microsoft.Extensions.AI;
 using Xunit;
 
 namespace Catalyzer.Tests
@@ -128,7 +129,78 @@ namespace Catalyzer.Tests
             var r2 = CabinetFiles.Backup(Ideas, when);                          // same minute: a new name, and the archives folder isn't zipped into itself
             Assert.EndsWith("Ideas 2026-12-01 0941 (2).zip", r2.Zip); Assert.Equal(2, r2.Files);
             Assert.Empty(Directory.GetFiles(Path.Combine(Ideas, "[⏣] Archives"), "*.part"));
-            Assert.Single(CabinetFiles.List(Ideas).Where(e => e.Title == "Solar pods"));  // the archive folder is never listed as an idea
+            Assert.Single(CabinetFiles.List(Ideas), e => e.Title == "Solar pods");  // the archive folder is never listed as an idea
+        }
+
+        [Theory]
+        [InlineData("Woodpecker Percussion", "Woodpecker Percussion")]
+        [InlineData("Title: \"woodpecker percussion.\"", "Woodpecker Percussion")]
+        [InlineData("Note: use a woodpecker -> Woodpecker Beat", "Woodpecker Beat")]
+        [InlineData("the story of a bird in the forest that sings", "The Story of a")]
+        [InlineData("NASA style DVD releaser", "NASA Style DVD Releaser")]
+        [InlineData("Supercalifragilisticexpialidocious Engine", "Supercalifragilisticexpialidoc")]
+        [InlineData("  \n  ", null)]
+        public void TitlesFollowTheRule(string raw, string want)
+        {
+            var t = Titles.Clean(raw);
+            Assert.Equal(want, t);
+            if (t != null) { Assert.True(t.Length <= 30); Assert.True(t.Split(' ').Length <= 4); }
+        }
+
+        private sealed class FakeChat : IChatClient
+        {
+            public string Answer; public bool Fail; public int Calls;
+            public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> m, ChatOptions o = null, System.Threading.CancellationToken ct = default)
+            { Calls++; if (Fail) throw new Exception("no model"); return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, Answer))); }
+            public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> m, ChatOptions o = null, System.Threading.CancellationToken ct = default) => throw new NotSupportedException();
+            public object GetService(Type t, object k = null) => null;
+            public void Dispose() { }
+        }
+
+        [Fact]
+        public async Task TheModelNamesItAndAFailureFallsBack()
+        {
+            var ok = await Titles.Name(new FakeChat { Answer = "  \"Last Bird Song.\"\nextra line" }, "m1", "A bird who calls every day and one day gets no reply");
+            Assert.Equal(("Last Bird Song", "ai", "m1"), (ok.Title, ok.By, ok.Model));
+            var off = await Titles.Name(new FakeChat { Fail = true }, "m1", "Use the sound of a woodpecker as percussion");
+            Assert.Equal(("Use the Sound of", "auto"), (off.Title, off.By));
+            Assert.Equal("auto", (await Titles.Name(null, "m1", "anything")).By);
+        }
+
+        [Fact]
+        public async Task TasksImportGetsAShortTitleAndKeepsTheWholeText()
+        {
+            var long1 = "Make a song called cuz when I'm with you I kind of feel like a girl, slow and dreamy with tape hiss";
+            var r = await GoogleTasks.Import(new[] { new GoogleTasks.GTask { Id = "t1", Title = long1 } }, Ideas, true, t => Task.CompletedTask, x => Task.FromResult(new Titles.Named { Title = "Dreamy Girl Song", By = "ai", Model = "m1" }));
+            Assert.Equal(1, r.Saved);
+            var e = CabinetFiles.List(Ideas).Single();
+            Assert.Equal("Dreamy Girl Song", e.Title); Assert.Equal("ai", e.TitleBy); Assert.Equal(long1, e.Body);
+            Assert.Equal("Dreamy Girl Song.md", Path.GetFileName(e.Path));
+        }
+
+        [Fact]
+        public void RetitleMovesTheOldTitleIntoTheBodyRenamesAndKeepsTheId()
+        {
+            // a 2.1 import: the whole text in the title, nothing in the body
+            var text = "Glue rocks together to make pre built cairns and cave formations to sell to aquarium shops";
+            var p = CabinetFiles.NewIdea(Ideas, text, "", "google-tasks", new DateTime(2025, 3, 1, 10, 0, 0), "t7");
+            var before = CabinetFiles.Read(p);
+            Assert.True(CabinetFiles.NeedsTitle(before));
+            var np = CabinetFiles.Retitle(p, new Titles.Named { Title = "Aquarium Rock Formations", By = "ai", Model = "m1" });
+            Assert.Equal("Aquarium Rock Formations.md", Path.GetFileName(np)); Assert.False(File.Exists(p));
+            var after = CabinetFiles.Read(np);
+            Assert.Equal(text, after.Body); Assert.Equal(before.Id, after.Id); Assert.Equal("t7", after.Task); Assert.Equal("ai", after.TitleBy);
+            Assert.False(CabinetFiles.NeedsTitle(after));
+            // with notes: title text + notes both kept, once
+            var p2 = CabinetFiles.NewIdea(Ideas, "Box fan filter patent", "Insert a home AC filter", "google-tasks", null, "t8");
+            var np2 = CabinetFiles.Retitle(p2, new Titles.Named { Title = "Filter Box Fan", By = "auto" });
+            Assert.Equal("Box fan filter patent\n\nInsert a home AC filter", CabinetFiles.Read(np2).Body);
+            var np3 = CabinetFiles.Retitle(np2, new Titles.Named { Title = "Box Fan Air Filter", By = "ai", Model = "m1" });   // a stand-in retitled later: no duplicated text
+            Assert.Equal("Box fan filter patent\n\nInsert a home AC filter", CabinetFiles.Read(np3).Body);
+            // imports from Aaron's own files keep their titles
+            var p4 = CabinetFiles.NewIdea(Ideas, "Planet Creature", "a creature the size of a planet", "import");
+            Assert.False(CabinetFiles.NeedsTitle(CabinetFiles.Read(p4)));
+            Assert.Empty(Directory.GetFiles(Ideas, "*.part"));
         }
 
         [Fact]
@@ -153,8 +225,8 @@ namespace Catalyzer.Tests
             var r = await GoogleTasks.Import(tasks, Ideas, true, t => { completed.Add(t.Id); return Task.CompletedTask; });
             Assert.Equal(2, r.Saved); Assert.Equal(1, r.Skipped); Assert.Equal(0, r.Failed);
             Assert.Equal(new[] { "t1", "t3" }, completed);                          // the empty one stays in Tasks
-            var e = CabinetFiles.List(Ideas).Single(x => x.Title == "Space amoeba");
-            Assert.Equal("google-tasks", e.Source); Assert.Equal("t1", e.Task); Assert.Equal("eats worlds", e.Body);
+            var e = CabinetFiles.List(Ideas).Single(x => x.Task == "t1");   // no AI here: a stand-in title, the whole text in the body
+            Assert.Equal("google-tasks", e.Source); Assert.Equal("Space Amoeba", e.Title); Assert.Equal("auto", e.TitleBy); Assert.Equal("Space amoeba\n\neats worlds", e.Body);
 
             // a re-run after a crash (Tasks still shows them): no duplicates, they're only marked done
             completed.Clear();

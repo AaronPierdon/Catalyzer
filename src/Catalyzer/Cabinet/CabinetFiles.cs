@@ -16,7 +16,7 @@ namespace Catalyzer.Cabinet
     {
         public sealed class Entry
         {
-            public string Path = "", Title = "", Category, Status, Source, Task;
+            public string Path = "", Title = "", Category, Status, Source, Task, Id, TitleBy;
             public DateTime Created, Modified;
             public bool IsMd;
             public string Body = "";
@@ -57,6 +57,8 @@ namespace Catalyzer.Cabinet
                 head.TryGetValue("status", out e.Status);
                 head.TryGetValue("source", out e.Source);
                 head.TryGetValue("task", out e.Task);
+                head.TryGetValue("id", out e.Id);
+                head.TryGetValue("title_by", out e.TitleBy);
             }
             if (!e.IsMd || head == null) { var first = e.Body.Split('\n').FirstOrDefault(l => l.Trim() != "")?.Trim(); if (!string.IsNullOrEmpty(first) && e.Title == "") e.Title = first; }
             return e;
@@ -85,7 +87,7 @@ namespace Catalyzer.Cabinet
         // ------------------------------------------------------------------ writing
 
         /// <summary>A new idea: &lt;title&gt;.md with the spec's header (category unsorted, status raw). Returns its path.</summary>
-        public static string NewIdea(string folder, string title, string body, string source = "catalyzer", DateTime? created = null, string task = null)
+        public static string NewIdea(string folder, string title, string body, string source = "catalyzer", DateTime? created = null, string task = null, Titles.Named named = null)
         {
             title = OneLine(title);
             if (title == "") throw new ArgumentException("an idea needs a title");
@@ -97,18 +99,24 @@ namespace Catalyzer.Cabinet
                 ("status", "raw"), ("source", source), ("became", ""),
             };
             if (task != null) head.Add(("task", task));
+            if (named?.By != null) head.Add(("title_by", named.By));
+            if (named?.Model != null) head.Add(("model", named.Model));
             return Write(folder, title, when, head, body);
         }
 
         /// <summary>A new note: named from its first line, a light header (id, created, source). Returns its path.</summary>
-        public static string NewNote(string folder, string text, string source = "catalyzer", DateTime? created = null, string task = null)
+        public static string NewNote(string folder, string text, string source = "catalyzer", DateTime? created = null, string task = null, Titles.Named named = null)
         {
             text = (text ?? "").Replace("\r\n", "\n").Trim();
             if (text == "") throw new ArgumentException("a note needs some text");
-            var first = OneLine(text.Split('\n')[0]);
+            var first = named?.Title != null ? OneLine(named.Title) : OneLine(text.Split('\n')[0]);
             var when = created ?? DateTime.Now;
-            var head = new List<(string, string)> { ("schema", "1"), ("id", "note-" + when.ToString("yyyyMMdd-HHmmss") + "-" + Slug(first)), ("created", Stamp(when)), ("source", source) };
+            var head = new List<(string, string)> { ("schema", "1"), ("id", "note-" + when.ToString("yyyyMMdd-HHmmss") + "-" + Slug(first)) };
+            if (named?.Title != null) head.Add(("title", Q(first)));
+            head.Add(("created", Stamp(when))); head.Add(("source", source));
             if (task != null) head.Add(("task", task));
+            if (named?.By != null) head.Add(("title_by", named.By));
+            if (named?.Model != null) head.Add(("model", named.Model));
             return Write(folder, first, when, head, text);
         }
 
@@ -162,6 +170,57 @@ namespace Catalyzer.Cabinet
             while (t.Contains("--")) t = t.Replace("--", "-");
             t = t.Trim('-'); if (t.Length > 30) t = t.Substring(0, 30).Trim('-');
             return t == "" ? "x" : t;
+        }
+
+        // ------------------------------------------------------------------ retitle
+
+        /// <summary>Should RETITLE look at this file? Ideas and notes that came from Google Tasks and weren't titled by the
+        /// model yet (imports from files keep the titles Aaron gave them).</summary>
+        public static bool NeedsTitle(Entry e) => e.IsMd && e.Source == "google-tasks" && e.TitleBy != "ai";
+
+        /// <summary>The text a title should be made from: the body, or the old title when the body is empty (a task typed
+        /// into the widget's one box has only a title).</summary>
+        public static string TextOf(Entry e)
+        {
+            if (e.TitleBy == "ai" || e.TitleBy == "auto") return string.IsNullOrWhiteSpace(e.Body) ? e.Title : e.Body;   // already moved in
+            if (string.IsNullOrWhiteSpace(e.Body)) return e.Title;
+            return e.Body.StartsWith(e.Title, StringComparison.OrdinalIgnoreCase) ? e.Body : e.Title + "\n\n" + e.Body;
+        }
+
+        /// <summary>RETITLE one file: the old title moves into the body first when it isn't there (nothing Aaron wrote is
+        /// lost), the header gets the new title, <c>title_by</c>, <c>model</c> and <c>updated</c>; the file is rewritten
+        /// atomically, read back, then renamed to the new title (a clash gets the date added). The id never changes, so
+        /// attachments stay linked. Returns the new path.</summary>
+        public static string Retitle(string path, Titles.Named named)
+        {
+            var e = Read(path);
+            var raw = File.ReadAllText(path).Replace("\r\n", "\n");
+            if (!raw.StartsWith("---\n")) throw new InvalidDataException("no header: " + path);
+            var end = raw.IndexOf("\n---\n", 4, StringComparison.Ordinal);
+            if (end < 0) throw new InvalidDataException("header not closed: " + path);
+            var lines = raw.Substring(4, end - 4).Split('\n').ToList();
+            var body = raw.Substring(end + 5).Trim();
+            var keep = TextOf(e);
+            if (string.IsNullOrWhiteSpace(body) || keep != body) body = keep;
+            void Set(string k, string v)
+            {
+                var i = lines.FindIndex(l => l.StartsWith(k + ":", StringComparison.Ordinal));
+                if (i >= 0) lines[i] = k + ": " + v; else lines.Add(k + ": " + v);
+            }
+            var title = OneLine(named.Title);
+            if (title == "") throw new ArgumentException("no title");
+            Set("title", Q(title)); Set("updated", Stamp(DateTime.Now)); Set("title_by", named.By ?? "auto");
+            if (named.Model != null) Set("model", named.Model);
+            var text = "---\n" + string.Join("\n", lines) + "\n---\n\n" + body + "\n";
+            var part = path + ".part";
+            File.WriteAllText(part, text, new UTF8Encoding(false));
+            File.Move(part, path, true);
+            if (File.ReadAllText(path) != text) throw new IOException("retitled " + path + " but it didn't read back the same");
+            var folder = System.IO.Path.GetDirectoryName(path);
+            if (string.Equals(System.IO.Path.GetFileNameWithoutExtension(path), SafeName(title), StringComparison.Ordinal)) return path;
+            var dest = FreePath(folder, title, e.Created);
+            File.Move(path, dest);
+            return dest;
         }
 
         // ------------------------------------------------------------------ backup

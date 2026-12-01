@@ -140,6 +140,10 @@ namespace Catalyzer
             b.Children.Add(Section("Google Tasks", Cabinet.GoogleTasks.SignedIn ? "SIGNED IN" : "NOT SIGNED IN"));
             b.Children.Add(GoogleSettings());
 
+            // ---------------- LOCAL AI (2.4.0)
+            b.Children.Add(Section("Local AI", "TITLES FOR IDEAS AND NOTES"));
+            b.Children.Add(AiSettings());
+
             // ---------------- VISUALS
             bool remote = Visuals.Remote;
             b.Children.Add(Section("Visuals", (remote ? "REMOTE DESKTOP" : "THIS PC") + "  //  " + Visuals.Level.ToString().ToUpperInvariant()));

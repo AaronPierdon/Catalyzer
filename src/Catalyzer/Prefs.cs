@@ -74,6 +74,10 @@ namespace Catalyzer
         /// Leaving, Archives, AppData); marks used before stay skipped.</summary>
         public Dictionary<string, string> FolderMarks { get; set; } = new Dictionary<string, string>();
         public List<string> OldMarks { get; set; } = new List<string>();
+        /// <summary>2.4.0 the local AI (Cabinet/LocalAi.cs): titles for ideas and notes from Google Tasks.</summary>
+        public bool AiOn { get; set; } = true;
+        public string AiEndpoint { get; set; }
+        public string AiModel { get; set; }
         /// <summary>The Lab's settings as JSON (Lab/LabSettings.cs).</summary>
         public string LabSettings { get; set; }
     }

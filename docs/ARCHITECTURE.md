@@ -67,6 +67,8 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 | `CabinetFiles` | `Cabinet/CabinetFiles.cs` | one .md per idea / note: YAML header, atomic write + read-back, safe and free names, `List` of a folder, `Backup` (one checked zip into `[⏣] Archives`) |
 | `Marks` | `Cabinet/Marks.cs` | folder marks (`[▤]` `[→]` `[←]` `[⏣]` `[⌬]`, from Settings; old marks and 2.2.0's `[+]` `[=]` stay skipped) and `Skip` (also `_` and `.`), used by The Lab and the Warehouse |
 | `GoogleTasks` | `Cabinet/GoogleTasks.cs` | OAuth for installed apps (loopback + PKCE, refresh token DPAPI-encrypted in `%LOCALAPPDATA%\Catalyzer\google.token`), lists, tasks, complete; `Import` (save, read back, then complete; dedup by task id) |
+| `Titles` | `Cabinet/Titles.cs` | the title rule (`Clean`: 1–4 words, ≤ 30 characters), the prompt, `Name` through any `IChatClient` (Microsoft.Extensions.AI), `Fallback` |
+| `LocalAi` | `Cabinet/LocalAi.cs` | Ollama on 127.0.0.1 as an `IChatClient` (thinking off), `Check`, `SetUp` (winget install, start, pull with progress) |
 | `HubWindow.Cabinet` | `HubWindow.Cabinet.cs` | the FILE CABINET and WAREHOUSE panes, NEW IDEA / NOTE, FROM GOOGLE TASKS, Settings → locations and Google Tasks |
 | `HubWindow.Lab` | `HubWindow.Lab.cs` | OneDrive sign-in, choosing the Lab folder, the LAB button, Settings → The Lab's setup, the welcome's step 3 |
 | `HubWindow.LabV2` | `HubWindow.LabV2.cs` | the LAB / CODE tabs and filter, the LAB chip and menu, Add to The Lab, Break the GitHub link, GET, New Lab project, `AutoSync` |

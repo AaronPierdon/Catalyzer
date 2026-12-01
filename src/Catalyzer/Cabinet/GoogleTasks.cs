@@ -192,7 +192,9 @@ namespace Catalyzer.Cabinet
         /// <summary>Each task → a file in <paramref name="folder"/> (an idea or a note), read back, THEN marked done. A task
         /// whose id is already in a file there is only marked done (a re-run after a crash never duplicates). A task that
         /// fails stays open in Google Tasks.</summary>
-        public static async Task<ImportResult> Import(IEnumerable<GTask> tasks, string folder, bool asIdeas, Func<GTask, Task> complete)
+        /// <param name="namer">2.4.0: makes the short title from the task's whole text (the local AI, or the fallback).
+        /// Aaron types the idea into the widget's one box, so Google's title is the text, not a title.</param>
+        public static async Task<ImportResult> Import(IEnumerable<GTask> tasks, string folder, bool asIdeas, Func<GTask, Task> complete, Func<string, Task<Titles.Named>> namer = null)
         {
             var r = new ImportResult();
             var known = new HashSet<string>(CabinetFiles.List(folder).Where(e => e.Task != null).Select(e => e.Task), StringComparer.Ordinal);
@@ -204,9 +206,11 @@ namespace Catalyzer.Cabinet
                     if (known.Contains(t.Id)) r.AlreadyHere++;
                     else
                     {
+                        var text = (t.Title + (t.Notes != "" ? "\n\n" + t.Notes : "")).Trim();
+                        var named = namer != null ? await namer(text) : Titles.Fallback(text);
                         var path = asIdeas
-                            ? CabinetFiles.NewIdea(folder, t.Title != "" ? t.Title : t.Notes.Split('\n')[0], t.Notes, "google-tasks", t.Updated, t.Id)
-                            : CabinetFiles.NewNote(folder, t.Title + (t.Notes != "" ? "\n\n" + t.Notes : ""), "google-tasks", t.Updated, t.Id);
+                            ? CabinetFiles.NewIdea(folder, named.Title, text, "google-tasks", t.Updated, t.Id, named)
+                            : CabinetFiles.NewNote(folder, text, "google-tasks", t.Updated, t.Id, named);
                         var back = CabinetFiles.Read(path);
                         if (back.Task != t.Id) throw new IOException("the saved file didn't read back");
                         known.Add(t.Id);

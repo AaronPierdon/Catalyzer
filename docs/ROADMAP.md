@@ -43,6 +43,14 @@ the local repo is where work happens, GitHub is only for publishing. Nothing ent
   `<folder>\[⌬] Attachments\<id>\` (by id, so renames never break it) with a relative Markdown link added to the .md.
   Drag and drop onto a row or card, or a small upload button beside it; later from the phone app. A picture marker on
   rows that have some; moving or scrapping an idea takes its folder along. Never one folder per idea. Size: S
+- **R71 AI built into Catalyzer** (Aaron, 2026-12-01: "pre-baked for the laptop"): the model runs inside Catalyzer
+  (llama.cpp through LLamaSharp, GPU when there is one, CPU otherwise), downloaded on first run, no Ollama to
+  install; it's another `IChatClient`, so nothing else changes. Until then SET UP AI does it in one click. Size: M
+- **R72 Auto-sort with the local AI**: suggest a category and tags for new ideas and notes (from
+  `_Catalyzer\taxonomy.json`, R57), Aaron approves; later retrieval ("what did I write about cairns?"). Size: M
+- **R73 Downloads sorter** (later; MAW stays untouched until Aaron says): movie or TV from release-name patterns
+  (S01E04, year + resolution; *guessit*-style parsing), artist / album / genre from MusicBrainz + AcoustID and TMDB,
+  the local AI only for messy leftovers and ties, Aaron approves anything uncertain. Size: L
 - **R62 List watchers** (Aaron, 2026-11-30): link a list file to a Google Tasks list (locked in by the list's id, the
   same rename / gone warnings as ideas and notes); each open task is added to that one file, read back, then marked
   done, never one file per task. `ListName.md`: a line (`- title`, its notes indented under it). `ListName.csv`:

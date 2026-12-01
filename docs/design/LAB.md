@@ -58,6 +58,12 @@ never overwrites. Other files already in the folders are listed as they are. Cat
 **BACK UP** (Ideas, Notes, Lists): the whole folder, `[⌬] Attachments` included, into one zip at
 `<folder>\[⏣] Archives\<Folder> yyyy-MM-dd HHmm.zip`, written as `.part`, opened again and checked (same files, same
 sizes), then renamed; nothing is moved or deleted; archives never nest.
+**Titles** (2.4.0): Aaron types into the Tasks widget's one box, so the task's title is the whole idea. Each imported
+idea or note gets a short title (1–4 words, at most 30 characters, English, semi-formal, Title Case) from the **local
+AI** (Ollama on this PC, 127.0.0.1, model in Settings → Local AI; header `title_by: ai`, `model:`), or a stand-in
+from its first words when the AI is off (`title_by: auto`). The whole text is the body, word for word. **RETITLE**
+(a checked backup first) does the same for earlier Tasks items, moving the old title into the body; ids never
+change. Imports from Aaron's own files keep their titles.
 **Google Tasks** is only an entry point: Aaron picks one list for ideas and one for notes (asked after sign-in, or on
 the first FROM GOOGLE TASKS; locked in by the list's id; a rename in Tasks is announced and kept, a deleted list
 stops the import and asks again; two different lists); FROM GOOGLE TASKS saves

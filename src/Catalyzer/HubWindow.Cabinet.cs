@@ -32,6 +32,58 @@ namespace Catalyzer
             _paneScroll.Content = _pane;
             GoogleTasks.ClientId = Prefs.Value.GoogleClientId; GoogleTasks.ClientSecret = Prefs.Value.GoogleClientSecret;
             Marks.Set(Prefs.Value.FolderMarks, Prefs.Value.OldMarks);
+            LocalAi.Endpoint = string.IsNullOrWhiteSpace(Prefs.Value.AiEndpoint) ? LocalAi.DefaultEndpoint : Prefs.Value.AiEndpoint;
+            LocalAi.Model = string.IsNullOrWhiteSpace(Prefs.Value.AiModel) ? LocalAi.DefaultModel : Prefs.Value.AiModel;
+        }
+
+        /// <summary>Title maker for imports and RETITLE: the local AI when it's on and ready, else the fallback.</summary>
+        private async Task<Func<string, Task<Titles.Named>>> Namer()
+        {
+            if (!Prefs.Value.AiOn || !await LocalAi.Ready()) return text => Task.FromResult(Titles.Fallback(text));
+            var client = LocalAi.Client(); var model = LocalAi.Model;
+            return text => Titles.Name(client, model, text);
+        }
+
+        private bool _retitling;
+        /// <summary>RETITLE: Tasks ideas / notes without a model-made title get one; the full text stays in the body.</summary>
+        private void RetitleDialog(Locations.Place place)
+        {
+            var folder = PlacePath(place);
+            if (_retitling || folder == null || !Directory.Exists(folder)) return;
+            var todo = CabinetFiles.List(folder).Where(CabinetFiles.NeedsTitle).ToList();
+            if (todo.Count == 0) { Say("NOTHING TO RETITLE  //  EVERY GOOGLE TASKS " + (place == Locations.Place.Ideas ? "IDEA" : "NOTE") + " HAS A SHORT TITLE"); return; }
+            var d = Dialog("Retitle " + todo.Count + " " + (place == Locations.Place.Ideas ? "ideas" : "notes"), 620, onEsc: null);
+            d.Body.Children.Add(Para("These came from Google Tasks with the whole text as their title. Each gets a short title (1–4 words, at most 30 characters) from the local AI, and its file is renamed to it. The full text you wrote moves into the body word for word; the id stays the same, so attachments stay linked. A checked backup zip is made first. Imports from your old files keep their own titles.", 13));
+            d.Body.Children.Add(Cz.Mono(("FOR EXAMPLE: " + string.Join("  ·  ", todo.Take(3).Select(e => e.Title.Length > 40 ? e.Title.Substring(0, 40) + "…" : e.Title))).ToUpperInvariant(), 10, "CzTextDimBrush").Also(t => { t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 8, 0, 0); }));
+            d.Buttons.Children.Add(Btn("CANCEL", d.Close));
+            d.Buttons.Children.Add(Btn("BACK UP AND RETITLE", () => { d.Close(); _ = Retitle(place, folder, todo); }, "", primary: true));
+        }
+
+        private async Task Retitle(Locations.Place place, string folder, List<CabinetFiles.Entry> todo)
+        {
+            _retitling = true; ShowTab();
+            try
+            {
+                Say("BACKING UP " + place.ToString().ToUpperInvariant() + " FIRST...");
+                var b = await Task.Run(() => CabinetFiles.Backup(folder));
+                Log.Write("backed up " + b.Files + " file(s) → " + Path.GetFileName(b.Zip) + " before RETITLE", show: true);
+                var namer = await Namer();
+                int ok = 0, auto = 0, failed = 0;
+                foreach (var e in todo)
+                {
+                    try
+                    {
+                        var n = await namer(CabinetFiles.TextOf(e));
+                        await Task.Run(() => CabinetFiles.Retitle(e.Path, n));
+                        if (n.By == "ai") ok++; else auto++;
+                        if ((ok + auto) % 10 == 0) Say("RETITLING  " + (ok + auto) + " / " + todo.Count + "...");
+                    }
+                    catch (Exception ex) { failed++; Log.Write("retitle " + Path.GetFileName(e.Path) + ": " + ex.Message); }
+                }
+                Log.Write("retitled " + ok + " with the local AI" + (auto > 0 ? ", " + auto + " with a stand-in title (AI off: RETITLE again later)" : "") + (failed > 0 ? ", " + failed + " failed (see the log)" : ""), show: true);
+            }
+            catch (Exception ex) { Log.Write("retitle: " + ex.Message, show: true); }
+            finally { _retitling = false; _cabCache.Remove(folder); ShowTab(); }
         }
 
         private bool _backingUp;
@@ -120,6 +172,8 @@ namespace Catalyzer
             if (place == Locations.Place.Notes) bar.Children.Add(new CzButton("NEW NOTE", () => NewEntryDialog(false), "", primary: true, height: 30) { Margin = new Thickness(0, 0, 8, 6) });
             if (place != Locations.Place.Lists)
                 bar.Children.Add(new CzButton(_gtBusy ? "GOOGLE TASKS..." : "FROM GOOGLE TASKS", () => _ = ImportFromTasks(place == Locations.Place.Ideas), "", height: 30, tip: "SAVE EACH TASK HERE, READ IT BACK, THEN MARK IT DONE IN GOOGLE TASKS") { Margin = new Thickness(0, 0, 8, 6), IsEnabled = !_gtBusy });
+            if (folder != null && Directory.Exists(folder) && place != Locations.Place.Lists)
+                bar.Children.Add(new CzButton(_retitling ? "RETITLING..." : "RETITLE", () => RetitleDialog(place), "", height: 30, tip: "SHORT TITLES FROM THE LOCAL AI FOR GOOGLE TASKS ITEMS  //  THE FULL TEXT STAYS IN THE BODY") { Margin = new Thickness(0, 0, 8, 6), IsEnabled = !_retitling });
             if (folder != null && Directory.Exists(folder))
                 bar.Children.Add(new CzButton(_backingUp ? "BACKING UP..." : "BACK UP", () => BackupPlace(place), "", height: 30, tip: "EVERYTHING IN " + what.ToUpperInvariant() + " (ATTACHMENTS TOO) INTO ONE CHECKED ZIP IN " + Marks.ArchiveFolderName.ToUpperInvariant() + "  //  NOTHING IS MOVED OR DELETED") { Margin = new Thickness(0, 0, 8, 6), IsEnabled = !_backingUp });
             if (folder != null) bar.Children.Add(new CzButton("OPEN FOLDER", () => { Directory.CreateDirectory(folder); PluginHost.I?.OpenFolder(folder); }, "", height: 30) { Margin = new Thickness(0, 0, 8, 6) });
@@ -216,7 +270,7 @@ namespace Catalyzer
                 }
                 Say("READING " + listTitle.ToUpperInvariant() + " IN GOOGLE TASKS...");
                 var tasks = await GoogleTasks.Tasks(listId);
-                var r = await GoogleTasks.Import(tasks, folder, ideas, t => GoogleTasks.Complete(listId, t.Id));
+                var r = await GoogleTasks.Import(tasks, folder, ideas, t => GoogleTasks.Complete(listId, t.Id), await Namer());
                 Log.Write("google tasks → " + place + ": " + r.Say + (r.Problems.Count > 0 ? "  //  " + string.Join(" | ", r.Problems.Take(3)) : ""), show: true);
             }
             catch (Exception ex) { Log.Write("google tasks: " + ex.Message, show: true); }
@@ -277,6 +331,40 @@ namespace Catalyzer
                 d.Close(); if (_drawerOpen) BuildSettings();
                 after?.Invoke();
             }, "", primary: true));
+        }
+
+        /// <summary>Settings → Local AI: status, SET UP AI (install Ollama, start it, download the model), on / off, model.</summary>
+        private FrameworkElement AiSettings()
+        {
+            var box = new StackPanel();
+            box.Children.Add(Note("The local AI gives ideas and notes from Google Tasks a short title (1–4 words). It runs on this PC only (Ollama, 127.0.0.1); nothing is sent anywhere. With it off, or on a PC without it, they get a stand-in title from their first words, and RETITLE fixes them later. SET UP AI installs Ollama and downloads the model (about 3 GB), once per PC."));
+            var status = Cz.Mono("CHECKING...", 10.5, "CzTextDimBrush").Also(t => t.Margin = new Thickness(0, 6, 0, 6));
+            box.Children.Add(status);
+            async void Refresh()
+            {
+                var st = await LocalAi.Check();
+                status.Text = (Prefs.Value.AiOn ? "" : "OFF  //  ") + st.Say;
+                status.SetResourceReference(TextBlock.ForegroundProperty, st.HasModel && Prefs.Value.AiOn ? "CzOkBrush" : "CzWarnBrush");
+            }
+            Refresh();
+            var (mRow, mBox) = Field("model (ollama.com/library), e.g. " + LocalAi.DefaultModel, LocalAi.Model, 34);
+            mBox.LostKeyboardFocus += (s, e) => { var v = mBox.Text.Trim(); if (v == "" || v == LocalAi.Model) return; Prefs.Save(x => x.AiModel = v); LocalAi.Model = v; Refresh(); };
+            box.Children.Add(mRow);
+            var acts = new WrapPanel { Margin = new Thickness(0, 6, 0, 4) };
+            acts.Children.Add(new CzButton("SET UP AI", async () =>
+            {
+                try { await LocalAi.SetUp(t => Dispatcher.Invoke(() => { Say(t); status.Text = t; })); }
+                catch (Exception ex) { Log.Write("local AI: " + ex.Message, show: true); }
+                Refresh();
+            }, "", primary: true, height: 28) { Margin = new Thickness(0, 0, 8, 6) });
+            acts.Children.Add(new CzButton("TEST", async () =>
+            {
+                var n = await Titles.Name(LocalAi.Client(), LocalAi.Model, "Use the sound of a woodpecker as percussion in a song, slow it down for a deep kick");
+                Say("TEST TITLE: \"" + n.Title.ToUpperInvariant() + "\"  //  " + (n.By == "ai" ? "FROM " + LocalAi.Model.ToUpperInvariant() : "STAND-IN (THE AI DIDN'T ANSWER)"));
+            }, "", height: 28) { Margin = new Thickness(0, 0, 8, 6) });
+            acts.Children.Add(new CzButton(Prefs.Value.AiOn ? "TURN OFF" : "TURN ON", () => { Prefs.Save(x => x.AiOn = !x.AiOn); if (_drawerOpen) BuildSettings(); }, "", height: 28) { Margin = new Thickness(0, 0, 8, 6) });
+            box.Children.Add(acts);
+            return box;
         }
 
         /// <summary>Settings → Locations and Google Tasks.</summary>
