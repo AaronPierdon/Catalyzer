@@ -44,7 +44,7 @@ namespace Catalyzer.Tests
             var p = CabinetFiles.NewNote(Notes, "Mom's favourite colour: teal\nNot mint.");
             Assert.Equal("Mom's favourite colour teal.md", Path.GetFileName(p));
             var e = CabinetFiles.Read(p);
-            Assert.Contains("Not mint.", e.Body); Assert.Equal("catalyzer", e.Source);
+            Assert.Contains("Not mint.", e.Body); Assert.Equal("catalyzer", e.Source); Assert.Equal("unsorted", e.Category);
             Assert.Single(CabinetFiles.List(Notes));
         }
 

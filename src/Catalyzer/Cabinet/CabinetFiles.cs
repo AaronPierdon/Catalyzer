@@ -113,7 +113,7 @@ namespace Catalyzer.Cabinet
             var when = created ?? DateTime.Now;
             var head = new List<(string, string)> { ("schema", "1"), ("id", "note-" + when.ToString("yyyyMMdd-HHmmss") + "-" + Slug(first)) };
             if (named?.Title != null) head.Add(("title", Q(first)));
-            head.Add(("created", Stamp(when))); head.Add(("source", source));
+            head.Add(("created", Stamp(when))); head.Add(("category", "unsorted")); head.Add(("source", source));   // Notes is the catch-all: unsorted until sorted
             if (task != null) head.Add(("task", task));
             if (named?.By != null) head.Add(("title_by", named.By));
             if (named?.Model != null) head.Add(("model", named.Model));

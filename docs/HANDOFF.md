@@ -8,8 +8,10 @@ the lists true. History is in git, not here.
 - First pass (2026-12-01 13:18): Ideas (215 files), MAWP history (18.8 MB); MAWP project skipped (1.8 GB even
   without its 7 files over 100 MB: needs a cold backup, R47). Notes / Lists were empty (1 KB zips from before the
   empty-skip; harmless).
-- Waiting on Aaron: the ideas-vs-tasks sort (49 tasks, 3 unsure, 75 ideas) and the backup questions (warehouse
-  target, clean-up on, where backups live).
+- Ideas vs tasks (Aaron, 13:20): the 49 tasks and 3 unsure moved to **Notes** as `category: unsorted` (header
+  `was: <idea id>`; backup `Ideas 2026-12-01 1321.zip` first). Notes is the catch-all for random things, sorted by AI
+  later. Ideas 161, Notes 52. Still open: the backup questions (warehouse target, clean-up on, where backups live)
+  and a Tasks section.
 
 ## Before that — 2026-12-01: marks without brackets (Catalyzer 2.5.0, principles 9.4.0)
 - `⌬` app data / attachments, `↑` exports, `↓` imports, `▤` drawer and library, `⧌` backups; Explorer's sort checked.
