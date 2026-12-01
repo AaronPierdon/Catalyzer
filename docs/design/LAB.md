@@ -30,7 +30,8 @@ source\repos\<repo>\     the code's working copy (never inside OneDrive)
 Categories are flat, one folder each under Projects (and mirrored under `_Scrapped`): `Art Business Games Literature
 Music Photography Software Video` (Aaron's list, 2.0.1), plus `Hardware Records Organization` when first used.
 Folders starting with `_`, `.` or a **folder mark** are never projects and never scanned (2.2.0, Settings → File
-Cabinet and Warehouse → FOLDER MARKS: `[+]` inbox, `[=]` archives; a mark used before stays skipped) (`Music\Bitwig\[+] Unsorted` is where
+Cabinet and Warehouse → FOLDER MARKS: `[+]` a drawer: it stays put, the folders and things inside move; `[=]` archives; `_Name` dev / temp / app stuff;
+a mark used before stays skipped) (`Music\Bitwig\[+] Unsorted` is where
 the DAWs drop new projects). Linking projects (a Business to its Hardware and Software) is metadata, never moves.
 
 ## Rules

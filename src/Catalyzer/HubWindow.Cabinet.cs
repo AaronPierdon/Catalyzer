@@ -296,7 +296,7 @@ namespace Catalyzer
                 box.Children.Add(row);
             }
             // folder marks: [+] inbox, [=] archives (never projects, categories or entries)
-            box.Children.Add(Cz.Mono("FOLDER MARKS  //  INBOX (APPS DROP NEW THINGS IN)  ·  ARCHIVES (BACK UP SAVES HERE)", 10, "CzTextDimBrush").Also(t => t.Margin = new Thickness(0, 14, 0, 4)));
+            box.Children.Add(Cz.Mono("FOLDER MARKS  //  DRAWER (STAYS PUT; WHAT'S INSIDE MOVES)  ·  ARCHIVES (BACK UP SAVES HERE)  //  _NAME = DEV / TEMP / APP STUFF", 10, "CzTextDimBrush").Also(t => t.Margin = new Thickness(0, 14, 0, 4)));
             var marks = new WrapPanel();
             void MarkField(string label, bool inbox)
             {
@@ -309,11 +309,11 @@ namespace Catalyzer
                     if (!Marks.Valid(v)) { Say("A MARK IS 1-6 CHARACTERS, NO SPACES OR < > : \" / \\ | ? *  //  e.g. [+] [=] [#]"); tb.Text = old; return; }
                     Prefs.Save(x => { if (!x.OldMarks.Contains(old)) x.OldMarks.Add(old); if (inbox) x.InboxMark = v; else x.ArchiveMark = v; });
                     Marks.Set(Prefs.Value.InboxMark, Prefs.Value.ArchiveMark, Prefs.Value.OldMarks);
-                    Say((inbox ? "INBOX" : "ARCHIVES") + " MARK: " + v + "  //  FOLDERS WITH " + old + " ARE STILL SKIPPED; RENAME THEM WHEN YOU LIKE");
+                    Say((inbox ? "DRAWER" : "ARCHIVES") + " MARK: " + v + "  //  FOLDERS WITH " + old + " ARE STILL SKIPPED; RENAME THEM WHEN YOU LIKE");
                 };
                 marks.Children.Add(r);
             }
-            MarkField("inbox mark", true);
+            MarkField("drawer mark", true);
             MarkField("archives mark", false);
             box.Children.Add(marks);
             return box;

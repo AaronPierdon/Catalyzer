@@ -70,7 +70,7 @@ namespace Catalyzer
         public string GoogleClientSecret { get; set; }
         public string GoogleIdeasList { get; set; }
         public string GoogleNotesList { get; set; }
-        /// <summary>2.2.0 folder marks (Cabinet/Marks.cs): inbox "[+]", archives "[=]"; marks used before stay skipped.</summary>
+        /// <summary>2.2.0 folder marks (Cabinet/Marks.cs): drawer "[+]", archives "[=]"; marks used before stay skipped.</summary>
         public string InboxMark { get; set; } = "[+]";
         public string ArchiveMark { get; set; } = "[=]";
         public List<string> OldMarks { get; set; } = new List<string>();

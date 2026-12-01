@@ -6,9 +6,10 @@ namespace Catalyzer.Cabinet
 {
     /// <summary>
     /// Folder marks (2.2.0): a short tag in square brackets at the start of a folder's name that says what the folder is.
-    /// <c>[+]</c> = an inbox (apps drop new things there: <c>Music\Bitwig\[+] Unsorted</c>); <c>[=]</c> = archives (settled
-    /// copies: <c>Ideas\[=] Archives</c>). Both sort above letters in Explorer. Marked folders, and folders starting with
-    /// <c>_</c> or <c>.</c>, are never projects, categories or entries. Aaron picks the marks in Settings; a mark he used
+    /// <c>[+]</c> = a drawer (Aaron's word: a cabinet's drawers never move; the folders and things inside them do:
+    /// <c>[+] Me</c>, <c>Music\Bitwig\[+] Unsorted</c>); <c>[=]</c> = archives (settled copies: <c>Ideas\[=] Archives</c>).
+    /// <c>_Name</c> is dev, temp, coding and app stuff. All sort above letters in Explorer. Marked folders, and folders
+    /// starting with <c>_</c> or <c>.</c>, are never projects, categories or entries. Aaron picks the marks in Settings; a mark he used
     /// before keeps being skipped, so renaming never makes old folders show up as projects.
     /// </summary>
     public static class Marks
