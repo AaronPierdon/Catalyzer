@@ -64,6 +64,20 @@ the local repo is where work happens, GitHub is only for publishing. Nothing ent
 - Later still: lists to a standard data format (My Media.xlsx retires into MAWP's database), type templates (R11),
   the phone app (R19), agents (chunk L), the story writer.
 
+### Q — The names, and how the pieces split (Aaron, 2026-12-01): TABLED, next after the cleanup
+Nexus stays Nexus (bespoke, not a product; a public release would need another name: Winstep Nexus is an established
+Windows dock). The rest:
+- **Catalyzer**: the synergiser of thought into form, idea → project → product (The Lab).
+- **Catalyzer.Codifier**: the code side of Catalyzer (repo cards, git, the link, notes, helpers, installs; was
+  "Catalyzer Code").
+- **Codex**: the File Cabinet (ideas, notes, lists; `Cabinet/`, `Data/`).
+- **Atlas**: the asset manager over all of it (Codex, The Warehouse, media); a module of the Nexus world.
+- **The Warehouse**: a manual place for now.
+- **R74 Rename in the app and the docs** (labels, Settings, principles 01), the folders on disk unchanged. Size: S
+- **R75 Codex as its own module, then maybe its own app**: already separate in code (`Cabinet/`, `Data/`); it uses
+  Glyph's editor from the kit for notes (Nexus R28) instead of building one here, so R42 moves to Nexus (R29–R30).
+  Size: M
+
 ### A — Every app on principles 5.0.0
 - **R1 Principles badge**: each card shows its repo's `.catalyzer-principles` (or old `.nexus-principles`) against
   the current principles VERSION; behind = warn, with a tip that names the Update prompt.
@@ -108,7 +122,8 @@ style file beside it (R69); Excel files are no longer used. OneNote stays for no
 Catalyzer holds ideas, notes and lists for now; separate Lab, File Cabinet and Warehouse front ends that tie together
 may come later (chunk E), the files never change for it. Shopping stays in Google Keep (live checkboxes in the store,
 Keep Live adds to the list by voice); other voice lists go Google Tasks → R62 → a list file.
-- **R42 The notes editor (PC), OneNote's replacement** (scope from Aaron, 2026-12-01): formatted text with images
+- **R42 The notes editor (PC), OneNote's replacement** (2026-12-01: moved to Nexus as Glyph's page mode, Nexus
+  ROADMAP R26–R30; Catalyzer embeds it) (scope from Aaron, 2026-12-01): formatted text with images
   inline: bold, colour, headings, bullet and numbered lists, checklists; an image can be aligned left / centre /
   right or nudged a few pixels; paste or drop an image (R63's `⌬ Attachments`); notebooks → sections → pages as
   folders → folders → .md files, shown as a tree. Fun to use, Nexus-styled.
