@@ -99,8 +99,17 @@ namespace Catalyzer.Cabinet
             if (!SignedIn) throw new InvalidOperationException("not signed in to Google Tasks (Settings → Google Tasks)");
             if (!Configured) throw new InvalidOperationException("set the Google client id and secret first (Settings → Google Tasks)");
             var refresh = Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(TokenFile), null, DataProtectionScope.CurrentUser));
-            var t = await Token(new Dictionary<string, string> { ["refresh_token"] = refresh, ["client_id"] = ClientId, ["client_secret"] = ClientSecret, ["grant_type"] = "refresh_token" }, ct);
-            return t.access;
+            try
+            {
+                var t = await Token(new Dictionary<string, string> { ["refresh_token"] = refresh, ["client_id"] = ClientId, ["client_secret"] = ClientSecret, ["grant_type"] = "refresh_token" }, ct);
+                return t.access;
+            }
+            catch (InvalidOperationException ex) when (ex.Message.Contains("expired") || ex.Message.Contains("revoked") || ex.Message.Contains("invalid_grant"))
+            {
+                // a dead sign-in: forget it so Settings offers SIGN IN again. In "Testing" Google ends it after 7 days.
+                SignOut();
+                throw new InvalidOperationException("the Google sign-in has expired or was removed. If your Google Cloud app's audience is still \"Testing\", press Publish app there (sign-ins then last), then SIGN IN WITH GOOGLE again in Settings → Google Tasks.");
+            }
         }
 
         private static async Task<string> Call(HttpMethod m, string url, string json, CancellationToken ct)

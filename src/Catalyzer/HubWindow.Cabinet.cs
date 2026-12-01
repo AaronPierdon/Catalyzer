@@ -282,7 +282,7 @@ namespace Catalyzer
         private FrameworkElement GoogleSettings()
         {
             var box = new StackPanel();
-            box.Children.Add(Note("Google Tasks is how ideas and notes get in from your phone's widget: Catalyzer saves each task as a file, reads it back, then marks it done in Tasks (still there under Completed). It needs your own free Google client, once: console.cloud.google.com → a new project → APIs & Services → enable the Google Tasks API → OAuth consent screen (External, add yourself as a test user) → Credentials → Create OAuth client ID → Desktop app → copy its ID and secret here."));
+            box.Children.Add(Note("Google Tasks is how ideas and notes get in from your phone's widget: Catalyzer saves each task as a file, reads it back, then marks it done in Tasks (still there under Completed). It needs your own free Google client, once: console.cloud.google.com → a new project → APIs & Services → enable the Google Tasks API → Google Auth Platform (External; add the Google account whose Tasks you use as a test user) → Audience → Publish app (or the sign-in ends after 7 days) → Clients → Create client → Desktop app → copy its ID and secret here. Google will warn the app isn't verified: it's yours, so Advanced → continue."));
             var (idRow, id) = Field("client ID (….apps.googleusercontent.com)", Prefs.Value.GoogleClientId ?? "", 34);
             id.LostKeyboardFocus += (s, e) => { var v = id.Text.Trim(); if (v == (Prefs.Value.GoogleClientId ?? "")) return; Prefs.Save(x => x.GoogleClientId = v == "" ? null : v); GoogleTasks.ClientId = v; };
             box.Children.Add(idRow);
