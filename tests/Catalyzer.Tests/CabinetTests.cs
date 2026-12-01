@@ -149,6 +149,28 @@ namespace Catalyzer.Tests
             if (t != null) { Assert.True(t.Length <= 30); Assert.True(t.Split(' ').Length <= 4); }
         }
 
+        [Theory]
+        [InlineData("a cancerous story", "A Cancerous Story")]
+        [InlineData("Why the fish evolved to land... the real story", "Why the Fish Evolved to Land... the Real Story")]
+        [InlineData("Half-Life (like) Game", "Half-Life (Like) Game")]
+        [InlineData("findDifferenceBetweenTwoFiles", "findDifferenceBetweenTwoFiles")]
+        [InlineData("Google Proposal (For You For Free)", "Google Proposal (For You for Free)")]
+        [InlineData("Why I Don_t Do Right (Answer to Peggy Lee)", "Why I Don_t Do Right (Answer to Peggy Lee)")]
+        [InlineData("DVD Releaser", "DVD Releaser")]
+        public void TitleCaseKeepsAaronsWords(string t, string want) => Assert.Equal(want, Titles.TitleCase(t));
+
+        [Fact]
+        public void RenameChangesOnlyTheTitleAndTheFileName()
+        {
+            var p = CabinetFiles.NewIdea(Ideas, "frak venus", "terraform venus by smashing it", "import");
+            var before = File.ReadAllText(p);
+            var np = CabinetFiles.Rename(p, Titles.TitleCase("frak venus"));
+            Assert.Equal("Frak Venus.md", Path.GetFileName(np));
+            var e = CabinetFiles.Read(np);
+            Assert.Equal("Frak Venus", e.Title); Assert.Equal("terraform venus by smashing it", e.Body); Assert.Equal("import", e.Source);
+            Assert.Equal(before.Split("\n---\n")[1], File.ReadAllText(np).Split("\n---\n")[1]);   // the body is byte for byte the same
+        }
+
         private sealed class FakeChat : IChatClient
         {
             public string Answer; public bool Fail; public int Calls;

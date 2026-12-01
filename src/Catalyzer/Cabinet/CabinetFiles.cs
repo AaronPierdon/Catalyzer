@@ -228,6 +228,34 @@ namespace Catalyzer.Cabinet
             return dest;
         }
 
+        /// <summary>A new title only: the header's title and <c>updated</c> change, the file is renamed (a clash gets the
+        /// date in square brackets); the body, the id and everything else stay exactly as they are.</summary>
+        public static string Rename(string path, string title)
+        {
+            title = OneLine(title);
+            if (title == "") throw new ArgumentException("no title");
+            var e = Read(path);
+            var raw = File.ReadAllText(path).Replace("\r\n", "\n");
+            if (!raw.StartsWith("---\n")) throw new InvalidDataException("no header: " + path);
+            var end = raw.IndexOf("\n---\n", 4, StringComparison.Ordinal);
+            var lines = raw.Substring(4, end - 4).Split('\n').ToList();
+            void Set(string k, string v) { var j = lines.FindIndex(l => l.StartsWith(k + ":", StringComparison.Ordinal)); if (j >= 0) lines[j] = k + ": " + v; else lines.Add(k + ": " + v); }
+            Set("title", Q(title)); Set("updated", Stamp(DateTime.Now));
+            var text = "---\n" + string.Join("\n", lines) + raw.Substring(end);
+            var part = path + ".part";
+            File.WriteAllText(part, text, new UTF8Encoding(false));
+            File.Move(part, path, true);
+            if (File.ReadAllText(path) != text) throw new IOException("renamed " + path + " but it didn't read back the same");
+            var folder = System.IO.Path.GetDirectoryName(path);
+            var oldName = System.IO.Path.GetFileNameWithoutExtension(path);
+            if (string.Equals(oldName, SafeName(title), StringComparison.Ordinal)) return path;
+            var dest = string.Equals(oldName, SafeName(title), StringComparison.OrdinalIgnoreCase)
+                ? System.IO.Path.Combine(folder, SafeName(title) + ".md")
+                : FreePath(folder, title, e.Created);
+            File.Move(path, dest);
+            return dest;
+        }
+
         // ------------------------------------------------------------------ backup
 
         public sealed class BackupResult { public string Zip; public int Files; public long Bytes; }

@@ -64,6 +64,33 @@ namespace Catalyzer.Cabinet
             return t == "" ? null : t;
         }
 
+        /// <summary>Title Case for a title Aaron wrote: his words and punctuation as they are, only the capitals change
+        /// (first letters up, the small words down unless first; ALL-CAPS words like DVD kept).</summary>
+        public static string TitleCase(string title)
+        {
+            if (string.IsNullOrWhiteSpace(title)) return title;
+            var parts = Regex.Split(title.Trim(), @"(\s+)");
+            int n = 0;
+            for (int k = 0; k < parts.Length; k++)
+            {
+                var p = parts[k];
+                if (p.Trim() == "") continue;
+                var m = Regex.Match(p, @"^([^\p{L}\p{N}]*)([\p{L}\p{N}][\p{L}\p{N}'’\-\.]*)(.*)$");
+                if (m.Success)
+                {
+                    var w = m.Groups[2].Value;
+                    if (w.Skip(1).Any(char.IsUpper) && char.IsLower(w[0])) { n++; continue; }   // camelCase names stay as written
+                    var cased = (w.Length > 1 && w.All(c => !char.IsLetter(c) || char.IsUpper(c))) ? w
+                        : (n > 0 && !m.Groups[1].Value.Contains('(') && Small.Contains(w)) ? w.ToLowerInvariant()
+                        : char.ToUpper(w[0], CultureInfo.InvariantCulture) + w.Substring(1);
+                    // keep Aaron's own inner capitals (iPhone, McDonald) - only the first letter is changed
+                    parts[k] = m.Groups[1].Value + cased + m.Groups[3].Value;
+                }
+                n++;
+            }
+            return string.Concat(parts);
+        }
+
         private static string Case(string w, int i)
         {
             if (w.Length > 1 && w.All(c => !char.IsLetter(c) || char.IsUpper(c))) return w;              // NASA, DVD, 3D
