@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what changed and **what an app must do**.
 
+## 9.2.0 — 2026-12-01
+**Folder marks** (07): `[▤]` drawer, `[→]` incoming, `[←]` leaving / exports, `[⏣]` archives and backups, `[⌬]` app
+data / temp / dev space in personal storage; `_` stays inside repos and an app's own folders. Only for top-level and
+key container folders. PowerShell scripts use `-LiteralPath` for marked paths; never emoji.
+
+**What an app must do:** an app that scans folders skips marked ones (as it skips `_` and `.`); scripts that touch
+marked paths use `-LiteralPath`. Bump `.catalyzer-principles` to `9.2.0` when next touched.
+
 ## 9.1.0 — 2026-11-30
 **Three homes** (07): ideas and notes leave The Lab for The File Cabinet (`Ideas\`, `Notes\`, `Lists\`); Products
 is gone, finished things go to The Warehouse (was the Media Cabinet). The Lab is Projects, `_Catalyzer` and

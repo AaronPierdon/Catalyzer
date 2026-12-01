@@ -169,7 +169,7 @@ namespace Catalyzer.Cabinet
         public sealed class BackupResult { public string Zip; public int Files; public long Bytes; }
 
         /// <summary>BACK UP: the whole folder (every file, sub-folders like <c>_attachments</c> included) into one zip in
-        /// <c>&lt;folder&gt;\[=] Archives\&lt;Folder&gt; yyyy-MM-dd HHmm.zip</c>. Skips marked folders (so archives never
+        /// <c>&lt;folder&gt;\[⏣] Archives\&lt;Folder&gt; yyyy-MM-dd HHmm.zip</c>. Skips marked folders (so archives never
         /// nest), dot folders, half-written <c>.part</c> files and desktop.ini. Written as .part, opened again and checked
         /// (same files, same sizes), then renamed. Nothing is moved or deleted: the originals stay where they are.</summary>
         public static BackupResult Backup(string folder, DateTime? when = null)

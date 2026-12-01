@@ -5,28 +5,39 @@ using System.Linq;
 namespace Catalyzer.Cabinet
 {
     /// <summary>
-    /// Folder marks (2.2.0): a short tag in square brackets at the start of a folder's name that says what the folder is.
-    /// <c>[+]</c> = a drawer (Aaron's word: a cabinet's drawers never move; the folders and things inside them do:
-    /// <c>[+] Me</c>, <c>Music\Bitwig\[+] Unsorted</c>); <c>[=]</c> = archives (settled copies: <c>Ideas\[=] Archives</c>).
-    /// <c>_Name</c> is dev, temp, coding and app stuff. All sort above letters in Explorer. Marked folders, and folders
-    /// starting with <c>_</c> or <c>.</c>, are never projects, categories or entries. Aaron picks the marks in Settings; a mark he used
-    /// before keeps being skipped, so renaming never makes old folders show up as projects.
+    /// Folder marks (principles 07, 9.2.0): a short tag in square brackets at the start of a top-level or key container
+    /// folder's name that says what the folder is. Aaron's set (2026-12-01):
+    /// <c>[▤]</c> drawer (stays put, the folders inside move; used when drawers have loose sibling folders and should sort
+    /// on top), <c>[→]</c> incoming (unsorted, things coming in), <c>[←]</c> leaving (exports), <c>[⏣]</c> archives and
+    /// backups, <c>[⌬]</c> app data, temp and dev space. Marked folders, and folders starting with <c>_</c> or <c>.</c>
+    /// (inside repos and The Lab's own folders), are never projects, categories or entries. Each mark is a setting; a mark
+    /// used before (and the 2.2.0 marks <c>[+]</c> and <c>[=]</c>) keeps being skipped, so renaming never surfaces old folders.
     /// </summary>
     public static class Marks
     {
-        public const string DefaultInbox = "[+]", DefaultArchive = "[=]";
-        public static string Inbox { get; private set; } = DefaultInbox;
-        public static string Archive { get; private set; } = DefaultArchive;
-        private static HashSet<string> _skip = new HashSet<string>(StringComparer.Ordinal) { DefaultInbox, DefaultArchive };
+        public enum Kind { Drawer, Incoming, Leaving, Archives, AppData }
+        public static readonly IReadOnlyDictionary<Kind, string> Defaults = new Dictionary<Kind, string>
+        { [Kind.Drawer] = "[▤]", [Kind.Incoming] = "[→]", [Kind.Leaving] = "[←]", [Kind.Archives] = "[⏣]", [Kind.AppData] = "[⌬]" };
+        /// <summary>Marks Catalyzer used before 2.2.2: always skipped.</summary>
+        public static readonly string[] Legacy = { "[+]", "[=]" };
 
-        public static void Set(string inbox, string archive, IEnumerable<string> older = null)
+        private static Dictionary<Kind, string> _now = new Dictionary<Kind, string>(Defaults);
+        private static HashSet<string> _skip = Build(null);
+
+        public static string Of(Kind k) => _now[k];
+        public static string Archive => _now[Kind.Archives];
+
+        public static void Set(IDictionary<string, string> chosen, IEnumerable<string> older = null)
         {
-            Inbox = Valid(inbox) ? inbox : DefaultInbox;
-            Archive = Valid(archive) ? archive : DefaultArchive;
-            _skip = new HashSet<string>(new[] { DefaultInbox, DefaultArchive, Inbox, Archive }.Concat((older ?? Enumerable.Empty<string>()).Where(Valid)), StringComparer.Ordinal);
+            _now = Defaults.ToDictionary(kv => kv.Key, kv => chosen != null && chosen.TryGetValue(kv.Key.ToString(), out var v) && Valid(v) ? v : kv.Value);
+            _skip = Build(older);
         }
 
-        /// <summary>A mark: 1–6 characters, no characters Windows refuses in names, no spaces, not ending in a dot.</summary>
+        private static HashSet<string> Build(IEnumerable<string> older) =>
+            new HashSet<string>(Defaults.Values.Concat(_now?.Values ?? Enumerable.Empty<string>()).Concat(Legacy).Concat((older ?? Enumerable.Empty<string>()).Where(Valid)), StringComparer.Ordinal);
+
+        /// <summary>A mark: 1–6 characters, nothing Windows refuses in names (&lt; &gt; : " / \ | ? *), no spaces, no
+        /// trailing dot.</summary>
         public static bool Valid(string m) =>
             !string.IsNullOrEmpty(m) && m.Length <= 6 && m.IndexOfAny("<>:\"/\\|?* \t".ToCharArray()) < 0 && !m.EndsWith(".");
 

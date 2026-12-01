@@ -67,8 +67,8 @@ Code is the code toolkit. The spec is Catalyzer's `docs/design/LAB.md`.
   (`Projects\<category>\<Project>`, `_Catalyzer` for The Lab's own files, `_Scrapped\<category>` for scrapped
   projects) and The Warehouse (finished things, `Software\` and so on). Categories are flat folders under Projects (no `Development` or
   `Media` level), mirrored under `_Scrapped`: `Art`, `Business`, `Games`, `Literature`, `Music`, `Photography`,
-  `Software`, `Video` (and `Hardware`, `Records`, `Organization` when used). `[+]` folders are app inboxes, never
-  projects.
+  `Software`, `Video` (and `Hardware`, `Records`, `Organization` when used). Marked folders (below: `[→]` incoming
+  like `Music\Bitwig\[→] Unsorted`, `[⏣]` archives...) are never projects.
 - **A project is a folder with `_Catalyzer\catalyzer.json`** (id, name, type, description, created, `repo` for code).
   Its history file, doc copies and zip backups sit in that same `_Catalyzer` folder: copy the folder, and you've
   copied the project. A project folder inside another is its sub-project.
@@ -84,6 +84,29 @@ Code is the code toolkit. The spec is Catalyzer's `docs/design/LAB.md`.
 - **One editable copy of every doc. Nothing over 100 MB in git. Scrapped projects go to `_Scrapped\<category>`; only Aaron deletes.**
 - Before 9.0.0 the Lab had group repos, a `_Vault` folder, the `TheLab` repo and per-type homes at the Lab's root.
   Catalyzer 2.0.0 switches all of those off; nothing was moved.
+
+## Folder marks — 9.2.0
+A short mark in square brackets, then a space, at the start of a folder's name says what the folder is, and sorts the
+marked folders above the letters. **Only for top-level and key container folders** (a drawer in OneDrive, a project's
+inbox, a library's exports); most folders get no mark.
+| Mark | Meaning | Example |
+|---|---|---|
+| `[▤]` | **Drawer:** a library of folders that stays put; the folders and things inside it move. Mostly set by hand, and used when the drawers have loose sibling folders and the drawers should sort on top. | `[▤] Me` |
+| `[→]` | **Incoming:** unsorted, things arriving (an app's drop folder) | `Bitwig\[→] Unsorted` |
+| `[←]` | **Leaving:** exports, things on their way out | `Photos\[←] Exports` |
+| `[⏣]` | **Archives and backups:** settled copies (Catalyzer's BACK UP writes here) | `Ideas\[⏣] Archives` |
+| `[⌬]` | **App data, temp and dev space** in personal storage | `[⌬] Cache` |
+| `_` | **The same, inside repos and an app's own folders** (`_devSpace`, `_Catalyzer`, `_Scrapped`, `_attachments`): git and dev tools expect plain names there, so code and repos keep `_` | `_devSpace` |
+- Marked folders are never projects, categories or entries (Catalyzer skips them; each mark is a setting there, and a
+  mark used before stays skipped). The 2.2.0 marks `[+]` and `[=]` are old names for drawer and archives.
+- **Safe for storage and backups:** these are plain text characters (not emoji), allowed by Windows, OneDrive,
+  robocopy, zips (UTF-8 names) and exFAT / NTFS drives. Windows refuses `< > : " / \ | ? *`, so `[->]` can't exist;
+  never use emoji (they sort after Z, show in colour, and some tools mangle them).
+- **Scripts:** PowerShell reads `[` `]` in a path as a wildcard: always `-LiteralPath`. Save scripts and configs
+  that name a marked folder as UTF-8; `.cmd` files need `chcp 65001` first. Python and .NET are fine as they are.
+- **Renaming a drawer that apps point at** (the drawer that holds The Lab, say) breaks the paths stored in them
+  (Lab code projects' `vault` remotes, Catalyzer's locations): use the app's own move, or ask a chat to do it with
+  a summary first, never by hand.
 
 ## App families (one product across several repos)
 Some apps are a family: one product across several repos that talk to each other. MAWP is one: the PC app, the

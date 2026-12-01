@@ -70,9 +70,9 @@ namespace Catalyzer
         public string GoogleClientSecret { get; set; }
         public string GoogleIdeasList { get; set; }
         public string GoogleNotesList { get; set; }
-        /// <summary>2.2.0 folder marks (Cabinet/Marks.cs): drawer "[+]", archives "[=]"; marks used before stay skipped.</summary>
-        public string InboxMark { get; set; } = "[+]";
-        public string ArchiveMark { get; set; } = "[=]";
+        /// <summary>Folder marks (Cabinet/Marks.cs, principles 07): only the ones Aaron changed, by kind (Drawer, Incoming,
+        /// Leaving, Archives, AppData); marks used before stay skipped.</summary>
+        public Dictionary<string, string> FolderMarks { get; set; } = new Dictionary<string, string>();
         public List<string> OldMarks { get; set; } = new List<string>();
         /// <summary>The Lab's settings as JSON (Lab/LabSettings.cs).</summary>
         public string LabSettings { get; set; }

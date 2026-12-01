@@ -29,9 +29,9 @@ source\repos\<repo>\     the code's working copy (never inside OneDrive)
 ```
 Categories are flat, one folder each under Projects (and mirrored under `_Scrapped`): `Art Business Games Literature
 Music Photography Software Video` (Aaron's list, 2.0.1), plus `Hardware Records Organization` when first used.
-Folders starting with `_`, `.` or a **folder mark** are never projects and never scanned (2.2.0, Settings → File
-Cabinet and Warehouse → FOLDER MARKS: `[+]` a drawer: it stays put, the folders and things inside move; `[=]` archives; `_Name` dev / temp / app stuff;
-a mark used before stays skipped) (`Music\Bitwig\[+] Unsorted` is where
+Folders starting with `_`, `.` or a **folder mark** (principles 07: `[▤]` drawer, `[→]` incoming, `[←]` leaving,
+`[⏣]` archives, `[⌬]` app data; Settings → FOLDER MARKS; a mark used before, and 2.2.0's `[+]` `[=]`, stays skipped)
+are never projects and never scanned (`Music\Bitwig\[→] Unsorted` is where
 the DAWs drop new projects). Linking projects (a Business to its Hardware and Software) is metadata, never moves.
 
 ## Rules
@@ -56,7 +56,7 @@ named from its first line. Files are written atomically (`.part`, move, read bac
 never overwrites. Other files already in the folders are listed as they are. Categories and tags will live in
 `<Lab>\_Catalyzer\taxonomy.json`.
 **BACK UP** (Ideas, Notes, Lists): the whole folder, `_attachments` included, into one zip at
-`<folder>\[=] Archives\<Folder> yyyy-MM-dd HHmm.zip`, written as `.part`, opened again and checked (same files, same
+`<folder>\[⏣] Archives\<Folder> yyyy-MM-dd HHmm.zip`, written as `.part`, opened again and checked (same files, same
 sizes), then renamed; nothing is moved or deleted; archives never nest.
 **Google Tasks** is only an entry point: Aaron picks one list for ideas and one for notes (asked after sign-in, or on
 the first FROM GOOGLE TASKS; locked in by the list's id; a rename in Tasks is announced and kept, a deleted list
@@ -65,7 +65,7 @@ each open task, reads the file back, then marks the task done. A task whose id i
 done (no duplicates after a crash); anything that fails stays open in Tasks.
 
 ## Later
-**The Unsorted sorter** (any `[+] Unsorted`: scan, a slide-out list with checkboxes, a category dropdown with Add
+**The Unsorted sorter** (any `[→] Unsorted`: scan, a slide-out list with checkboxes, a category dropdown with Add
 new, APPLY with a summary; year / album / own categories; removing a category asks twice; optional Windows
 notification; a setting for other users) · Distinct animated cards per type · Make an idea a project · Release into The Warehouse · a git browser ·
 the Inbox (Google Tasks triage to the downloader, ideas, notes) · My Media.xlsx retires into MAWP's database ·

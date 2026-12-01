@@ -31,7 +31,7 @@ namespace Catalyzer
         {
             _paneScroll.Content = _pane;
             GoogleTasks.ClientId = Prefs.Value.GoogleClientId; GoogleTasks.ClientSecret = Prefs.Value.GoogleClientSecret;
-            Marks.Set(Prefs.Value.InboxMark, Prefs.Value.ArchiveMark, Prefs.Value.OldMarks);
+            Marks.Set(Prefs.Value.FolderMarks, Prefs.Value.OldMarks);
         }
 
         private bool _backingUp;
@@ -295,26 +295,25 @@ namespace Catalyzer
                 if (path != null && Directory.Exists(path)) row.Children.Add(new CzButton("OPEN", () => PluginHost.I?.OpenFolder(path), "", height: 26) { Margin = new Thickness(0, 0, 6, 6) });
                 box.Children.Add(row);
             }
-            // folder marks: [+] inbox, [=] archives (never projects, categories or entries)
-            box.Children.Add(Cz.Mono("FOLDER MARKS  //  DRAWER (STAYS PUT; WHAT'S INSIDE MOVES)  ·  ARCHIVES (BACK UP SAVES HERE)  //  _NAME = DEV / TEMP / APP STUFF", 10, "CzTextDimBrush").Also(t => t.Margin = new Thickness(0, 14, 0, 4)));
+            // folder marks (principles 07): never projects, categories or entries
+            box.Children.Add(Cz.Mono("FOLDER MARKS  //  FOR TOP-LEVEL AND KEY CONTAINER FOLDERS ONLY  //  _NAME STAYS FOR REPOS AND THE LAB'S OWN FOLDERS", 10, "CzTextDimBrush").Also(t => t.Margin = new Thickness(0, 14, 0, 4)));
             var marks = new WrapPanel();
-            void MarkField(string label, bool inbox)
+            foreach (var (kind, label) in new[] { (Marks.Kind.Drawer, "drawer"), (Marks.Kind.Incoming, "incoming"), (Marks.Kind.Leaving, "leaving / exports"), (Marks.Kind.Archives, "archives / backups"), (Marks.Kind.AppData, "app data / temp / dev") })
             {
-                var (r, tb) = Field(label, inbox ? Marks.Inbox : Marks.Archive, 34);
-                r.Width = 150; r.Margin = new Thickness(0, 0, 10, 6);
-                tb.LostKeyboardFocus += (s, e) =>
+                var k = kind;
+                var (r, tb) = Field(label, Marks.Of(k), 34);
+                r.Width = 170; r.Margin = new Thickness(0, 0, 10, 6);
+                tb.LostKeyboardFocus += (s2, e2) =>
                 {
-                    var v = tb.Text.Trim(); var old = inbox ? Marks.Inbox : Marks.Archive;
+                    var v = tb.Text.Trim(); var old = Marks.Of(k);
                     if (v == old) return;
-                    if (!Marks.Valid(v)) { Say("A MARK IS 1-6 CHARACTERS, NO SPACES OR < > : \" / \\ | ? *  //  e.g. [+] [=] [#]"); tb.Text = old; return; }
-                    Prefs.Save(x => { if (!x.OldMarks.Contains(old)) x.OldMarks.Add(old); if (inbox) x.InboxMark = v; else x.ArchiveMark = v; });
-                    Marks.Set(Prefs.Value.InboxMark, Prefs.Value.ArchiveMark, Prefs.Value.OldMarks);
-                    Say((inbox ? "DRAWER" : "ARCHIVES") + " MARK: " + v + "  //  FOLDERS WITH " + old + " ARE STILL SKIPPED; RENAME THEM WHEN YOU LIKE");
+                    if (!Marks.Valid(v)) { Say("A MARK IS 1-6 CHARACTERS, NO SPACES OR < > : \" / \\ | ? *"); tb.Text = old; return; }
+                    Prefs.Save(x => { if (!x.OldMarks.Contains(old)) x.OldMarks.Add(old); x.FolderMarks[k.ToString()] = v; });
+                    Marks.Set(Prefs.Value.FolderMarks, Prefs.Value.OldMarks);
+                    Say(label.ToUpperInvariant() + " MARK: " + v + "  //  FOLDERS WITH " + old + " ARE STILL SKIPPED; RENAME THEM WHEN YOU LIKE");
                 };
                 marks.Children.Add(r);
             }
-            MarkField("drawer mark", true);
-            MarkField("archives mark", false);
             box.Children.Add(marks);
             return box;
         }

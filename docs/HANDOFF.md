@@ -3,7 +3,12 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-12-01: backups and folder marks (Catalyzer 2.2.0)
+## Last session — 2026-12-01: folder marks in the principles (Catalyzer 2.3.0, principles 9.2.0)
+- Aaron's set: `[▤]` drawer, `[→]` incoming, `[←]` leaving, `[⏣]` archives / backups, `[⌬]` app data / temp / dev;
+  `_` stays inside repos. Principles 07 *Folder marks*; Catalyzer's five marks in Settings; BACK UP writes `[⏣] Archives`.
+- Watch: renaming `[+] Me` by hand would break the Lab location and every Lab repo's `vault` remote (R54 first).
+
+## Before that — 2026-12-01: backups and folder marks (Catalyzer 2.2.0)
 - **Aaron's NOTES (09:35):** a `[=] Archives` for ideas, notes and lists; zip everything, attachments too, into one
   timestamped zip; the mark shouldn't be hard-coded.
 - **Built:** `Cabinet/Marks.cs` (marks in Settings → FOLDER MARKS; `LabV2.Skip` uses it; renamed marks stay skipped);

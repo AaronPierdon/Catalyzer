@@ -15,7 +15,7 @@ the local repo is where work happens, GitHub is only for publishing. Nothing ent
 
 ## Now
 ### O — The spec's Later list (after Aaron's test of 2.0.x), in the order Aaron picks
-- **R52 The Unsorted sorter** (first): any `[+] Unsorted` folder (Bitwig and FL Studio save there; copy anything
+- **R52 The Unsorted sorter** (first): any `[→] Unsorted` folder (Bitwig and FL Studio save there; copy anything
   started elsewhere in). Scan, a slide-out list with checkboxes, a category dropdown with *Add new*, APPLY to move the
   ticked ones (summary first); year / album / your own categories; removing a category asks twice and steers its
   projects back to Unsorted or a year folder; optional Windows notification when something lands; a setting so other
