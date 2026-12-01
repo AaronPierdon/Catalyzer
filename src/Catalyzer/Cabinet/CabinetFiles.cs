@@ -135,15 +135,16 @@ namespace Catalyzer.Cabinet
             return path;
         }
 
-        /// <summary>A file name from a title that Windows and OneDrive accept, up to 80 characters; a clash gets the
-        /// date and time added, then a number.</summary>
+        /// <summary>A file name from a title that Windows and OneDrive accept, up to 80 characters. Two ideas may share a
+        /// title (Aaron, 2026-12-01): a clash gets its date and time in square brackets, <c>Title [2026-12-01 1114].md</c>,
+        /// then a number inside them if even that is taken.</summary>
         public static string FreePath(string folder, string title, DateTime when)
         {
             var name = SafeName(title);
             var p = System.IO.Path.Combine(folder, name + ".md");
             if (!File.Exists(p)) return p;
-            p = System.IO.Path.Combine(folder, name + " (" + when.ToString("yyyy-MM-dd HHmm") + ").md");
-            for (int i = 2; File.Exists(p); i++) p = System.IO.Path.Combine(folder, name + " (" + when.ToString("yyyy-MM-dd HHmm") + " " + i + ").md");
+            p = System.IO.Path.Combine(folder, name + " [" + when.ToString("yyyy-MM-dd HHmm") + "].md");
+            for (int i = 2; File.Exists(p); i++) p = System.IO.Path.Combine(folder, name + " [" + when.ToString("yyyy-MM-dd HHmm") + " " + i + "].md");
             return p;
         }
 

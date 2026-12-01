@@ -34,7 +34,7 @@ namespace Catalyzer.Tests
             Assert.Equal("Photo of a receipt → calories.", e.Body);
             Assert.Empty(Directory.GetFiles(Ideas, "*.part"));
             var again = CabinetFiles.NewIdea(Ideas, "A kcal counter: \"reads\" receipts", "", created: when);   // a clash never overwrites
-            Assert.NotEqual(p, again); Assert.Contains("(2026-11-30 2105)", again);
+            Assert.NotEqual(p, again); Assert.EndsWith("A kcal counter reads receipts [2026-11-30 2105].md", again);
             Assert.Throws<ArgumentException>(() => CabinetFiles.NewIdea(Ideas, "  ", "x"));
         }
 
@@ -138,6 +138,8 @@ namespace Catalyzer.Tests
         [InlineData("Note: use a woodpecker -> Woodpecker Beat", "Woodpecker Beat")]
         [InlineData("the story of a bird in the forest that sings", "The Story of a")]
         [InlineData("NASA style DVD releaser", "NASA Style DVD Releaser")]
+        [InlineData("walk through the forest at night", "Walk through the Forest")]
+        [InlineData("into the void from above", "Into the Void from")]
         [InlineData("Supercalifragilisticexpialidocious Engine", "Supercalifragilisticexpialidoc")]
         [InlineData("  \n  ", null)]
         public void TitlesFollowTheRule(string raw, string want)

@@ -32,7 +32,17 @@ namespace Catalyzer.Cabinet
             "Note: A story about a bird who lives in a forest increasingly encroached by man, it calls every day and gets replies -> Last Bird Song\n" +
             "Note: Healthy cost effective affordable food competitive with Doritos at the front of the store -> Healthy Snack Brand";
 
-        private static readonly HashSet<string> Small = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "a", "an", "the", "and", "or", "of", "in", "on", "to", "for", "at", "by", "with", "vs" };
+        /// <summary>Title Case keeps these lowercase unless they're the first word (Aaron, 2026-12-01: capital words,
+        /// prepositions lowercase): articles, short conjunctions and the prepositions.</summary>
+        private static readonly HashSet<string> Small = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "a", "an", "the", "and", "but", "or", "nor", "so", "yet", "vs",
+            "about", "above", "across", "after", "against", "along", "among", "around", "as", "at", "before", "behind",
+            "below", "beneath", "beside", "between", "beyond", "by", "despite", "down", "during", "except", "for", "from",
+            "in", "inside", "into", "near", "of", "off", "on", "onto", "out", "outside", "over", "past", "per", "since",
+            "through", "throughout", "till", "to", "toward", "towards", "under", "underneath", "until", "unto", "upon",
+            "via", "with", "within", "without",
+        };
 
         /// <summary>The rule, applied to anything: one line, no quotes or labels, only letters, digits, spaces, hyphens,
         /// apostrophes and &amp;; Title Case; at most 4 words and 30 characters (words dropped from the end). Null when

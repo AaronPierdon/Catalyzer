@@ -52,8 +52,8 @@ LAB tab with plain cards.
 Idea header: `schema, id, title, created, updated, category (exactly one, defined; unsorted until chosen), tags
 (defined only), status (raw brewing project product retired), source (google-tasks catalyzer import), became`, and
 `task` (the Google task id) when it came from Tasks. Note header: `schema, id, created, source, task`; the file is
-named from its first line. Files are written atomically (`.part`, move, read back); a name clash adds the time,
-never overwrites. Other files already in the folders are listed as they are. Categories and tags will live in
+named from its first line. Files are written atomically (`.part`, move, read back); a name clash adds the date and time
+in square brackets (`Title [2026-12-01 1114].md`), never overwrites. Other files already in the folders are listed as they are. Categories and tags will live in
 `<Lab>\_Catalyzer\taxonomy.json`.
 **BACK UP** (Ideas, Notes, Lists): the whole folder, `[⌬] Attachments` included, into one zip at
 `<folder>\[⏣] Archives\<Folder> yyyy-MM-dd HHmm.zip`, written as `.part`, opened again and checked (same files, same
