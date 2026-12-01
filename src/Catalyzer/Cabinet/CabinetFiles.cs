@@ -217,8 +217,12 @@ namespace Catalyzer.Cabinet
             File.Move(part, path, true);
             if (File.ReadAllText(path) != text) throw new IOException("retitled " + path + " but it didn't read back the same");
             var folder = System.IO.Path.GetDirectoryName(path);
-            if (string.Equals(System.IO.Path.GetFileNameWithoutExtension(path), SafeName(title), StringComparison.Ordinal)) return path;
-            var dest = FreePath(folder, title, e.Created);
+            var oldName = System.IO.Path.GetFileNameWithoutExtension(path);
+            if (string.Equals(oldName, SafeName(title), StringComparison.Ordinal)) return path;
+            // only the capitals change: Windows sees the file itself as a clash, so rename it straight (no date added)
+            var dest = string.Equals(oldName, SafeName(title), StringComparison.OrdinalIgnoreCase)
+                ? System.IO.Path.Combine(folder, SafeName(title) + ".md")
+                : FreePath(folder, title, e.Created);
             File.Move(path, dest);
             return dest;
         }

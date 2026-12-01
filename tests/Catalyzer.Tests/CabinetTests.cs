@@ -197,6 +197,11 @@ namespace Catalyzer.Tests
             Assert.Equal("Box fan filter patent\n\nInsert a home AC filter", CabinetFiles.Read(np2).Body);
             var np3 = CabinetFiles.Retitle(np2, new Titles.Named { Title = "Box Fan Air Filter", By = "ai", Model = "m1" });   // a stand-in retitled later: no duplicated text
             Assert.Equal("Box fan filter patent\n\nInsert a home AC filter", CabinetFiles.Read(np3).Body);
+            // only the capitals change: renamed straight, no date added
+            var p5 = CabinetFiles.NewIdea(Ideas, "glass onion", "", "google-tasks", new DateTime(2022, 11, 22, 8, 46, 0), "t9");
+            var np5 = CabinetFiles.Retitle(p5, new Titles.Named { Title = "Glass Onion", By = "ai", Model = "m1" });
+            Assert.Equal("Glass Onion.md", Path.GetFileName(np5));
+            Assert.Contains("Glass Onion.md", Directory.GetFiles(Ideas).Select(Path.GetFileName));
             // imports from Aaron's own files keep their titles
             var p4 = CabinetFiles.NewIdea(Ideas, "Planet Creature", "a creature the size of a planet", "import");
             Assert.False(CabinetFiles.NeedsTitle(CabinetFiles.Read(p4)));
