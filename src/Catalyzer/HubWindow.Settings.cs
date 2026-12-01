@@ -140,6 +140,10 @@ namespace Catalyzer
             b.Children.Add(Section("Google Tasks", Cabinet.GoogleTasks.SignedIn ? "SIGNED IN" : "NOT SIGNED IN"));
             b.Children.Add(GoogleSettings());
 
+            // ---------------- BACKUPS (2.6.0)
+            b.Children.Add(Section("Backups", Prefs.Value.BackupCleanUp ? "ON A ROTATION" : "ON A ROTATION  //  CLEAN-UP PREVIEW"));
+            b.Children.Add(BackupSettings());
+
             // ---------------- LOCAL AI (2.4.0)
             b.Children.Add(Section("Local AI", "TITLES FOR IDEAS AND NOTES"));
             b.Children.Add(AiSettings());

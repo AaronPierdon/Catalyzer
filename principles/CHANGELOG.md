@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what changed and **what an app must do**.
 
+## 9.5.0 — 2026-12-01
+**Backups on a rotation** (07): grandfather–father–son, yearlies forever, checked copies in `⧌ Backups`; clean-up
+removes only an app's own copies, by the user's rules, once the user turns it on.
+
+**What an app must do:** nothing unless it keeps backups; then follow 07. Bump `.catalyzer-principles` to `9.5.0`
+when next touched.
+
 ## 9.4.0 — 2026-12-01
 **Folder marks without brackets** (07, 09): `⌬` app data and attachments, `↑` exports, `↓` imports, `▤` drawer and
 library folders, `⧌` backups. Explorer still sorts them above numbers and letters. Windows PowerShell 5 scripts that

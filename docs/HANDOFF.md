@@ -3,7 +3,15 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-12-01: marks without brackets (Catalyzer 2.5.0, principles 9.4.0)
+## Last session — 2026-12-01: scheduled backups (Catalyzer 2.6.0, principles 9.5.0)
+- `Cabinet/Rotation.cs`, `Cabinet/Backups.cs`, `HubWindow.Backups.cs`; Settings → Backups; 95 tests.
+- First pass (2026-12-01 13:18): Ideas (215 files), MAWP history (18.8 MB); MAWP project skipped (1.8 GB even
+  without its 7 files over 100 MB: needs a cold backup, R47). Notes / Lists were empty (1 KB zips from before the
+  empty-skip; harmless).
+- Waiting on Aaron: the ideas-vs-tasks sort (49 tasks, 3 unsure, 75 ideas) and the backup questions (warehouse
+  target, clean-up on, where backups live).
+
+## Before that — 2026-12-01: marks without brackets (Catalyzer 2.5.0, principles 9.4.0)
 - `⌬` app data / attachments, `↑` exports, `↓` imports, `▤` drawer and library, `⧌` backups; Explorer's sort checked.
   On the drive: `Ideas\⧌ Backups`, `Ideas\⌬ Attachments` (links updated). Old bracketed marks still skipped.
 - Watch: `▤ Me` rename (from `[+] Me`) still to do by Aaron; then repoint MAWP's `vault` remote.

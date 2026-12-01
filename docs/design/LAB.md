@@ -55,6 +55,11 @@ Idea header: `schema, id, title, created, updated, category (exactly one, define
 named from its first line. Files are written atomically (`.part`, move, read back); a name clash adds the date and time
 in square brackets (`Title [2026-12-01 1114].md`), never overwrites. Other files already in the folders are listed as they are. Categories and tags will live in
 `<Lab>\_Catalyzer\taxonomy.json`.
+**Scheduled backups** (2.6.0, Settings → Backups): writing (Ideas, Notes, Lists: weekly; 12 weeks, 3 years of months),
+git history (each Lab code project's bundle: daily; 14 days, 8 weeks, 2 years), Lab projects (monthly; 6 months;
+files over 100 MB left out, projects over 1 GB skipped and reported) and The Warehouse (off; monthly into a folder
+Aaron picks). The first and last copy of every year are kept forever; unchanged sources get no new copy (except the
+first of a year); empty ones none. Clean-up removes only Catalyzer's own copies by the rules, once CLEAN-UP is on.
 **BACK UP** (Ideas, Notes, Lists): the whole folder, `⌬ Attachments` included, into one zip at
 `<folder>\⧌ Backups\<Folder> yyyy-MM-dd HHmm.zip`, written as `.part`, opened again and checked (same files, same
 sizes), then renamed; nothing is moved or deleted; archives never nest.

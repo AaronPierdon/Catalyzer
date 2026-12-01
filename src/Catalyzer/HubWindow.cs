@@ -101,6 +101,7 @@ namespace Catalyzer
             InitDevSpace();
             InitLab();
             InitCabinet();
+            InitBackups();
             InitLabV2();
             Loaded += (s, e) =>
             {

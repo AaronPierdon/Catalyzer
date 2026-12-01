@@ -112,6 +112,15 @@ folders** (a drawer in OneDrive, a project's imports, a library's exports); most
   (Lab code projects' `vault` remotes, Catalyzer's locations): use the app's own move, or ask a chat to do it with
   a summary first, never by hand.
 
+## Backups on a rotation — 9.5.0
+Apps that keep backups use the grandfather–father–son rotation (Catalyzer's `Cabinet/Rotation.cs` is the reference):
+a copy on a schedule, only when something changed; keep every copy for some days, then one a week, then one a month;
+**the first and the last copy of every year are never removed**. Every copy is checked (opened again, files and sizes
+compared) before it counts, and copies live in a `⧌ Backups` folder beside what they protect. **Clean-up is the one
+place an app deletes:** only its own copies, named by its own pattern, by the rules the user set, never a yearly one,
+never an original, and only once the user turns it on (a preview until then). Big media goes to a cold drive, not
+into OneDrive.
+
 ## App families (one product across several repos)
 Some apps are a family: one product across several repos that talk to each other. MAWP is one: the PC app, the
 Android app and the TV app, sharing a backend and a device-link protocol.

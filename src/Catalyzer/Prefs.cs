@@ -78,6 +78,12 @@ namespace Catalyzer
         public bool AiOn { get; set; } = true;
         public string AiEndpoint { get; set; }
         public string AiModel { get; set; }
+        /// <summary>2.6.0 scheduled backups (Cabinet/Backups.cs): a policy per kind (writing, history, projects, warehouse),
+        /// whether clean-up may remove old copies (off = preview only), and where warehouse copies go.</summary>
+        public Dictionary<string, Cabinet.Rotation.Policy> BackupPolicies { get; set; } = new Dictionary<string, Cabinet.Rotation.Policy>();
+        public bool BackupCleanUp { get; set; }
+        public string WarehouseBackupTo { get; set; }
+        public DateTime? BackupLastRun { get; set; }
         /// <summary>The Lab's settings as JSON (Lab/LabSettings.cs).</summary>
         public string LabSettings { get; set; }
     }
