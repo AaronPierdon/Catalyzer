@@ -256,6 +256,62 @@ namespace Catalyzer.Cabinet
             return dest;
         }
 
+        // ------------------------------------------------------------------ moving between Ideas and Notes
+
+        /// <summary>MOVE TO IDEAS / MOVE TO NOTES (2.7.0): the file, its header and its attachments go together. The id
+        /// gets the new kind's prefix (<c>note-</c> ⇄ <c>idea-</c>, the rest kept) and the old one is kept as <c>was:</c>;
+        /// an idea gets the idea fields it lacks (tags, status, became); nothing else in the header or the body changes
+        /// except the attachment links, which follow the folder <c>⌬ Attachments\&lt;id&gt;\</c> to its new place. Order:
+        /// attachments copied and checked, the new file written atomically and read back, and only then the old file and
+        /// the old attachments removed. A name clash gets the date in square brackets. Returns the new path.</summary>
+        public static string MoveTo(string path, string destFolder, bool asIdea)
+        {
+            var e = Read(path);
+            var raw = File.ReadAllText(path).Replace("\r\n", "\n");
+            if (!raw.StartsWith("---\n")) throw new InvalidDataException("no header: " + path);
+            var end = raw.IndexOf("\n---\n", 4, StringComparison.Ordinal);
+            if (end < 0) throw new InvalidDataException("header not closed: " + path);
+            var lines = raw.Substring(4, end - 4).Split('\n').ToList();
+            var body = raw.Substring(end + 5);
+            string Get(string k) => lines.FirstOrDefault(l => l.StartsWith(k + ":", StringComparison.Ordinal))?.Substring(k.Length + 1).Trim();
+            void Set(string k, string v) { var j = lines.FindIndex(l => l.StartsWith(k + ":", StringComparison.Ordinal)); if (j >= 0) lines[j] = k + ": " + v; else lines.Add(k + ": " + v); }
+            var oldId = Get("id") ?? "";
+            var rest = oldId.StartsWith("idea-") || oldId.StartsWith("note-") ? oldId.Substring(5) : e.Created.ToString("yyyyMMdd-HHmm") + "-" + Slug(e.Title);
+            var newId = (asIdea ? "idea-" : "note-") + rest;
+            Set("id", newId);
+            if (oldId != "" && oldId != newId) Set("was", oldId);
+            if (Get("title") == null) Set("title", Q(e.Title));
+            if (asIdea) { if (Get("category") == null) Set("category", "unsorted"); if (Get("tags") == null) Set("tags", "[]"); if (Get("status") == null) Set("status", "raw"); if (Get("became") == null) Set("became", ""); }
+            Set("updated", Stamp(DateTime.Now));
+            var srcFolder = System.IO.Path.GetDirectoryName(path);
+            var srcAtt = System.IO.Path.Combine(srcFolder, Marks.AttachmentsFolderName, oldId);
+            var dstAtt = System.IO.Path.Combine(destFolder, Marks.AttachmentsFolderName, newId);
+            bool hasAtt = oldId != "" && Directory.Exists(srcAtt);
+            if (hasAtt)
+            {
+                if (Directory.Exists(dstAtt)) throw new IOException("attachments are already there: " + dstAtt);
+                foreach (var f in Directory.GetFiles(srcAtt, "*", SearchOption.AllDirectories))
+                {
+                    var to = System.IO.Path.Combine(dstAtt, System.IO.Path.GetRelativePath(srcAtt, f));
+                    Directory.CreateDirectory(System.IO.Path.GetDirectoryName(to));
+                    File.Copy(f, to + ".part"); File.Move(to + ".part", to);
+                    if (new FileInfo(to).Length != new FileInfo(f).Length) throw new IOException("an attachment didn't copy right: " + f);
+                }
+                var a = Marks.AttachmentsFolderName + "/";
+                body = body.Replace(a + oldId + "/", a + newId + "/").Replace(Marks.AttachmentsFolderName + "\\" + oldId + "\\", Marks.AttachmentsFolderName + "\\" + newId + "\\");
+            }
+            var text = "---\n" + string.Join("\n", lines) + "\n---\n" + body;
+            Directory.CreateDirectory(destFolder);
+            var dest = FreePath(destFolder, e.Title, e.Created);
+            File.WriteAllText(dest + ".part", text, new UTF8Encoding(false));
+            File.Move(dest + ".part", dest);
+            if (File.ReadAllText(dest) != text) throw new IOException("moved " + path + " but the new file didn't read back the same");
+            try { File.SetLastWriteTime(dest, File.GetLastWriteTime(path)); } catch { }
+            File.Delete(path);
+            if (hasAtt) Directory.Delete(srcAtt, true);
+            return dest;
+        }
+
         // ------------------------------------------------------------------ backup
 
         public sealed class BackupResult { public string Zip; public int Files; public long Bytes; }

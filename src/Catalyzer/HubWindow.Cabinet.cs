@@ -207,8 +207,37 @@ namespace Catalyzer
             line.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "CzLineBrush"); Grid.SetColumnSpan(line, 2); g.Children.Add(line);
             g.ToolTip = e.Path;
             g.MouseLeftButtonUp += (s, a) => Launch.Shell(e.Path, null);
-            g.MouseRightButtonUp += (s, a) => Launch.Shell("explorer.exe", "/select,\"" + e.Path + "\"");
+            g.MouseRightButtonUp += (s, a) =>
+            {
+                var items = new List<CzMenu.Item>
+                {
+                    new CzMenu.Item { Text = "Open", Click = () => Launch.Shell(e.Path, null) },
+                    new CzMenu.Item { Text = "Show in Explorer", Click = () => Launch.Shell("explorer.exe", "/select,\"" + e.Path + "\"") },
+                };
+                if (e.IsMd && (place == Locations.Place.Ideas || place == Locations.Place.Notes))
+                {
+                    bool toIdea = place == Locations.Place.Notes;
+                    items.Add(new CzMenu.Item { Separator = true });
+                    items.Add(new CzMenu.Item { Text = toIdea ? "Move to Ideas" : "Move to Notes", Hint = "ITS ATTACHMENTS GO WITH IT", Click = () => MoveEntry(e, toIdea) });
+                }
+                new CzMenu { Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint }.Show(g, e.Title.ToUpperInvariant(), items);
+                a.Handled = true;
+            };
             return g;
+        }
+
+        private void MoveEntry(CabinetFiles.Entry e, bool toIdea)
+        {
+            var dest = PlacePath(toIdea ? Locations.Place.Ideas : Locations.Place.Notes);
+            if (dest == null) { Say("CHOOSE THE " + (toIdea ? "IDEAS" : "NOTES") + " FOLDER FIRST  //  SETTINGS → FILE CABINET"); return; }
+            try
+            {
+                var np = CabinetFiles.MoveTo(e.Path, dest, toIdea);
+                _cabCache.Remove(Path.GetDirectoryName(e.Path)); _cabCache.Remove(dest);
+                Say("MOVED TO " + (toIdea ? "IDEAS" : "NOTES") + "  //  " + Path.GetFileNameWithoutExtension(np).ToUpperInvariant());
+                ShowTab();
+            }
+            catch (Exception ex) { Log.Write("move " + Path.GetFileName(e.Path) + ": " + ex.Message, show: true); }
         }
 
         private void NewEntryDialog(bool idea)

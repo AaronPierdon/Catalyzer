@@ -233,6 +233,29 @@ namespace Catalyzer.Tests
         }
 
         [Fact]
+        public void MovingANoteToIdeasTakesItsAttachmentsAndBack()
+        {
+            var n = CabinetFiles.NewNote(Notes, "Floating rock\nlike Avatar, in a terrarium", "google-tasks", new DateTime(2025, 5, 1, 9, 30, 0), "t1", new Titles.Named { Title = "Floating Rock", By = "ai", Model = "m1" });
+            var id = CabinetFiles.Read(n).Id;
+            var att = Path.Combine(Notes, Marks.AttachmentsFolderName, id); Directory.CreateDirectory(att);
+            File.WriteAllBytes(Path.Combine(att, "sketch.png"), new byte[2000]);
+            File.AppendAllText(n, "\n![sketch](<" + Marks.AttachmentsFolderName + "/" + id + "/sketch.png>)\n");
+            var ip = CabinetFiles.MoveTo(n, Ideas, true);
+            Assert.False(File.Exists(n)); Assert.False(Directory.Exists(att));
+            var e = CabinetFiles.Read(ip);
+            Assert.StartsWith("idea-", e.Id); Assert.Equal("Floating Rock", e.Title); Assert.Equal("t1", e.Task); Assert.Equal("raw", e.Status);
+            Assert.Contains("was: " + id, File.ReadAllText(ip));
+            var moved = Path.Combine(Ideas, Marks.AttachmentsFolderName, e.Id, "sketch.png");
+            Assert.True(File.Exists(moved)); Assert.Equal(2000, new FileInfo(moved).Length);
+            Assert.Contains(Marks.AttachmentsFolderName + "/" + e.Id + "/sketch.png", e.Body);
+            Assert.Contains("like Avatar, in a terrarium", e.Body);
+            var back = CabinetFiles.MoveTo(ip, Notes, false);                      // and back again
+            var b = CabinetFiles.Read(back);
+            Assert.Equal(id, b.Id); Assert.True(File.Exists(Path.Combine(Notes, Marks.AttachmentsFolderName, id, "sketch.png")));
+            Assert.Empty(Directory.GetFiles(Ideas, "*.md")); Assert.Empty(Directory.GetFiles(Notes, "*.part"));
+        }
+
+        [Fact]
         public void AChosenListIsLockedInByItsId()
         {
             var lists = new[] { new GoogleTasks.TaskList { Id = "L1", Title = "Ideas 2" }, new GoogleTasks.TaskList { Id = "L2", Title = "Ideas" } };

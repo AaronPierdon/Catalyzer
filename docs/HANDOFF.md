@@ -3,7 +3,10 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-12-01: scheduled backups (Catalyzer 2.6.0, principles 9.5.0)
+## Last session — 2026-12-01: move between Ideas and Notes (Catalyzer 2.7.0)
+- `CabinetFiles.MoveTo` + the row's right-click menu (Open, Show in Explorer, Move to Ideas / Notes); 96 tests.
+
+## Before that — 2026-12-01: scheduled backups (Catalyzer 2.6.0, principles 9.5.0)
 - `Cabinet/Rotation.cs`, `Cabinet/Backups.cs`, `HubWindow.Backups.cs`; Settings → Backups; 95 tests.
 - First pass (2026-12-01 13:18): Ideas (215 files), MAWP history (18.8 MB); MAWP project skipped (1.8 GB even
   without its 7 files over 100 MB: needs a cold backup, R47). Notes / Lists were empty (1 KB zips from before the
