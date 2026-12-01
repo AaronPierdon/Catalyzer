@@ -36,6 +36,12 @@ the local repo is where work happens, GitHub is only for publishing. Nothing ent
 - **R58 Release**: a project's outputs into `<The Warehouse>\<category>\<Name>\<version>`, linked both ways. Size: M
 - **R60 Lists**: `Lists\` as .md / .csv, a viewer and simple editing in the LISTS tab, and lists apps watch (a
   downloader reads its list). Size: M
+- **R62 List watchers** (Aaron, 2026-11-30): link a list file to a Google Tasks list (locked in by the list's id, the
+  same rename / gone warnings as ideas and notes); each open task is added to that one file, read back, then marked
+  done, never one file per task. `ListName.md`: a line (`- title`, its notes indented under it). `ListName.csv`:
+  Aaron picks the column for the task's title and the column for its notes when he links it (other columns left
+  empty; header kept; quoting done right). Same rules as ideas: atomic write, dedup by task id (a hidden id column
+  or an HTML comment), failures stay open in Tasks; one Tasks list feeds one place only. Size: M
 - **R61 Indexing**: make sure Windows Search indexes the File Cabinet's .md text (or Catalyzer's own index past a few
   thousand files). Size: S
 - **R59 Git browser** in the Code tab (tree, git status colours, file history). Size: M

@@ -139,6 +139,17 @@ namespace Catalyzer.Cabinet
         public static Task Complete(string listId, string taskId, CancellationToken ct = default) =>
             Call(HttpMethod.Patch, "https://tasks.googleapis.com/tasks/v1/lists/" + Uri.EscapeDataString(listId) + "/tasks/" + Uri.EscapeDataString(taskId), "{\"status\":\"completed\"}", ct);
 
+        public enum Link { Ok, Renamed, Gone }
+
+        /// <summary>A chosen list is locked in by its id (Google's ids never change); its title is only what Aaron saw.
+        /// Renamed in Tasks: still linked, say so. Gone (deleted, or another account): the link is broken.</summary>
+        public static (Link state, string nowTitle) Check(string id, string title, IEnumerable<TaskList> lists)
+        {
+            var l = lists?.FirstOrDefault(x => x.Id == id);
+            if (l == null) return (Link.Gone, null);
+            return (l.Title == (title ?? "") ? Link.Ok : Link.Renamed, l.Title);
+        }
+
         public static List<TaskList> ParseLists(string json)
         {
             using var doc = JsonDocument.Parse(json);

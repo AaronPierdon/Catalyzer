@@ -176,18 +176,88 @@ namespace Catalyzer
             var place = ideas ? Locations.Place.Ideas : Locations.Place.Notes;
             var folder = PlacePath(place);
             var (listId, listTitle) = ListPref(ideas ? Prefs.Value.GoogleIdeasList : Prefs.Value.GoogleNotesList);
-            if (!GoogleTasks.Configured || !GoogleTasks.SignedIn || listId == null || folder == null)
-            { Drawer(true); Say("SET UP GOOGLE TASKS FIRST  //  SETTINGS → GOOGLE TASKS (SIGN IN, PICK THE " + (ideas ? "IDEAS" : "NOTES") + " LIST)"); return; }
+            if (!GoogleTasks.Configured || !GoogleTasks.SignedIn || folder == null)
+            { Drawer(true); Say("SET UP GOOGLE TASKS FIRST  //  SETTINGS → GOOGLE TASKS (SIGN IN)"); return; }
+            if (listId == null) { ChooseListsDialog(() => _ = ImportFromTasks(ideas)); return; }
             _gtBusy = true; ShowTab();
-            Say("READING " + listTitle.ToUpperInvariant() + " IN GOOGLE TASKS...");
             try
             {
+                // the link is the list's id: a rename is fine (say so), a list that's gone stops everything
+                var (state, now) = GoogleTasks.Check(listId, listTitle, await GoogleTasks.Lists());
+                if (state == GoogleTasks.Link.Gone)
+                {
+                    Log.Write("google tasks: the " + (ideas ? "ideas" : "notes") + " list \"" + listTitle + "\" is gone from Google Tasks (deleted?). Nothing imported; choose the lists again.", show: true);
+                    _gtBusy = false; ShowTab(); ChooseListsDialog(null, (ideas ? "IDEAS" : "NOTES") + " LIST \"" + listTitle + "\" IS GONE FROM GOOGLE TASKS"); return;
+                }
+                if (state == GoogleTasks.Link.Renamed)
+                {
+                    Log.Write("google tasks: your " + (ideas ? "ideas" : "notes") + " list \"" + listTitle + "\" is now \"" + now + "\" in Google Tasks. Still linked (by its id).", show: true);
+                    Prefs.Save(x => { var v = listId + "|" + now; if (ideas) x.GoogleIdeasList = v; else x.GoogleNotesList = v; });
+                    listTitle = now;
+                }
+                Say("READING " + listTitle.ToUpperInvariant() + " IN GOOGLE TASKS...");
                 var tasks = await GoogleTasks.Tasks(listId);
                 var r = await GoogleTasks.Import(tasks, folder, ideas, t => GoogleTasks.Complete(listId, t.Id));
                 Log.Write("google tasks → " + place + ": " + r.Say + (r.Problems.Count > 0 ? "  //  " + string.Join(" | ", r.Problems.Take(3)) : ""), show: true);
             }
             catch (Exception ex) { Log.Write("google tasks: " + ex.Message, show: true); }
             finally { _gtBusy = false; _cabCache.Remove(folder ?? ""); ShowTab(); }
+        }
+
+        /// <summary>Which Google Tasks list is ideas and which is notes, locked in by the lists' ids (a rename in Tasks keeps
+        /// the link; Catalyzer says so). Two different lists; either may be none.</summary>
+        private async void ChooseListsDialog(Action after = null, string problem = null)
+        {
+            List<GoogleTasks.TaskList> lists;
+            try { lists = await GoogleTasks.Lists(); }
+            catch (Exception ex) { Log.Write("google lists: " + ex.Message, show: true); return; }
+            var (iid, it) = ListPref(Prefs.Value.GoogleIdeasList);
+            var (nid, nt) = ListPref(Prefs.Value.GoogleNotesList);
+            var warn = new List<string>();
+            if (problem != null) warn.Add(problem);
+            foreach (var (what, id, t) in new[] { ("IDEAS", iid, it), ("NOTES", nid, nt) })
+            {
+                if (id == null) continue;
+                var (st, now) = GoogleTasks.Check(id, t, lists);
+                if (st == GoogleTasks.Link.Gone && problem == null) warn.Add(what + " LIST \"" + t + "\" IS GONE FROM GOOGLE TASKS: CHOOSE AGAIN");
+                if (st == GoogleTasks.Link.Renamed) warn.Add(what + " LIST \"" + t + "\" IS NOW \"" + now + "\" IN GOOGLE TASKS: STILL LINKED");
+            }
+            GoogleTasks.TaskList Find(string id) => lists.FirstOrDefault(l => l.Id == id);
+            var pick = new[] { Find(iid), Find(nid) };
+            bool already = iid != null || nid != null;
+
+            var d = Dialog(already ? "Change your Google Tasks lists" : "Choose your Google Tasks lists", 620, onEsc: null);
+            d.Body.Children.Add(Para("Which list holds your ideas, and which your notes? Each open task in them becomes one .md file in your File Cabinet, then it's marked done in Tasks. They're locked in by the list itself, not its name: renaming a list in Tasks keeps the link (Catalyzer tells you); deleting it breaks it." + (already ? " Changing a list only changes where new tasks come from; files already saved stay as they are." : ""), 13));
+            foreach (var w in warn) d.Body.Children.Add(Cz.Mono(w.ToUpperInvariant(), 10.5, "CzWarnBrush").Also(x => { x.TextWrapping = TextWrapping.Wrap; x.Margin = new Thickness(0, 6, 0, 0); }));
+            var (st2, set) = Step(""); st2.Visibility = Visibility.Collapsed;
+            for (int k = 0; k < 2; k++)
+            {
+                int kk = k;
+                d.Body.Children.Add(Caption(k == 0 ? "ideas list" : "notes list"));
+                CzButton b = null;
+                string Label() => (pick[kk]?.Title ?? "NONE").ToUpperInvariant() + "  \u25BE";
+                b = new CzButton(Label(), () =>
+                {
+                    var items = lists.Select(l => new CzMenu.Item { Text = l.Title + (pick[1 - kk]?.Id == l.Id ? "  (the " + (kk == 0 ? "notes" : "ideas") + " list)" : ""), Click = () => { pick[kk] = l; b.SetLabel(Label()); } }).ToList();
+                    items.Add(new CzMenu.Item { Separator = true });
+                    items.Add(new CzMenu.Item { Text = "None", Click = () => { pick[kk] = null; b.SetLabel(Label()); } });
+                    new CzMenu { Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom }.Show(b, "GOOGLE TASKS LISTS", items);
+                }, "", height: 30) { HorizontalAlignment = HorizontalAlignment.Left };
+                d.Body.Children.Add(b);
+            }
+            d.Body.Children.Add(st2);
+            d.Buttons.Children.Add(Btn("CANCEL", d.Close));
+            d.Buttons.Children.Add(Btn("LOCK IN", () =>
+            {
+                if (pick[0] != null && pick[1] != null && pick[0].Id == pick[1].Id)
+                { st2.Visibility = Visibility.Visible; set("IDEAS AND NOTES NEED TWO DIFFERENT LISTS", Tone.Warn, false); return; }
+                if (pick[0] == null && pick[1] == null)
+                { st2.Visibility = Visibility.Visible; set("CHOOSE AT LEAST ONE LIST", Tone.Warn, false); return; }
+                Prefs.Save(x => { x.GoogleIdeasList = pick[0] == null ? null : pick[0].Id + "|" + pick[0].Title; x.GoogleNotesList = pick[1] == null ? null : pick[1].Id + "|" + pick[1].Title; });
+                Say("LOCKED IN  //  IDEAS \u2190 " + (pick[0]?.Title ?? "NONE").ToUpperInvariant() + "  //  NOTES \u2190 " + (pick[1]?.Title ?? "NONE").ToUpperInvariant());
+                d.Close(); if (_drawerOpen) BuildSettings();
+                after?.Invoke();
+            }, "", primary: true));
         }
 
         /// <summary>Settings → Locations and Google Tasks.</summary>
@@ -226,33 +296,20 @@ namespace Catalyzer
                     GoogleTasks.ClientId = id.Text.Trim(); GoogleTasks.ClientSecret = sec.Text.Trim();
                     Prefs.Save(x => { x.GoogleClientId = GoogleTasks.ClientId; x.GoogleClientSecret = GoogleTasks.ClientSecret; });
                     Say("SIGNING IN TO GOOGLE TASKS  //  FINISH IN THE BROWSER");
-                    try { await GoogleTasks.SignIn(CancellationToken.None); Say("SIGNED IN TO GOOGLE TASKS"); }
+                    bool ok = false;
+                    try { await GoogleTasks.SignIn(CancellationToken.None); Say("SIGNED IN TO GOOGLE TASKS"); ok = true; }
                     catch (Exception ex) { Log.Write("google sign-in: " + ex.Message, show: true); }
                     if (_drawerOpen) BuildSettings();
+                    if (ok && (Prefs.Value.GoogleIdeasList == null || Prefs.Value.GoogleNotesList == null)) ChooseListsDialog();
                 }, "", primary: true, height: 28) { Margin = new Thickness(0, 0, 8, 6) });
             else
             {
                 acts.Children.Add(Cz.Mono("SIGNED IN   ", 10.5, "CzOkBrush").Also(t => { t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(0, 0, 4, 6); }));
-                CzButton Pick(string label, bool ideas)
-                {
-                    var (_, title) = ListPref(ideas ? Prefs.Value.GoogleIdeasList : Prefs.Value.GoogleNotesList);
-                    CzButton b = null;
-                    b = new CzButton(label + ": " + (title ?? "PICK A LIST").ToUpperInvariant() + "  ▾", async () =>
-                    {
-                        try
-                        {
-                            var lists = await GoogleTasks.Lists();
-                            var items = lists.Select(l => new CzMenu.Item { Text = l.Title, Click = () => { Prefs.Save(x => { var v = l.Id + "|" + l.Title; if (ideas) x.GoogleIdeasList = v; else x.GoogleNotesList = v; }); if (_drawerOpen) BuildSettings(); } }).ToList();
-                            items.Add(new CzMenu.Item { Separator = true });
-                            items.Add(new CzMenu.Item { Text = "None", Click = () => { Prefs.Save(x => { if (ideas) x.GoogleIdeasList = null; else x.GoogleNotesList = null; }); if (_drawerOpen) BuildSettings(); } });
-                            new CzMenu { Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom }.Show(b, "GOOGLE TASKS LISTS", items);
-                        }
-                        catch (Exception ex) { Log.Write("google lists: " + ex.Message, show: true); }
-                    }, "", height: 26) { Margin = new Thickness(0, 0, 8, 6) };
-                    return b;
-                }
-                acts.Children.Add(Pick("IDEAS FROM", true));
-                acts.Children.Add(Pick("NOTES FROM", false));
+                var (iid, it) = ListPref(Prefs.Value.GoogleIdeasList);
+                var (nid, nt) = ListPref(Prefs.Value.GoogleNotesList);
+                foreach (var (label, t) in new[] { ("IDEAS ← ", it), ("NOTES ← ", nt) })
+                    acts.Children.Add(Cz.Mono(label + (t == null ? "NOT CHOSEN" : "\"" + t.ToUpperInvariant() + "\"  (LOCKED)") + "   ", 10.5, t == null ? "CzWarnBrush" : "CzTextBrush").Also(x => { x.VerticalAlignment = VerticalAlignment.Center; x.Margin = new Thickness(0, 0, 4, 6); }));
+                acts.Children.Add(new CzButton(iid == null && nid == null ? "CHOOSE LISTS" : "CHANGE LISTS…", () => ChooseListsDialog(), "", primary: iid == null || nid == null, height: 26) { Margin = new Thickness(0, 0, 8, 6) });
                 acts.Children.Add(new CzButton("SIGN OUT", () => { GoogleTasks.SignOut(); if (_drawerOpen) BuildSettings(); }, "", height: 26) { Margin = new Thickness(0, 0, 8, 6) });
             }
             box.Children.Add(acts);

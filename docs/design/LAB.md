@@ -53,7 +53,9 @@ Idea header: `schema, id, title, created, updated, category (exactly one, define
 named from its first line. Files are written atomically (`.part`, move, read back); a name clash adds the time,
 never overwrites. Other files already in the folders are listed as they are. Categories and tags will live in
 `<Lab>\_Catalyzer\taxonomy.json`.
-**Google Tasks** is only an entry point: Aaron picks one list for ideas and one for notes; FROM GOOGLE TASKS saves
+**Google Tasks** is only an entry point: Aaron picks one list for ideas and one for notes (asked after sign-in, or on
+the first FROM GOOGLE TASKS; locked in by the list's id; a rename in Tasks is announced and kept, a deleted list
+stops the import and asks again; two different lists); FROM GOOGLE TASKS saves
 each open task, reads the file back, then marks the task done. A task whose id is already in a file is only marked
 done (no duplicates after a crash); anything that fails stays open in Tasks.
 
@@ -62,4 +64,4 @@ done (no duplicates after a crash); anything that fails stays open in Tasks.
 new, APPLY with a summary; year / album / own categories; removing a category asks twice; optional Windows
 notification; a setting for other users) · Distinct animated cards per type · Make an idea a project · Release into The Warehouse · a git browser ·
 the Inbox (Google Tasks triage to the downloader, ideas, notes) · My Media.xlsx retires into MAWP's database ·
-Lists as .md / .csv with a viewer, and lists apps watch · Windows indexing of the .md files · type templates · the phone app · agents · the story writer.
+Lists as .md / .csv with a viewer, and lists apps watch · List watchers (a Tasks list into one ListName.md / .csv, R62) · Windows indexing of the .md files · type templates · the phone app · agents · the story writer.

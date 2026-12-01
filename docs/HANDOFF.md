@@ -18,7 +18,8 @@ the lists true. History is in git, not here.
 1. UPDATE (Catalyzer restarts). Settings → *File Cabinet and Warehouse*: CHOOSE Ideas, Notes, Lists, The Warehouse.
 2. Google Cloud console: a project → enable the Google Tasks API → OAuth consent screen (External, add himself as a
    test user) → Credentials → OAuth client ID → *Desktop app*; paste the ID and secret in Settings → *Google Tasks*.
-3. SIGN IN WITH GOOGLE, pick IDEAS FROM and NOTES FROM; FILE CABINET → FROM GOOGLE TASKS.
+3. SIGN IN WITH GOOGLE: it asks which list is ideas and which is notes (LOCK IN; CHANGE LISTS… later). FILE
+   CABINET → FROM GOOGLE TASKS. Rename a list in Tasks and import again: a notice, still linked.
 4. First migration by hand into the empty folders, then batch migration with Claude.
 
 ## Earlier — 2026-11-30: The Lab 1.0 (2.0.0 – 2.0.2, principles 9.0.0 – 9.0.2)

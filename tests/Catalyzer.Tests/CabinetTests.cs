@@ -92,6 +92,15 @@ namespace Catalyzer.Tests
         }
 
         [Fact]
+        public void AChosenListIsLockedInByItsId()
+        {
+            var lists = new[] { new GoogleTasks.TaskList { Id = "L1", Title = "Ideas 2" }, new GoogleTasks.TaskList { Id = "L2", Title = "Ideas" } };
+            Assert.Equal((GoogleTasks.Link.Ok, "Ideas"), GoogleTasks.Check("L2", "Ideas", lists));
+            Assert.Equal((GoogleTasks.Link.Renamed, "Ideas 2"), GoogleTasks.Check("L1", "Ideas", lists));   // a list renamed to another's name never fools it
+            Assert.Equal(GoogleTasks.Link.Gone, GoogleTasks.Check("L9", "Ideas", lists).state);
+        }
+
+        [Fact]
         public async Task ImportSavesReadsBackThenCompletesAndNeverDuplicates()
         {
             var tasks = new List<GoogleTasks.GTask>
