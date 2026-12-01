@@ -98,15 +98,15 @@ namespace Catalyzer.Tests
         {
             try
             {
-                foreach (var n in new[] { "[▤] Media", "[→] Unsorted", "[←] Exports", "[⏣] Archives", "[⌬] Cache", "[+] Unsorted", "[=] Archives", "_attachments", ".git" })
+                foreach (var n in new[] { "▤ Media", "↓ Unsorted", "↑ Exports", "⧌ Backups", "⌬ Cache", "[▤] Media", "[→] Unsorted", "⧌ Backups", "[+] Unsorted", "[=] Archives", "_attachments", ".git" })
                     Assert.True(Marks.Skip(n), n);
                 Assert.False(Marks.Skip("Software")); Assert.False(Marks.Skip("[WIP] Song"));
-                Marks.Set(new Dictionary<string, string> { ["Archives"] = "[#]" }, new[] { "[⏣]" });
-                Assert.Equal("[#] Archives", Marks.ArchiveFolderName);
-                Assert.True(Marks.Skip("[⏣] Archives"));           // renamed mark: old folders still skipped
-                Assert.False(Marks.Valid("[->]")); Assert.False(Marks.Valid("[a b]")); Assert.False(Marks.Valid("toolong!")); Assert.True(Marks.Valid("[→]"));
+                Marks.Set(new Dictionary<string, string> { ["Backups"] = "[#]" }, new[] { "⧌" });
+                Assert.Equal("[#] Backups", Marks.ArchiveFolderName);
+                Assert.True(Marks.Skip("⧌ Backups"));           // renamed mark: old folders still skipped
+                Assert.False(Marks.Valid("[->]")); Assert.False(Marks.Valid("[a b]")); Assert.False(Marks.Valid("toolong!")); Assert.True(Marks.Valid("↓"));
                 Marks.Set(new Dictionary<string, string> { ["Drawer"] = "bad mark" });
-                Assert.Equal("[▤]", Marks.Of(Marks.Kind.Drawer));
+                Assert.Equal("▤", Marks.Of(Marks.Kind.Drawer));
             }
             finally { Marks.Set(null); }
         }
@@ -116,19 +116,19 @@ namespace Catalyzer.Tests
         {
             var when = new DateTime(2026, 12, 1, 9, 41, 0);
             var p = CabinetFiles.NewIdea(Ideas, "Solar pods", "sketch below");
-            Directory.CreateDirectory(Path.Combine(Ideas, "[⌬] Attachments", "idea-x"));
-            File.WriteAllBytes(Path.Combine(Ideas, "[⌬] Attachments", "idea-x", "sketch.png"), new byte[3000]);
-            Assert.Equal("[⌬] Attachments", Marks.AttachmentsFolderName);
+            Directory.CreateDirectory(Path.Combine(Ideas, "⌬ Attachments", "idea-x"));
+            File.WriteAllBytes(Path.Combine(Ideas, "⌬ Attachments", "idea-x", "sketch.png"), new byte[3000]);
+            Assert.Equal("⌬ Attachments", Marks.AttachmentsFolderName);
             File.WriteAllText(Path.Combine(Ideas, "half.md.part"), "skip me");
             var r = CabinetFiles.Backup(Ideas, when);
-            Assert.Equal(Path.Combine(Ideas, "[⏣] Archives", "Ideas 2026-12-01 0941.zip"), r.Zip);
+            Assert.Equal(Path.Combine(Ideas, "⧌ Backups", "Ideas 2026-12-01 0941.zip"), r.Zip);
             Assert.Equal(2, r.Files);
             using (var z = ZipFile.OpenRead(r.Zip))
-                Assert.Equal(new[] { "Solar pods.md", "[⌬] Attachments/idea-x/sketch.png" }, z.Entries.Select(e => e.FullName).OrderBy(x => x, StringComparer.Ordinal));
+                Assert.Equal(new[] { "Solar pods.md", "⌬ Attachments/idea-x/sketch.png" }, z.Entries.Select(e => e.FullName).OrderBy(x => x, StringComparer.Ordinal));
             Assert.True(File.Exists(p));                                        // originals stay
             var r2 = CabinetFiles.Backup(Ideas, when);                          // same minute: a new name, and the archives folder isn't zipped into itself
             Assert.EndsWith("Ideas 2026-12-01 0941 (2).zip", r2.Zip); Assert.Equal(2, r2.Files);
-            Assert.Empty(Directory.GetFiles(Path.Combine(Ideas, "[⏣] Archives"), "*.part"));
+            Assert.Empty(Directory.GetFiles(Path.Combine(Ideas, "⧌ Backups"), "*.part"));
             Assert.Single(CabinetFiles.List(Ideas), e => e.Title == "Solar pods");  // the archive folder is never listed as an idea
         }
 

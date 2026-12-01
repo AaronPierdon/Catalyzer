@@ -85,25 +85,29 @@ Code is the code toolkit. The spec is Catalyzer's `docs/design/LAB.md`.
 - Before 9.0.0 the Lab had group repos, a `_Vault` folder, the `TheLab` repo and per-type homes at the Lab's root.
   Catalyzer 2.0.0 switches all of those off; nothing was moved.
 
-## Folder marks — 9.2.0 (the naming schema and the symbol palette: 09)
-A short mark in square brackets, then a space, at the start of a folder's name says what the folder is, and sorts the
-marked folders above the letters. **Only for top-level and key container folders** (a drawer in OneDrive, a project's
-inbox, a library's exports); most folders get no mark.
+## Folder marks — 9.2.0, no brackets since 9.4.0 (the naming schema and the symbol palette: 09)
+A symbol and a space at the start of a folder's name say what the folder is, and Explorer sorts the marked folders
+above the numbers and letters (checked with Explorer's own sort, 2026-12-01). **Only for top-level and key container
+folders** (a drawer in OneDrive, a project's imports, a library's exports); most folders get no mark.
 | Mark | Meaning | Example |
 |---|---|---|
-| `[▤]` | **Drawer:** a library of folders that stays put; the folders and things inside it move. Mostly set by hand, and used when the drawers have loose sibling folders and the drawers should sort on top. | `[▤] Me` |
-| `[→]` | **Incoming:** unsorted, things arriving (an app's drop folder) | `Bitwig\[→] Unsorted` |
-| `[←]` | **Leaving:** exports, things on their way out | `Photos\[←] Exports` |
-| `[⏣]` | **Archives and backups:** settled copies (Catalyzer's BACK UP writes here) | `Ideas\[⏣] Archives` |
-| `[⌬]` | **App data, temp and dev space** in personal storage, and **app-managed content** like an idea's pictures (backed up with its folder) | `[⌬] Cache`, `Ideas\[⌬] Attachments` |
+| `⌬` | **App data, temp and dev space** in personal storage, and **app-managed content** like an idea's pictures (backed up with its folder) | `⌬ Cache`, `Ideas\⌬ Attachments` |
+| `↑` | **Exports:** things on their way out | `Photos\↑ Exports` |
+| `↓` | **Imports:** unsorted, things arriving (an app's drop folder) | `Bitwig\↓ Unsorted` |
+| `▤` | **Drawer and library folders:** a library of folders that stays put; the folders and things inside it move. Mostly set by hand, and used when the drawers have loose sibling folders and the drawers should sort on top. | `▤ Me` |
+| `⧌` | **Backups and archives:** settled copies (Catalyzer's BACK UP writes here) | `Ideas\⧌ Backups` |
 | `_` | **The same, inside repos and an app's own folders** (`_devSpace`, `_Catalyzer`, `_Scrapped`): git and dev tools expect plain names there, so code and repos keep `_` | `_devSpace` |
 - Marked folders are never projects, categories or entries (Catalyzer skips them; each mark is a setting there, and a
-  mark used before stays skipped). The 2.2.0 marks `[+]` and `[=]` are old names for drawer and archives.
+  mark used before stays skipped). Earlier names: 2.2.0's `[+]` `[=]`, 2.3.0's bracketed `[▤] [→] [←] [⏣] [⌬]`.
+- **Sorting:** Explorer puts `_` folders first, then the marked ones, then numbers, then letters. Apps that sort by
+  raw character codes (some phone and web views) put symbols after the letters; that's fine, they still group.
 - **Safe for storage and backups:** these are plain text characters (not emoji), allowed by Windows, OneDrive,
-  robocopy, zips (UTF-8 names) and exFAT / NTFS drives. Windows refuses `< > : " / \ | ? *`, so `[->]` can't exist;
-  never use emoji (they sort after Z, show in colour, and some tools mangle them).
-- **Scripts:** PowerShell reads `[` `]` in a path as a wildcard: always `-LiteralPath`. Save scripts and configs
-  that name a marked folder as UTF-8; `.cmd` files need `chcp 65001` first. Python and .NET are fine as they are.
+  robocopy, zips (UTF-8 names) and exFAT / NTFS drives. Windows refuses `< > : " / \ | ? *`; never use emoji (they
+  show in colour, and some tools mangle them). If a symbol shows as an empty box □ in Explorer, the fonts lack it:
+  pick another from the palette (09).
+- **Scripts:** without brackets, PowerShell's wildcard trap is gone, but keep `-LiteralPath` for any path that might
+  hold `[` `]`. Save scripts and configs that name a marked folder as UTF-8 **with a BOM** for Windows PowerShell 5
+  (without it, it reads them as ANSI and the symbols break); `.cmd` files need `chcp 65001` first.
 - **Renaming a drawer that apps point at** (the drawer that holds The Lab, say) breaks the paths stored in them
   (Lab code projects' `vault` remotes, Catalyzer's locations): use the app's own move, or ask a chat to do it with
   a summary first, never by hand.

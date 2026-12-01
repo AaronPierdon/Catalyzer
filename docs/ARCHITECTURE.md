@@ -64,8 +64,8 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 | `Vault` | `Lab/Vault.cs` | a code project's history as one git bundle in its `_Catalyzer` folder (`BackupTo`: verified, swapped in atomically, skipped when refs haven't moved, refused when the bundle has commits this repo lacks), monthly copies, doc copies, `Restore`; the bundle as the `vault` git remote (`AttachBundle`, `AdoptBundle`, `Track`, `Push`, `Get`) |
 | `LabSettings` | `Lab/LabSettings.cs` | The Lab's one setting (new code projects on GitHub or not), tolerant JSON |
 | `Locations` | `Cabinet/Locations.cs` | where Ideas, Notes, Lists and The Warehouse are (`od:` OneDrive-relative or absolute; defaults next to The Lab) |
-| `CabinetFiles` | `Cabinet/CabinetFiles.cs` | one .md per idea / note: YAML header, atomic write + read-back, safe and free names, `List` of a folder, `Backup` (one checked zip into `[⏣] Archives`) |
-| `Marks` | `Cabinet/Marks.cs` | folder marks (`[▤]` `[→]` `[←]` `[⏣]` `[⌬]`, from Settings; old marks and 2.2.0's `[+]` `[=]` stay skipped) and `Skip` (also `_` and `.`), used by The Lab and the Warehouse |
+| `CabinetFiles` | `Cabinet/CabinetFiles.cs` | one .md per idea / note: YAML header, atomic write + read-back, safe and free names, `List` of a folder, `Backup` (one checked zip into `⧌ Backups`) |
+| `Marks` | `Cabinet/Marks.cs` | folder marks (`⌬` `↑` `↓` `▤` `⧌`, from Settings; old marks, bracketed or not, stay skipped) and `Skip` (also `_` and `.`), used by The Lab and the Warehouse |
 | `GoogleTasks` | `Cabinet/GoogleTasks.cs` | OAuth for installed apps (loopback + PKCE, refresh token DPAPI-encrypted in `%LOCALAPPDATA%\Catalyzer\google.token`), lists, tasks, complete; `Import` (save, read back, then complete; dedup by task id) |
 | `Titles` | `Cabinet/Titles.cs` | the title rule (`Clean`: 1–4 words, ≤ 30 characters), the prompt, `Name` through any `IChatClient` (Microsoft.Extensions.AI), `Fallback` |
 | `LocalAi` | `Cabinet/LocalAi.cs` | Ollama on 127.0.0.1 as an `IChatClient` (thinking off), `Check`, `SetUp` (winget install, start, pull with progress) |

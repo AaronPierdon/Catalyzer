@@ -43,8 +43,8 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
   (Settings → Google Tasks: Aaron's own Desktop OAuth client, sign in once, pick a list for ideas and one for notes)
   saves each open task, reads it back, then marks it done; failures stay open; re-runs never duplicate.
 - **BACK UP** (2.2.0) on Ideas, Notes and Lists: everything (attachments too) into one checked, timestamped zip in
-  the folder's `[⏣] Archives`; originals untouched. **Folder marks** (principles 07: `[▤]` drawer, `[→]` incoming,
-  `[←]` leaving, `[⏣]` archives, `[⌬]` app data) are settings, and a mark used before stays skipped.
+  the folder's `⧌ Backups`; originals untouched. **Folder marks** (principles 07: `⌬` app data, `↑` exports, `↓` imports,
+  `▤` drawer and library, `⧌` backups) are settings, and a mark used before stays skipped.
 - **Local AI titles** (2.4.0): ideas and notes from Google Tasks get a short title (1–4 words, ≤ 30 characters) from
   a small model running on this PC through Ollama (nothing leaves the PC); the whole text stays in the body. RETITLE
   fixes earlier ones (backup first). Settings → Local AI: SET UP AI installs Ollama and downloads the model; TEST;

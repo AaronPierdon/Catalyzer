@@ -29,9 +29,9 @@ source\repos\<repo>\     the code's working copy (never inside OneDrive)
 ```
 Categories are flat, one folder each under Projects (and mirrored under `_Scrapped`): `Art Business Games Literature
 Music Photography Software Video` (Aaron's list, 2.0.1), plus `Hardware Records Organization` when first used.
-Folders starting with `_`, `.` or a **folder mark** (principles 07: `[▤]` drawer, `[→]` incoming, `[←]` leaving,
-`[⏣]` archives, `[⌬]` app data; Settings → FOLDER MARKS; a mark used before, and 2.2.0's `[+]` `[=]`, stays skipped)
-are never projects and never scanned (`Music\Bitwig\[→] Unsorted` is where
+Folders starting with `_`, `.` or a **folder mark** (principles 07: `⌬` app data, `↑` exports, `↓` imports,
+`▤` drawer and library, `⧌` backups; Settings → FOLDER MARKS; a mark used before, and every earlier bracketed mark, stays skipped)
+are never projects and never scanned (`Music\Bitwig\↓ Unsorted` is where
 the DAWs drop new projects). Linking projects (a Business to its Hardware and Software) is metadata, never moves.
 
 ## Rules
@@ -55,8 +55,8 @@ Idea header: `schema, id, title, created, updated, category (exactly one, define
 named from its first line. Files are written atomically (`.part`, move, read back); a name clash adds the date and time
 in square brackets (`Title [2026-12-01 1114].md`), never overwrites. Other files already in the folders are listed as they are. Categories and tags will live in
 `<Lab>\_Catalyzer\taxonomy.json`.
-**BACK UP** (Ideas, Notes, Lists): the whole folder, `[⌬] Attachments` included, into one zip at
-`<folder>\[⏣] Archives\<Folder> yyyy-MM-dd HHmm.zip`, written as `.part`, opened again and checked (same files, same
+**BACK UP** (Ideas, Notes, Lists): the whole folder, `⌬ Attachments` included, into one zip at
+`<folder>\⧌ Backups\<Folder> yyyy-MM-dd HHmm.zip`, written as `.part`, opened again and checked (same files, same
 sizes), then renamed; nothing is moved or deleted; archives never nest.
 **Titles** (2.4.0): Aaron types into the Tasks widget's one box, so the task's title is the whole idea. Each imported
 idea or note gets a short title (1–4 words, at most 30 characters, English, semi-formal, Title Case) from the **local
@@ -71,7 +71,7 @@ each open task, reads the file back, then marks the task done. A task whose id i
 done (no duplicates after a crash); anything that fails stays open in Tasks.
 
 ## Later
-**The Unsorted sorter** (any `[→] Unsorted`: scan, a slide-out list with checkboxes, a category dropdown with Add
+**The Unsorted sorter** (any `↓ Unsorted`: scan, a slide-out list with checkboxes, a category dropdown with Add
 new, APPLY with a summary; year / album / own categories; removing a category asks twice; optional Windows
 notification; a setting for other users) · Distinct animated cards per type · Make an idea a project · Release into The Warehouse · a git browser ·
 the Inbox (Google Tasks triage to the downloader, ideas, notes) · My Media.xlsx retires into MAWP's database ·

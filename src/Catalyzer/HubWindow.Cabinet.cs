@@ -386,7 +386,7 @@ namespace Catalyzer
             // folder marks (principles 07): never projects, categories or entries
             box.Children.Add(Cz.Mono("FOLDER MARKS  //  FOR TOP-LEVEL AND KEY CONTAINER FOLDERS ONLY  //  _NAME STAYS FOR REPOS AND THE LAB'S OWN FOLDERS", 10, "CzTextDimBrush").Also(t => t.Margin = new Thickness(0, 14, 0, 4)));
             var marks = new WrapPanel();
-            foreach (var (kind, label) in new[] { (Marks.Kind.Drawer, "drawer"), (Marks.Kind.Incoming, "incoming"), (Marks.Kind.Leaving, "leaving / exports"), (Marks.Kind.Archives, "archives / backups"), (Marks.Kind.AppData, "app data / temp / dev") })
+            foreach (var (kind, label) in new[] { (Marks.Kind.AppData, "app data / temp / dev"), (Marks.Kind.Exports, "exports"), (Marks.Kind.Imports, "imports / unsorted"), (Marks.Kind.Drawer, "drawer / library"), (Marks.Kind.Backups, "backups / archives") })
             {
                 var k = kind;
                 var (r, tb) = Field(label, Marks.Of(k), 34);

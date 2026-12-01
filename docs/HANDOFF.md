@@ -3,7 +3,12 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-12-01: local AI titles (Catalyzer 2.4.0, principles 9.3.0)
+## Last session — 2026-12-01: marks without brackets (Catalyzer 2.5.0, principles 9.4.0)
+- `⌬` app data / attachments, `↑` exports, `↓` imports, `▤` drawer and library, `⧌` backups; Explorer's sort checked.
+  On the drive: `Ideas\⧌ Backups`, `Ideas\⌬ Attachments` (links updated). Old bracketed marks still skipped.
+- Watch: `▤ Me` rename (from `[+] Me`) still to do by Aaron; then repoint MAWP's `vault` remote.
+
+## Before that — 2026-12-01: local AI titles (Catalyzer 2.4.0, principles 9.3.0)
 - Ollama installed on REACTOR (winget, 0.40.19); models pulled for a bake-off: qwen3.5:4b, gemma3:4b, llama3.2:3b.
 - `Cabinet/Titles.cs`, `Cabinet/LocalAi.cs` (an `IChatClient`), Tasks import titles with it, RETITLE (backup first;
   old title into the body; ids kept), Settings → Local AI (SET UP AI, TEST, on / off, model). 78 tests.
@@ -14,7 +19,7 @@ the lists true. History is in git, not here.
 ## Before that — 2026-12-01: folder marks in the principles (Catalyzer 2.3.0, principles 9.2.0)
 - Aaron's set: `[▤]` drawer, `[→]` incoming, `[←]` leaving, `[⏣]` archives / backups, `[⌬]` app data / temp / dev;
   `_` stays inside repos. Principles 07 *Folder marks*; Catalyzer's five marks in Settings; BACK UP writes `[⏣] Archives`.
-- Watch: renaming `[+] Me` by hand would break the Lab location and every Lab repo's `vault` remote (R54 first).
+- Watch: renaming `[+] Me` (to `▤ Me`) by hand would break the Lab location and every Lab repo's `vault` remote (R54 first).
 
 ## Before that — 2026-12-01: backups and folder marks (Catalyzer 2.2.0)
 - **Aaron's NOTES (09:35):** a `[=] Archives` for ideas, notes and lists; zip everything, attachments too, into one

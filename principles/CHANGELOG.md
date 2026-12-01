@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what changed and **what an app must do**.
 
+## 9.4.0 — 2026-12-01
+**Folder marks without brackets** (07, 09): `⌬` app data and attachments, `↑` exports, `↓` imports, `▤` drawer and
+library folders, `⧌` backups. Explorer still sorts them above numbers and letters. Windows PowerShell 5 scripts that
+name them are saved as UTF-8 with a BOM.
+
+**What an app must do:** skip folders starting with the new marks (and keep skipping the old bracketed ones). Bump
+`.catalyzer-principles` to `9.4.0` when next touched.
+
 ## 9.3.0 — 2026-12-01
 **Naming** (new 09): file names are plain words (≤ 80 characters, ISO dates); links go by id (`[⌬] Attachments\<id>\`);
 the symbol palette for marks; how it sits with the standards. **Everything is an asset** (01): Catalyzer grows into
