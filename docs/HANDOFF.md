@@ -3,7 +3,15 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-12-01: move between Ideas and Notes (Catalyzer 2.7.0)
+## Last session — 2026-12-01: Lists (Catalyzer 2.8.0)
+- Aaron: lists (.md) and columnar lists (.csv), sub-folders as groups (no "book"), Excel kept as the format for
+  workbooks with formulas, a **shared** table component for every module. Built `Cabinet/Lists.cs`,
+  `Data/Sheets.cs` (ClosedXML 0.105.1), `Data/SheetView.cs`, `HubWindow.Lists.cs`; snapshots use sample lists in a
+  temp folder (never Aaron's). 105 tests. Empty Notes / Lists backup zips removed.
+- Open: Finances.xlsx has formulas (it stays .xlsx; Catalyzer shows and edits values, Excel edits formulas). Where
+  My Media.xlsx and Finances.xlsx live wasn't said; nothing of Aaron's was opened.
+
+## Earlier — 2026-12-01: move between Ideas and Notes (Catalyzer 2.7.0)
 - `CabinetFiles.MoveTo` + the row's right-click menu (Open, Show in Explorer, Move to Ideas / Notes); 96 tests.
 
 ## Before that — 2026-12-01: scheduled backups (Catalyzer 2.6.0, principles 9.5.0)

@@ -107,6 +107,12 @@ namespace Catalyzer
                 await System.Threading.Tasks.Task.Delay(900);
                 Save(w, Path.Combine(dir, "catalyzer-" + file + ".png"));
             }
+            foreach (var (open, file) in new[] { ((string)null, "lists"), ("Shopping.md", "lists-shopping"), ("My Movies.csv", "lists-movies") })
+            {
+                w.ListsForSnapshot(open);
+                await System.Threading.Tasks.Task.Delay(900);
+                Save(w, Path.Combine(dir, "catalyzer-" + file + ".png"));
+            }
             w.SnapshotDialogs(1);
             await System.Threading.Tasks.Task.Delay(900);
             Save(w, Path.Combine(dir, "catalyzer-welcome.png"));

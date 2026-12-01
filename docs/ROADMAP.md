@@ -34,8 +34,9 @@ the local repo is where work happens, GitHub is only for publishing. Nothing ent
   tags (`_Catalyzer\taxonomy.json`, editing the header from the app), batch import from `Notes & Ideas`, *Make it a
   project*. Size: M
 - **R58 Release**: a project's outputs into `<The Warehouse>\<category>\<Name>\<version>`, linked both ways. Size: M
-- **R60 Lists**: `Lists\` as .md / .csv, a viewer and simple editing in the LISTS tab, and lists apps watch (a
-  downloader reads its list). Size: M
+- **R60 Lists** (2.8.0 built lists, columnar lists, Excel workbooks, sub-folder groups): still to come: several
+  CSVs shown and edited as one unit (Aaron: "later"), lists apps watch (a downloader reads its list), the phone
+  editor (R19). Size: M
 - **R68 Lab only in Software** (Aaron, 2026-12-01): a SOFTWARE filter for code projects that are in The Lab but have
   no source on this PC (next to EVERY REPO / IN THE LAB / NOT IN THE LAB). Their cards are slim: GET, the Lab folder,
   notes; no LINK, helpers, PREVIEW, git or terminal until the source is here. Size: S
@@ -127,7 +128,9 @@ Keep Live adds to the list by voice); other voice lists go Google Tasks → R62 
 - **R45 Move notebooks into The Lab**: from R44's export, pick notebooks / sections and turn them into Lab projects
   (story frameworks → Literature, business ideas → Business, learning → Records), with a summary to approve first.
   - Size: M
-- **R69 Tables: CSV plus a style file** (Aaron's idea, 2026-12-01): one table per `.csv`; `<name>.csv-style.json`
+- **R69 Tables: CSV plus a style file** (Aaron's idea, 2026-12-01; 2.8.0 built the style file, the view and Excel
+  export / editing through the shared `Data/Sheets.cs`; still to come: inline cell editing, column types and colours
+  edited from the view, IMPORT an .xlsx into CSVs): one table per `.csv`; `<name>.csv-style.json`
   beside it holds column types (borrowed from W3C CSVW), widths, number formats, colours, conditional formatting,
   keyed by column header (a reordered column keeps its style); a viewer / editor opens several tables as tabs.
   Open: formulas (start without; later column formulas in the style file, calculated by the viewer).

@@ -102,6 +102,26 @@ namespace Catalyzer
             finally { _backingUp = false; ShowTab(); }
         }
 
+        /// <summary>--snapshot: sample lists in a temp folder (never Aaron's), and a list opened in the pane.</summary>
+        internal void ListsForSnapshot(string open)
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "catalyzer-snap-lists");
+            if (!Directory.Exists(dir))
+            {
+                var shop = Lists.NewSimple(dir, "Shopping");
+                Lists.EditSimple(shop, x => { foreach (var t in new[] { "eggs", "oat milk", "basil", "coffee filters" }) x.Items.Add(new Lists.Item { Text = t }); x.Items[1].Done = true; x.Items[2].Note = "the big bunch"; });
+                Lists.NewSimple(dir, "Mom's favourite things");
+                Directory.CreateDirectory(Path.Combine(dir, "Media"));
+                var mv = Lists.NewColumns(Path.Combine(dir, "Media"), "My Movies", new[] { "Title", "Year", "Rating", "Notes" });
+                foreach (var r in new[] { new[] { "Arrival", "2016", "9", "linguistics, aliens" }, new[] { "Interstellar", "2014", "9.5", "" }, new[] { "Dune: Part Two", "2024", "8.5", "rewatch in IMAX" } }) Data.Sheets.AddRow(mv, 0, r);
+                Lists.WriteStyle(mv, new Lists.Style { Columns = { ["Rating"] = new Lists.ColumnStyle { Type = "number", Width = 8, Align = "right" }, ["Notes"] = new Lists.ColumnStyle { Width = 28 } } });
+            }
+            Prefs.Save(x => { x.Places["lists"] = dir; x.Tab = "cabinet"; x.CabinetSub = "lists"; });
+            _listOpen = open == null ? null : Directory.GetFiles(dir, open, SearchOption.AllDirectories).FirstOrDefault(); _listTab = 0;
+            CloseGit(); CloseNotes(); CloseFeed(); ClosePrompt(); Drawer(false);
+            BuildTabBar(); RebuildButtons(); Filter();
+        }
+
         /// <summary>--snapshot: show a main tab and sub-tab (in memory only; snapshots never write settings).</summary>
         internal void TabForSnapshot(string tab, string sub)
         {
@@ -146,7 +166,7 @@ namespace Catalyzer
             {
                 var sub = Prefs.Value.CabinetSub ?? "ideas";
                 if (sub == "notes") CabinetList(Locations.Place.Notes, "notes");
-                else if (sub == "lists") CabinetList(Locations.Place.Lists, "lists");
+                else if (sub == "lists") ListsPane();
                 else CabinetList(Locations.Place.Ideas, "ideas");
             }
             else WarehouseList();

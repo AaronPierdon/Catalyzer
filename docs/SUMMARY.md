@@ -45,6 +45,12 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
 - **BACK UP** (2.2.0) on Ideas, Notes and Lists: everything (attachments too) into one checked, timestamped zip in
   the folder's `⧌ Backups`; originals untouched. **Folder marks** (principles 07: `⌬` app data, `↑` exports, `↓` imports,
   `▤` drawer and library, `⧌` backups) are settings, and a mark used before stays skipped.
+- **Lists** (2.8.0, FILE CABINET → LISTS): **lists** (`.md` checkboxes: tick, add, remove, CLEAR TICKED) and
+  **columnar lists** (`.csv` + an optional `.style.json` of widths, types, formats, colours: add a row, click a cell to
+  change it, remove a row, OPEN IN EXCEL makes a real styled .xlsx in `↑ Exports`). Excel workbooks (.xlsx) in the
+  folder open in the same view, every tab, formulas kept (shown in the accent colour, changed only in Excel), a checked
+  backup before the first change, read-only when they have charts, pivots, pictures or macros. Sub-folders are groups:
+  move files in Explorer and Catalyzer follows (a style file left behind follows its CSV).
 - **Move between Ideas and Notes** (2.7.0): right-click a row → Move to Ideas / Move to Notes; the file, its header
   (the id gets the new prefix, the old one kept as `was:`) and its attachments (`⌬ Attachments\<id>\`, links fixed)
   move together; the old copy goes only after the new one is checked.

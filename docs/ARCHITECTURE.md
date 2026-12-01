@@ -68,6 +68,10 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 | `Marks` | `Cabinet/Marks.cs` | folder marks (`⌬` `↑` `↓` `▤` `⧌`, from Settings; old marks, bracketed or not, stay skipped) and `Skip` (also `_` and `.`), used by The Lab and the Warehouse |
 | `GoogleTasks` | `Cabinet/GoogleTasks.cs` | OAuth for installed apps (loopback + PKCE, refresh token DPAPI-encrypted in `%LOCALAPPDATA%\Catalyzer\google.token`), lists, tasks, complete; `Import` (save, read back, then complete; dedup by task id) |
 | `Titles` | `Cabinet/Titles.cs` | the title rule (`Clean`: 1–4 words, ≤ 30 characters), the prompt, `Name` through any `IChatClient` (Microsoft.Extensions.AI), `Fallback` |
+| `Lists` | `Cabinet/Lists.cs` | lists (.md checkboxes) and columnar lists (RFC 4180 CSV, UTF-8 with BOM, style file keyed by header), `All` (sub-folders as groups), `RepairStyles`, atomic read-back writes |
+| `Sheets` | `Data/Sheets.cs` | **shared** column-data model for any module: CSV + style or .xlsx (ClosedXML): open (values, formulas, styles), `SetCell` / `AddRow` (formulas carried down) / `DeleteRow`, backup before the first .xlsx change, read-only when parts would be lost, `ExportXlsx` |
+| `SheetView` | `Data/SheetView.cs` | **shared** Nexus-styled table view of a sheet tab; the host decides what clicks do |
+| `HubWindow.Lists` | `HubWindow.Lists.cs` | FILE CABINET → LISTS: the overview, a list's editor, the table view, new list / columnar list |
 | `Rotation` | `Cabinet/Rotation.cs` | the grandfather–father–son rotation (pure): `Plan` (kept with the reason, removed), `Due`, the size limit, Aaron's defaults |
 | `Backups` | `Cabinet/Backups.cs` | the sources (writing, history, projects, warehouse), checked zips (`Zip`), `RunDue` (due + changed), `CleanUp` (preview or apply), the shared state file |
 | `HubWindow.Backups` | `HubWindow.Backups.cs` | the hourly check, Settings → Backups, the clean-up preview |
