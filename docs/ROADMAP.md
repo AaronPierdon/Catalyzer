@@ -36,6 +36,10 @@ the local repo is where work happens, GitHub is only for publishing. Nothing ent
 - **R58 Release**: a project's outputs into `<The Warehouse>\<category>\<Name>\<version>`, linked both ways. Size: M
 - **R60 Lists**: `Lists\` as .md / .csv, a viewer and simple editing in the LISTS tab, and lists apps watch (a
   downloader reads its list). Size: M
+- **R63 Attachments** (Aaron, 2026-11-30): an idea or note stays one flat .md; its images and files go in
+  `<folder>\_attachments\<id>\` (by id, so renames never break it) with a relative Markdown link added to the .md.
+  Drag and drop onto a row or card, or a small upload button beside it; later from the phone app. A picture marker on
+  rows that have some; moving or scrapping an idea takes its folder along. Never one folder per idea. Size: S
 - **R62 List watchers** (Aaron, 2026-11-30): link a list file to a Google Tasks list (locked in by the list's id, the
   same rename / gone warnings as ideas and notes); each open task is added to that one file, read back, then marked
   done, never one file per task. `ListName.md`: a line (`- title`, its notes indented under it). `ListName.csv`:
