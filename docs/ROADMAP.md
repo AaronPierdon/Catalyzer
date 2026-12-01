@@ -4,54 +4,39 @@ Where Catalyzer is going: ideas Aaron and Claude agreed are good, with the decis
 Aaron's NOTES and land here once agreed. Objectives are grouped into chunks; each chunk ships on its own. When a
 chunk ships, its objectives leave this file (SUMMARY and ARCHITECTURE describe what's built). IDs are never reused.
 
-## Direction — The Lab (decided 2026-11-29)
-Catalyzer is refactored into **The Lab**: Aaron's one interface for every project, so he stops juggling clunky apps.
-- **Every project type:** software, music, story / book, video, physical (e.g. the moss oven), business.
-- **Folders first (decided 2026-11-29 18:40):** Aaron thinks in folders, so The Lab does. Code in `source\repos`
-  (local git), everything else in `OneDrive\[+] Me\The Lab` (one folder per type: Software flat, Music in
-  Years / Albums / Misc, Business / Hardware / Records one history each with a folder per project). Every project's
-  history is backed up as ONE git bundle in `The Lab\_Vault` (plus monthly copies and loose doc copies). **OneDrive
-  first, GitHub second: GitHub is for code** (Software on by default, other types with code can opt in, everything
-  else never). Repos already on GitHub stay as they are. Catalyzer is The Lab's software and git part.
-- **OneDrive is the source of truth; GitHub is only for publishing (decided 2026-11-30, built in 1.13.0).** The
-  vault's bundle is each repo's git remote (`vault`): PULL / PUSH between the PC and the laptop go through OneDrive
-  alone. GitHub is the edge case: PUBLISH TO GITHUB to share or show off; the vault stays the upstream and each push
-  goes to GitHub after it. New Software is no longer on GitHub by default. Aaron works with Claude in a chat linked
-  to the PC (not Claude Code, not the cloud), so nothing needs GitHub to reach his code. Cards: LAB (the OneDrive
-  folder: assets), SOURCE (the code on this PC), GIT (the git window: changes, push / pull, versions), GITHUB only
-  when published. Category folders sit straight under the Lab: Software, Business... and Media/Music, Media/Video,
-  Media/Art; no Development level.
-- **The phone (R19) reads OneDrive:** `The Lab\_Vault\index.json` and `lab.json` are loose files listing every
-  project, so the phone app needs only the same Microsoft sign-in (Graph), no git and no GitHub.
-- **Two backends (before folders first; GitHub is now opt-in):**
-  - **GitHub** for code, text and version control. Code repos stay in `source\repos`. **A git directory (`.git`) is
-    never inside OneDrive** (OneDrive syncing `.git` locks files, makes conflicted copies and corrupts repos); a
-    group repo's *files* may be, with its git directory in `source\repos\.lab` (R30).
-  - **A OneDrive Lab folder** for files of every type: media, music projects, photos, renders, designs, CAD, and
-    zip backups of source.
-- **Catalyzer is a component inside The Lab:** the part that manages repos, git and GitHub (what it does today).
+## Direction (spec frozen 2026-11-30: `docs/design/LAB.md`)
+Catalyzer takes Aaron's work from **idea to project to product**. **Catalyzer Lab** is the home (Ideas, Projects,
+Products in OneDrive); **Catalyzer Code** is the code toolkit. The project folder in OneDrive is the source of truth,
+the local repo is where work happens, GitHub is only for publishing. Nothing enters The Lab on its own.
 - **Focus first:** The Lab helps Aaron work on a few projects at a time, not track everything at once.
-- **No setup tax:** starting work on an idea must cost one click. Building folders, assets and tools by hand used to
-  eat the energy before the idea was ever touched; The Lab does that part.
-- **A place that's fun to be in:** a wizard's library of glowing ideas, not a list (chunk G).
-
-## Now — The Lab 1.0 shipped in 2.0.0 (spec `docs/design/LAB.md`)
-Next is the acceptance test with Aaron (HANDOFF), then the spec's *Later* list in the order Aaron picks. The chunks
-below were written for the 1.x Lab; where they disagree with the spec, the spec wins.
+- **No setup tax:** starting work on an idea must cost one click; The Lab builds the folders and docs.
+- **A place that's fun to be in:** cards that look like what they are (chunk O), a library of glowing ideas (chunk G).
+- **The spec wins:** where an older chunk below disagrees with `docs/design/LAB.md`, the spec is right.
 
 ## Now
-### H — Lab Stage 1 (Catalyzer → The Lab migration)
-Built in 1.6.0: R21 setup (OneDrive sign-in + Lab folder in Settings and the welcome), R12's slice (NEW PROJECT makes
-the Lab folder; LAB button), R11's types (nine, product words), the Lab keys (`id`, `type`, `parent`, `lab`,
-`code`), type / parent changes from the LAB chip, GitHub topics. Design and decisions: ARCHITECTURE, MANIFEST.
-- **R22 The MOSS project** (the acceptance test): install 1.6.0, sign in, choose the Lab folder, create MOSS
-  (Business) through NEW PROJECT, then MOSS-Hardware and MOSS-Software inside it; flesh out MOSS's docs from the
-  Claude doc "Moss Oven – Automated Moss Lab" (its *Start here* note says which sections are current). Then the
-  chunk ships.
-  - Decided: the Claude doc is brainstorming; the repo docs are the truth once MOSS exists.
-  - Size: S
-- Parked (not Stage 1): an installer that runs The Lab as a small server on the PC to keep folders in sync across
-  devices when OneDrive isn't used — 2026-11-29.
+### O — The spec's Later list (after Aaron's test of 2.0.x), in the order Aaron picks
+- **R52 The Unsorted sorter** (first): any `[+] Unsorted` folder (Bitwig and FL Studio save there; copy anything
+  started elsewhere in). Scan, a slide-out list with checkboxes, a category dropdown with *Add new*, APPLY to move the
+  ticked ones (summary first); year / album / your own categories; removing a category asks twice and steers its
+  projects back to Unsorted or a year folder; optional Windows notification when something lands; a setting so other
+  users can rename or switch off the Unsorted folders. Good details from the dropped chunk N (app profiles: key file
+  pattern, settle after the app closes, never move while the app runs) feed it.
+  - Size: M
+- **R53 Scrap**: moves a project's whole folder to `_Scrapped\<category>` (summary first); deleting stays Aaron's,
+  from Explorer with the folder selected and a "backed up?" warning. Size: S
+- **R54 Follow a moved Lab folder**: re-point a repo's `vault` remote when its project folder moves (today it has to
+  be added again). Needed before nesting families. Size: S
+- **R55 Family links**: a Business linked to its Hardware and Software projects, the MAWP family grouped on the board;
+  metadata only, nothing moves. Size: S
+- **R56 Distinct cards per type**: circuit traces for code, typing characters and pencils for literature, waveforms
+  for music; alive and informative without words. Size: L
+- **R57 The idea library**: `Ideas\` as one .md per idea (header: schema, id, title, created, updated, category,
+  tags, status, source, became; `_Catalyzer\taxonomy.json` for categories and tags), import from `Notes & Ideas`,
+  *Make it a project*; the Inbox reads Google Tasks (an entry point only) into it. Size: L
+- **R58 Products and Release**: a project's outputs into `Products\<category>\<Name>\<version>`, linked both ways. Size: M
+- **R59 Git browser** in the Code tab (tree, git status colours, file history). Size: M
+- Later still: lists to a standard data format (My Media.xlsx retires into MAWP's database), type templates (R11),
+  the phone app (R19), agents (chunk L), the story writer.
 
 ### A — Every app on principles 5.0.0
 - **R1 Principles badge**: each card shows its repo's `.catalyzer-principles` (or old `.nexus-principles`) against
@@ -66,84 +51,7 @@ the Lab folder; LAB button), R11's types (nine, product words), the Lab keys (`i
     until its chat does this.
   - Size: M
 
-### K — Lab Stage 1.5 (built in 1.7.0)
-R28 layout by type, R29 group repos, R30 git reading OneDrive + group sync, R31 the Lab repo, R32 retire or remove,
-R33 guardrails: built and tested (SUMMARY, ARCHITECTURE). Left: R22 MOSS (chunk H) on the new layout.
-- Known limit: deleting a GitHub repo needs the `delete_repo` permission, which git's sign-in doesn't carry; Delete
-  opens the repo's settings page instead. Retire works.
-
 ## Next
-### I — Lab Stage 2: adoption (agreed 2026-11-29)
-- **R23 Adopt a loose project into a parent**: merge its repo into a subfolder of the parent's repo with full
-  history (`git subtree`-style), rename the old repo `RETIRE--<name>` and archive it on GitHub (principles 05 rule
-  13), merge its docs (a Claude chat's job), and tidy its Lab folder into the parent's (Graph move / rename).
-  - Decided: always a summary of every move, rename and archive, approved in The Lab's own UI first; OneDrive
-    deletes go to its recycle bin (~30 days); repos are never deleted.
-  - Decided: today's default is separate repos linked by `parent` (Stage 1); merging is the opt-in.
-  - Also here: moving a project between groups (a year to an album), a group changing kind, and a song graduating
-    to its own repo, keeping history: the same repo-to-repo move.
-  - Size: L
-- **R24 The parent's README as a front door**: a Lab-made block between markers in a parent's README lists each child
-  as a card linking to its repo (SVG banners and badges for the look: GitHub allows no CSS or JS); regenerated when
-  children join or leave, the rest of the README untouched.
-  - Size: M
-- **R25 Import the existing idea folders**: the old Lab folder's business, story, art, music and software idea
-  folders become Lab projects (or orbs, R17), with a summary to approve first. Then the Lab-root setting moves from
-  "The New Lab" to the real one.
-  - Decided (2026-11-30): no bulk import yet. Aaron adds projects one at a time and keeps the Lab folder clean; after
-    about four exist and work, the rest can go automatically with Claude's help. FL Studio's loose `.flp` files get
-    wrapped into one folder per song, and shared folders (`Audio`, `Backup`, `Assorted`) are asked about one by one.
-  - Size: M
-- **R48 NEW PROJECT picks the folder**: choose where the Lab folder goes, a container under the type's home (e.g.
-  `Media/Music/FL Studio` next to `Media/Music/MyMusicApp`), not only the home itself. Today: make it, then drag the
-  folder; the card follows (1.12.0).
-  - Size: S
-
-### J — Music projects (on group repos, R29)
-- **R26 New Bitwig project**: from a template or blank, makes the song folder in its group and opens Bitwig there
-  (Bitwig saves new recordings into the song folder, so they stay OneDrive files).
-  - Size: S
-- **R27 Cull and clean**: list songs by last opened and status, archive the impulsive ones in a few clicks (R32).
-  - Size: M
-- **R34 Song metadata**: status (idea, sketch, in progress, mixing, released, archived), BPM, key, tags, in the
-  song's own catalyzer.json; the index and the cull view read them.
-  - Size: S
-- **R35 Freeze a song**: for a finished or abandoned song: collect outside samples into the folder, bounce a stereo
-  master and stems to WAV, record the plugins used in its notes, zip the folder to cold storage, mark it archived.
-  - Size: M
-- **R36 Idea inbox**: voice memos and phone recordings that become a song folder in one click.
-  - Size: S
-- Later, in a Business project: releases (distributor, cover art, dates).
-
-### N — Standard projects and app containers (agreed 2026-11-30)
-Two ways a project enters The Lab. Builds on 1.12.0 (markers, found by id, logged moves) and the group repos.
-- **R49 Add a folder as a project** (standard: one folder, one project): + → Add project → pick a folder in the Lab;
-  The Lab writes or updates its `project.lab`, guesses the type from the home it's in (changeable), then a sanity
-  check lists what's inside, all ticked as part of it; anything that looks like its own project (a marker, its own
-  DAW file) is flagged: part of it, make it a subproject, or leave it out (leaving out only stops counting it).
-  - Size: S
-- **R50 App profiles**: reusable settings per app, not per container: app (exe or process name), key file pattern
-  (newest wins), name from (key file / folder / ask), ignore patterns (auto-backups, temp), loose files (wrap, the
-  strong default, or leave), layout (flat / year / album / genre / your own), watch (folder, process, both), full
-  scan (off / hourly / daily), settle (app closed, else 2 min quiet), backup (git key files on app close; zip the
-  whole folder monthly). Built in: Bitwig, FL Studio, Ableton; copy and edit, or make one for any app.
-  - Decided: profiles live in TheLab's `lab.json` (they follow Aaron to other PCs).
-  - Size: M
-- **R51 App containers**: a folder whose `project.lab` says `kind: container` and `profile: <app>`; it is a group repo
-  with a profile (no third concept). Its songs / files are **ideas**: a marker with `status: idea`, no docs, no card.
-  Flow: the app saves into the container's `New` folder (set once as the app's default save location) → settle →
-  name it from the key file, wrap loose files (only the key file and files with the same stem; never while the app
-  runs; first wrap a dry run, check it opens) → file it once into its layout folder (`2026\`), logged with undo →
-  git commits the key files → the card shows NEW n, a list by last opened, and KEEP / PROMOTE / CULL per idea.
-  - Decided: an idea moves once, right after it settles, never later (the app's recent-files list breaks once); the
-    card's OPEN (launch the app with the file) is the normal way back in. A flat layout never moves anything.
-  - Decided: no alert per idea; at most a daily digest; culling to `_Archive` is only ever suggested.
-  - Decided: the separate re-org tool is scrapped; re-sorting old files is R25's import, with an approval summary.
-  - Open: promote moves the song out into a standard project folder, or keeps it in place and adds docs?
-  - Open: album layout needs a choice at filing time (ask then, or file by year and drag into an album later?).
-  - Replaces R26 (New Bitwig project: the card's NEW button opens the app in the container) and feeds R27, R34, R36.
-  - Size: L
-
 ### L — Agents and pipelines in The Lab (talked through 2026-11-29)
 The ladder: chat → skills → agents → scheduled tasks → orchestrated pipelines. Build each rung only when the one
 below is trusted. A project's CLAUDE.md is already an agent's briefing; the link is already the execution channel;
@@ -179,7 +87,7 @@ lists can be CSV. OneNote stays for now, until R44 backs it up as text.
   - Size: M
 - **R44 OneNote, backed up as text, automatically**: Microsoft Graph's OneNote API (delegated Notes.Read, added to
   the Azure app "The Lab") reads every notebook, section and page; The Lab converts each page to Markdown (images
-  saved beside it) into `The Lab\_Vault\OneNote\<notebook>\<section>\<page>.md`, on a schedule. At worst, the raw text
+  saved beside it) into `<File Cabinet>\OneNote\<notebook>\<section>\<page>.md` (a folder Aaron picks), on a schedule. At worst, the raw text
   of everything is always there.
   - Size: M
 - **R45 Move notebooks into The Lab**: from R44's export, pick notebooks / sections and turn them into Lab projects
@@ -207,31 +115,7 @@ lists can be CSV. OneNote stays for now, until R44 backs it up as text.
 - **R6 Drag to reorder cards** (today: move to front, and `Order` in settings).
   - Size: S
 
-### F — The Lab
-- **R11 Type templates** (the types themselves shipped in 1.6.0): type-specific extra docs (e.g. Literature: characters,
-  timeline) and each type's backup rule.
-  - Size: M
-- **R12 The Lab folder** (the NEW PROJECT slice and the LAB button shipped in 1.6.0; the rest stays here): NEW PROJECT also creates the project's folder in the OneDrive Lab, and the card gets a
-  **LAB** button that opens it. Non-git projects (only a Lab folder with a `catalyzer.json` and NOTES) show as cards
-  too, and The Lab scans the Lab folder like `source\repos`.
-  - Decided: the Lab root is a setting (default: `OneDrive\The Lab`); never put a git repo inside it.
-  - Size: M
-- **R13 Backups per type**: each type's rule runs on a schedule, e.g. software: zip the source (without `.git`,
-  build outputs and `_devSpace`) into its Lab folder weekly, keeping the last N.
-  - Size: M
-- **R14 Focus mode**: pin up to 3 active projects; every other card dims to PARKED (still searchable, still
-  syncing notes). Parked is not dead.
-  - Size: S
-- **R15 Files view**: a card's drawer shows its Lab folder's files next to its git state, so one card answers
-  "where is everything for this project".
-  - Size: M
-- **R16 The rename**: the app, window, install folder and Start menu entry become **The Lab**; Catalyzer is the
-  repo / GitHub component inside it. Settings and plugins carry over.
-  - Open: whether the GitHub repo is renamed too (GitHub redirects old links), and a new name for the "VM / lab chat"
-    in principles 04 so the two don't clash.
-  - Size: M
-
-### G — The idea library
+### G — The idea library (now R57's look: the orbs are Lab ideas, .md files in `Ideas\`)
 - **R17 The library of orbs**: every idea (including the existing folders of story, business, art and song ideas)
   sits on a shelf as a softly glowing orb. Pick one up and it becomes active and brightens; work on it and it grows
   more intricate and lit; put it back and it keeps everything done to it. Only a few orbs in hand at once (R14).
@@ -279,17 +163,25 @@ lists can be CSV. OneNote stays for now, until R44 backs it up as text.
   - Size: M
 
 ## Decided against — don't bring back
-- One repo per song (or per small content project) — a thousand repos in eight years; group repos instead —
-  2026-11-29
+- The 1.x Lab (chunks F, H, I, J, K, N): group repos (Music Years / Albums / Misc, Business / Hardware / Records one
+  history each), git reading straight from OneDrive, group sync, the `TheLab` repo, `_Vault`, `project.lab` markers
+  with a folder watcher and move offers, per-type homes, "every project has a repo", GitHub topics `lab-*`, the
+  board import pick — replaced by the spec (`docs/design/LAB.md`): a project is a folder with `_Catalyzer`, git only
+  for code (or when asked), nothing enters on its own; removed from the code in 2.0.3 — 2026-11-30
+- Retire-or-remove deleting a local clone or a Lab folder — the spec never deletes; Scrap (R53) moves to `_Scrapped`
+  — 2026-11-30
+- `_Inbox` and `_Archive` at the Lab's root — `[+] Unsorted` folders and `_Scrapped` do those jobs — 2026-11-30
+- One repo per song (or per small content project) — a thousand repos in eight years; a song is a folder, git only
+  when asked — 2026-11-29, updated 2026-11-30
 - A shared helper queue with MAWP's helper (`_Helpers`) — scrapped by Aaron; the link replaced it — 2026-11-22
 - Automating the Claude desktop app through `claude://` links — they only prefill prompts and always ask before
   using a folder; scheduled tasks (Morning brief) do the job — 2026-11-23
 - Being a code editor or a git client — Catalyzer launches the real ones and shows state — 2026-11-22
-- A custom backend database or file sync — GitHub (code) and the OneDrive Lab folder (files) are the backends;
-  The Lab uses them, it never syncs files itself. A database may only ever be a cache rebuilt from the files
-  (R18) — 2026-11-22, updated 2026-11-29
-- A `.git` folder inside OneDrive — OneDrive syncing it corrupts repos; code lives in `source\repos`; a group repo
-  keeps its git directory there too and only a one-line `.git` pointer file in OneDrive (R30) — 2026-11-29
+- A custom backend database or file sync — the OneDrive Lab folder is the backend (files, and each code project's
+  history as one bundle); The Lab uses OneDrive's sync, it never syncs files itself. A database may only ever be a
+  cache rebuilt from the files (R18) — 2026-11-22, updated 2026-11-30
+- A `.git` folder inside OneDrive — OneDrive syncing it corrupts repos; code lives in `source\repos`, its history
+  goes to OneDrive as one bundle file — 2026-11-29, updated 2026-11-30
 - A hard dependency on Nexus — Nexus only arrives through a plugin — 2026-11-22
 - Notes as a shared to-do list (Inbox / Next up / Ideas / Bugs / Done, written by chats too) — NOTES is Aaron's
   alone; Claude's list is HANDOFF, agreed ideas are ROADMAP (principles 5.0.0) — 2026-11-24

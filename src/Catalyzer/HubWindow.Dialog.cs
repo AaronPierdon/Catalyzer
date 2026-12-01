@@ -33,7 +33,7 @@ namespace Catalyzer
         internal void SnapshotDialogs(int which)
         {
             CloseNotes(); CloseFeed(); ClosePrompt();
-            if (which == 1) Welcome(); else if (which == 3) ImportDialog(null); else NewProject();
+            if (which == 1) Welcome(); else NewProject();
         }
         private Action _dialogEsc;
 

@@ -82,7 +82,7 @@ namespace Catalyzer.Lab
         public static string CategoryPath(string type)
         {
             var t = LabTypes.Find(type) ?? LabTypes.Find("software");
-            return (t.DefaultHome ?? t.Label).Replace('/', Path.DirectorySeparatorChar);
+            return t.Label;
         }
 
         // ------------------------------------------------------------------ the marker

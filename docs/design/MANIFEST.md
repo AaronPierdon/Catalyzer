@@ -20,48 +20,32 @@ Put a `catalyzer.json` in a project's root folder. Every key is optional, and co
 }
 ```
 
-## The Lab — what it is and where it sits
+## Catalyzer's keys in a repo
 ```jsonc
-"id": "moss-hw",        // stable, unique on the board: a-z 0-9 and hyphens (never changes once set)
-"type": "hardware",     // software | hardware | literature | art | video | music | business | organization | collection
-"parent": "moss",       // the id of the project it sits inside (none = top level)
-"group": "year",        // only on a group repo: what kind (year, album, genre, series, universe, channel, area, misc)
-"lab": "Hardware/MOSS-HW", // its Lab folder, relative to the Lab root (Settings → The Lab): <Type>/<name>
-"code": false           // has code: src/, tools/, ARCHITECTURE and the build buttons
+"id": "moss-controller", // stable: a-z 0-9 and hyphens (never changes once set); New code project writes it
+"type": "software",      // the project's type (a code repo is Software)
+"code": true             // has code: src/, tools/, ARCHITECTURE and the build buttons
 ```
-- The Lab writes these: NEW PROJECT, and the LAB chip / the card's menu (type, parent, Lab folder). Each change
-  rewrites the file atomically, keeps every other key, commits `catalyzer.json` alone and pushes it.
-- Hand-written comments (`//`, `/* */`) don't survive such an edit, so The Lab refuses to edit a file that has
-  them and says so. A file it can't read is never overwritten.
-- `parent` can't make a loop (a project inside its own descendant). An unknown `type`, a malformed `id` or `parent`,
-  or a `lab` value with a path in it is ignored.
-- The repo is tagged on GitHub with `lab-<type>` and `lab-in-<parent>`; other topics are left alone.
-- New Lab folders go in their type's **home** (Settings → The Lab → per type; default the type's label, e.g. set Music
-  to `Media/Music`). A single folder name (1.6.0) still works.
-- **Folders and projects (1.12.0, Aaron 2026-11-30).** The Lab folder's tree is Aaron's: any folder is a container;
-  a folder holding a **marker** is a project, and everything under it is its assets or subprojects. Markers:
-  `project.lab` (a small JSON file: `id`, `name`, `type`, `repo`) in the Lab folder of a project with its own repo,
-  written by The Lab once the folder exists; a member's `catalyzer.json` inside a group. Not `catalyzer.json` for
-  own-repo Lab folders: a group treats any sub-folder with one as a member. The Lab's own folders (`_x`, `.x`,
-  `[+] x`) are never projects and never searched.
-  - Projects are found **by id, not path**: move a Lab folder anywhere inside the Lab and the card follows (its `lab`
-    key is rewritten and committed). Not found: the LAB chip says LAB MISSING (LOCATE / FORGET).
-  - **Nesting is parentage:** a Lab folder inside another project's Lab folder sets `parent` to that project (the
-    folder wins). A `parent` between folders that live apart is just a link.
-  - Two folders with one id (a copy): The Lab asks, then gives the copy its own id (its `project.lab` is rewritten).
-  - A type or parent change offers to move the Lab folder (to the parent's Lab folder, else the type's home); moved
-    by hand into another type's home, it asks whether the type changes. Moves are logged in
-    `%LOCALAPPDATA%\Catalyzer\lab-moves.json` with an undo on the LAB chip; "leave it here" is remembered there too.
-  - Groups and their members don't move this way (their git folder points at them by a relative path): Stage 2, R23.
-- **The Lab's settings** live in TheLab's `lab.json` → `settings`: `types.<type>` (`storage` group|repo, `kind`,
-  `folders`, `tracked`), `homes.<type>` (a Lab path such as `Media/Music`) and `sync` (`minutes`, `atStart`, `apps`). A group's `.gitignore` has The Lab's part above
-  the marker line and yours below it.
-- **Kinds:** `year`, `album`, `genre`, `series`, `universe`, `channel`, `area`, `misc`, and `all` (one group for the
-  whole type: Business, Hardware, Records). Paths: `Music/Years/2026`, `Music/Albums/<name>`, `Music/Misc`,
-  `Business`. Repo names: `Music-2026`, `Music-Album-<name>`, `Music-Misc`, `Business`.
-- **Group repos:** the group's own catalyzer.json (at its OneDrive folder's root) has `group`; each member is a
-  sub-folder with its own catalyzer.json (`id`, `type`, `parent` = the group's id) and `notes.md`. The group's
-  `.gitignore` is The Lab's allowlist (R30): add lines with the group chip's *Track files…*, or by hand.
+- Older repos may still carry `parent`, `lab` or `group` (Catalyzer 1.x): they're ignored, and harmless.
+- An edit rewrites the file atomically and keeps every other key. Hand-written comments (`//`, `/* */`) wouldn't
+  survive an edit, so Catalyzer refuses to edit a file that has them and says so. A file it can't read is never
+  overwritten.
+
+## A Lab project's marker: `_Catalyzer\catalyzer.json`
+A folder under `<Lab>\Projects\` is a project when it has `_Catalyzer\catalyzer.json` (spec: `docs/design/LAB.md`).
+Catalyzer writes it (Add to The Lab, New Lab project); you don't need to touch it.
+```jsonc
+{
+  "schema": 1,
+  "id": "mawp-3f9a2c",             // made once, never changes
+  "name": "MAWP",
+  "type": "software",              // a category: art business games hardware literature music organization photography records software video
+  "description": "Music, video and book player",
+  "created": "2026-11-30T18:40:00-05:00",
+  "git": true,                     // its history is in this _Catalyzer folder
+  "repo": "MAWP"                   // code projects: the repo's folder name in the source folder (the same on every PC)
+}
+```
 
 ## `app` — where an installable app lives (the UPDATE chip)
 ```jsonc

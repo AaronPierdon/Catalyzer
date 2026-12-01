@@ -20,7 +20,7 @@ namespace Catalyzer.Tests
         public LabV2Tests() { Directory.CreateDirectory(Lab); Directory.CreateDirectory(Src); }
         public void Dispose() { try { foreach (var f in Directory.GetFiles(_tmp, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal); Directory.Delete(_tmp, true); } catch { } }
 
-        private static string Git(string dir, string args) => GroupTests.Git(dir, args);
+        private static string Git(string dir, string args) => TestGit.Run(dir, args);
 
         private string NewRepo(string name, bool github = false)
         {

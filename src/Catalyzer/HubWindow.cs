@@ -306,8 +306,9 @@ namespace Catalyzer
             if (d.ShowDialog(this) != true) return;
             var dir = d.FolderName;
             bool isRepo = System.IO.Directory.Exists(System.IO.Path.Combine(dir, ".git")) || System.IO.File.Exists(System.IO.Path.Combine(dir, Projects.ManifestName));
-            if (!isRepo) { ImportDialog(dir); return; }   // a folder of projects: pick which ones join the board
-            Prefs.Save(p => { if (!p.Extra.Contains(dir, StringComparer.OrdinalIgnoreCase)) p.Extra.Add(dir); p.Hidden.RemoveAll(h => string.Equals(h, dir, StringComparison.OrdinalIgnoreCase)); });
+            // a folder of projects becomes a source folder (every repo in it is a card); one project joins on its own
+            if (!isRepo) Prefs.Save(p => { if (!p.Roots.Contains(dir, StringComparer.OrdinalIgnoreCase)) p.Roots.Add(dir); });
+            else Prefs.Save(p => { if (!p.Extra.Contains(dir, StringComparer.OrdinalIgnoreCase)) p.Extra.Add(dir); p.Hidden.RemoveAll(h => string.Equals(h, dir, StringComparison.OrdinalIgnoreCase)); });
             Say(isRepo ? "ADDED PROJECT  " + dir.ToUpperInvariant() : "SCANNING FOLDER  " + dir.ToUpperInvariant());
             _board.Rescan();
         }

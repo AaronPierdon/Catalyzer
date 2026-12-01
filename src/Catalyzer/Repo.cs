@@ -228,7 +228,7 @@ namespace Catalyzer
             if (s.Kind == Kind.Busy) { pullNo = pushNo = "GIT IS BUSY"; }
             else if (conflict) { s.Kind = Kind.Conflict; s.Why = (s.InProgress != null ? s.InProgress + " IS IN PROGRESS" : "CONFLICTS") + "  //  FINISH IT IN VISUAL STUDIO'S GIT WINDOW"; pullNo = pushNo = "RESOLVE THE CONFLICT FIRST"; }
             else if (s.Branch == null) { s.Kind = Kind.Detached; s.Why = "NOT ON A BRANCH (DETACHED HEAD)  //  PICK A BRANCH IN VISUAL STUDIO"; pullNo = pushNo = "NOT ON A BRANCH"; }
-            else if (!s.HasOrigin) { s.Kind = tracked || s.Changes.Count > 0 ? Kind.Changes : Kind.NoRemote; s.Why = "NOT IN ONEDRIVE YET  //  SET THE LAB FOLDER AND TURN THE VAULT ON (SETTINGS → THE LAB)"; pullNo = pushNo = "NO VAULT YET"; }
+            else if (!s.HasOrigin) { s.Kind = tracked || s.Changes.Count > 0 ? Kind.Changes : Kind.NoRemote; s.Why = "NO REMOTE  //  ADD IT TO THE LAB (RIGHT-CLICK THE CARD) TO KEEP ITS HISTORY IN ONEDRIVE"; pullNo = pushNo = "NO REMOTE"; }
             else if (s.Upstream != null && !s.HasUpstream && s.Outgoing.Count == 0)
             {
                 // GitHub had this branch and deleted it (say, merged), and nothing here is new: pushing would bring it back

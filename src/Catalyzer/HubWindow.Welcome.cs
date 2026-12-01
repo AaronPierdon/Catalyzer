@@ -16,7 +16,7 @@ namespace Catalyzer
         private void Welcome()
         {
             var d = Dialog("Welcome to Catalyzer", 640);
-            d.Body.Children.Add(Para("Every project you make, on one board: code and documents in its GitHub repo, files of every other kind in its Lab folder in OneDrive. Three quick things first.", 14, "CzTextBrush"));
+            d.Body.Children.Add(Para("Every project you make, on one board: The Lab in OneDrive holds your ideas, projects and products; the CODE tab shows every repo on this PC. Three quick things first.", 14, "CzTextBrush"));
 
             // 1. projects folder
             d.Body.Children.Add(Caption("1  //  where your projects live"));

@@ -160,9 +160,6 @@ namespace Catalyzer
 
             // ---------------- FOLDERS
             b.Children.Add(Section("Project folders", Prefs.Value.Roots.Count + Prefs.Value.Extra.Count + " FOLDERS"));
-            var imp = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
-            imp.Children.Add(new CzButton("IMPORT…", () => { Drawer(false); ImportDialog(null); }, "\uE8B7", height: 28, tip: "PICK WHICH REPOS IN THE SOURCE FOLDER ARE ON THE BOARD") { Margin = new Thickness(0, 0, 8, 8) });
-            b.Children.Add(imp);
             b.Children.Add(Note("Every git repo (or folder with a catalyzer.json) inside these shows as a card. 'archives' is never scanned."));
             foreach (var r in Prefs.Value.Roots.ToList()) b.Children.Add(PathRow(r, "SCAN", () => { Prefs.Save(p => p.Roots.Remove(r)); _board.Rescan(); BuildSettings(); }));
             foreach (var r in Prefs.Value.Extra.ToList()) b.Children.Add(PathRow(r, "PROJECT", () => { Prefs.Save(p => p.Extra.Remove(r)); _board.Rescan(); BuildSettings(); }));

@@ -10,7 +10,8 @@ using System.Text.Json.Nodes;
 namespace Catalyzer.Lab
 {
     /// <summary>
-    /// The Lab's keys in a project's catalyzer.json (docs/design/MANIFEST.md → The Lab): id, type, parent, lab, code.
+    /// Catalyzer's keys in a code repo's catalyzer.json (docs/design/MANIFEST.md): id, type, code. (A Lab project's own
+    /// marker is _Catalyzer\catalyzer.json, written by <see cref="LabV2"/>.)
     /// Edits keep every other key and its order; the file is written atomically (temp file + replace), so a crash never
     /// leaves half a manifest. Comments in a hand-written file don't survive an edit (System.Text.Json drops them):
     /// <see cref="HasComments"/> lets the UI say so first.
@@ -18,7 +19,7 @@ namespace Catalyzer.Lab
     public static class LabManifest
     {
         public const string FileName = "catalyzer.json";
-        public const string KeyId = "id", KeyType = "type", KeyParent = "parent", KeyLab = "lab", KeyCode = "code", KeyGroup = "group";
+        public const string KeyId = "id", KeyType = "type", KeyCode = "code";
 
         private static readonly JsonDocumentOptions ReadOpt = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
         private static readonly JsonSerializerOptions WriteOpt = new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -71,7 +72,7 @@ namespace Catalyzer.Lab
         /// <summary>name and description first, then the Lab keys, then everything else as it was.</summary>
         private static JsonObject Order(JsonObject o)
         {
-            var first = new[] { "name", "description", KeyId, KeyType, KeyGroup, KeyParent, KeyLab, KeyCode };
+            var first = new[] { "name", "description", KeyId, KeyType, KeyCode };
             var n = new JsonObject();
             foreach (var k in first) if (o.TryGetPropertyValue(k, out var v)) n[k] = v?.DeepClone();
             foreach (var kv in o) if (!first.Contains(kv.Key)) n[kv.Key] = kv.Value?.DeepClone();
@@ -92,29 +93,7 @@ namespace Catalyzer.Lab
 
         // ------------------------------------------------------------------ reading the Lab keys from the scanned manifest
 
-        /// <summary>A project's Lab facts, read from the raw key → value map Projects.Read keeps (Project.Extra).</summary>
-        public sealed class Facts
-        {
-            public string Id, Type, Parent, Lab, Group;
-            public bool? Code;
-        }
-
-        public static Facts Read(IReadOnlyDictionary<string, string> extra)
-        {
-            string X(string k) => extra != null && extra.TryGetValue(k, out var v) && !string.IsNullOrWhiteSpace(v) ? v.Trim() : null;
-            var f = new Facts
-            {
-                Id = LabTypes.IsId(X(KeyId)) ? X(KeyId) : null,
-                Type = LabTypes.Find(X(KeyType))?.Id,
-                Parent = LabTypes.IsId(X(KeyParent)) ? X(KeyParent) : null,
-                Lab = LabTypes.LabPath(X(KeyLab)),
-                Group = X(KeyGroup) is string g && System.Text.RegularExpressions.Regex.IsMatch(g, "^[a-z]{2,20}$") ? g : null,
-            };
-            if (X(KeyCode) is string c && bool.TryParse(c, out var b)) f.Code = b;
-            return f;
-        }
-
-        /// <summary>The "lab" value is a single folder name under the Lab root: no paths, nothing that climbs out.</summary>
+        /// <summary>A single safe folder name: no paths, nothing that climbs out, nothing Windows or OneDrive refuses.</summary>
         public static string LabFolderName(string v)
         {
             if (string.IsNullOrWhiteSpace(v)) return null;

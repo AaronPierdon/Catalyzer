@@ -22,13 +22,13 @@ user is in [SUMMARY.md](SUMMARY.md). Contracts other code depends on are in `des
 | Part | Folder / project | Owns |
 |---|---|---|
 | **App** | `src/Catalyzer` | window, board, cards, drawers (settings, notes, feed, GitHub), dialogs (welcome, new project, cleanup), theme layer, tray, plugin host |
-| **The Lab** | `src/Catalyzer/Lab/` + `HubWindow.Lab.cs`, `HubWindow.NewProject.cs` | project types, the Lab keys in `catalyzer.json`, OneDrive, NEW PROJECT's pipeline; the LAB button, chip and settings |
-| **Tests** | `tests/Catalyzer.Tests` | xUnit: The Lab's rules and whole NEW PROJECT runs against throwaway folders and bare repos; a cloud test on the PC |
+| **The Lab** | `src/Catalyzer/Lab/` + `HubWindow.Lab.cs`, `HubWindow.LabV2.cs`, `HubWindow.NewProject.cs` | The Lab (spec `docs/design/LAB.md`): layout, project markers, Add to The Lab, the history bundle as a git remote, New Lab / code project, OneDrive sign-in |
+| **Tests** | `tests/Catalyzer.Tests` | xUnit against throwaway folders and bare repos: The Lab (layout, add, new, break, GET), two PCs sharing a bundle, New code project, manifests, names |
 | **SDK** | `src/Catalyzer.Sdk` | the plugin API (API 5): themes, card actions and badges, project sources, background work, feeds, plugin settings. Add-only |
 | **NexusPlugin** | `plugins/Catalyzer.Nexus` | the live Nexus theme (through `NexusPublicApi`) and the NEXUS button |
 | **LinkPlugin** | `plugins/Catalyzer.Link` | LINK per card: a hidden Windows terminal through a mailbox in the repo |
 | **HelpersPlugin** | `plugins/Catalyzer.Helpers` | a project's long-running scripts (`helpers` in `catalyzer.json`) |
-| **Principles** | `principles/` | the Catalyzer Development Principles and the templates NEW PROJECT copies. Docs only, versioned in `principles/VERSION` |
+| **Principles** | `principles/` | the Catalyzer Development Principles and the templates New code project copies. Docs only, versioned in `principles/VERSION` |
 | **tools** | `tools/` | `install.ps1` (Release → `%LOCALAPPDATA%\Programs\Catalyzer`, principles bundled), `uninstall.ps1`, `snap.ps1` |
 
 The app never references a plugin or Nexus. Plugins only see the SDK.
@@ -48,28 +48,23 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 | `Board` | `Board.cs` | the project list, rescans, the folder watcher |
 | `Projects` | `Projects.cs` | finding projects, reading `catalyzer.json`, reading git |
 | `ProjectCard` | `ProjectCard.cs` | one card: header, git line, activity, badges, buttons |
-| `HubWindow` (partial: `.Settings` `.Work` `.Feed` `.Notes` `.GitHub` `.NewProject` `.Welcome` `.DevSpace` `.Dialog`) | `HubWindow*.cs` | the window and everything on it |
+| `HubWindow` (partial: `.Settings` `.Work` `.Feed` `.Notes` `.GitHub` `.NewProject` `.Welcome` `.DevSpace` `.Dialog` `.Lab` `.LabV2`) | `HubWindow*.cs` | the window and everything on it |
 | `Notes` | `Notes.cs` | reading and editing `docs/NOTES.md`, and syncing it (NOTES.md only) |
 | `NotesCache` | `NotesCache.cs` | the notes backups: snapshot each new version, cap the size, purge projects that left |
 | `Repo` | `Repo.cs` | whole-repo git: where it stands (`State`, `Kind`, block reasons), and safe `Pull` / `Push` / `CommitFiles` |
 | `HubWindow.Git` | `HubWindow.Git.cs` | the GIT chip, the git drawer, FETCH ALL, Visual Studio on Git Changes |
 | `HubWindow.Apps` | `HubWindow.Apps.cs` | UPDATE / INSTALL on each app's card: repo `<Version>` vs installed exe, runs the app's `tools\install.ps1` hidden |
 | `HubWindow.Update` | `HubWindow.Update.cs` | the UPDATE chip: repo version vs running version, runs `tools\install.ps1 -Log` hidden |
-| `GitHub` | `GitHub.cs` | GitHub REST (repos, create, `Has`, `SetLabTopics`) and hidden git for clone / push |
-| `LabTypes` | `Lab/LabTypes.cs` | the nine types and their Lab starter folders; name rules, ids (slugs), loop checks, topics |
-| `LabManifest` | `Lab/LabManifest.cs` | the Lab keys in `catalyzer.json`: read tolerantly, edit atomically keeping other keys |
-| `OneDrive` | `Lab/OneDrive.cs` | MSAL sign-in, Graph calls (item by path, create folder, children) with retries, local ↔ OneDrive paths |
-| `LabCreate`, `LabFolder`, `LabRoot` | `Lab/LabCreate.cs` | NEW PROJECT without UI: checks, templates by type, commit, GitHub, topics, the Lab folder (cloud first) |
-| `GroupRepo` | `Lab/GroupRepo.cs` | a group repo: create (separate git dir + relative pointer + allowlist), members, sync, attach, track, size |
-| `LabV2` | `Lab/LabV2.cs` | 2.0.0's Lab: layout, the `_Catalyzer\catalyzer.json` marker, scan of Projects\, Add to The Lab, New Lab project, zip, break the GitHub link, GET |
-| `Vault` | `Lab/Vault.cs` | one git bundle per project in `<Lab>/_Vault` (verified, swapped in atomically, skipped when refs haven't moved, refused when the bundle has commits this repo lacks), monthly copies, loose doc copies, restore; the bundle as the `vault` git remote (Attach, Track, Push, Get, Adopt, List) |
-| `LabSettings` | `Lab/LabSettings.cs` | per-type and sync settings: tolerant JSON, safe values only, defaults from LabTypes |
-| `LabRepo` | `Lab/LabRepo.cs` | TheLab repo: lab.json + index.json, written on change, committed alone |
-| `LabIndex`, `LabMarker`, `LabMove` | `Lab/LabIndex.cs` | the Lab's projects by marker (`project.lab` / a member's catalyzer.json), wherever they sit; the marker; checked, logged, undoable folder moves |
-| `HubWindow.LabFind` | `HubWindow.LabFind.cs` | reconciles cards with the index (watcher + every rescan): follows moved folders, LAB MISSING + LOCATE, copies, nesting = parent, move offers |
-| `LabRemove` | `Lab/LabRemove.cs` | retire or remove: the plan, its summary, the steps (the outside world passed in, so tests fake it) |
-| `HubWindow.Groups` | `HubWindow.Groups.cs` | group cards (a project source over `<Lab>/<Type>/*`), the GROUP chip, sync triggers, the Lab repo, the REMOVE dialog |
-| `HubWindow.Lab` | `HubWindow.Lab.cs` | the LAB button and chip, type / parent changes, Settings → The Lab, the welcome's step 3 |
+| `GitHub` | `GitHub.cs` | GitHub REST (repos, create, `Has`, retire) and hidden git for clone / push |
+| `LabTypes` | `Lab/LabTypes.cs` | the project types (= flat category folders) and their starter folders; name rules, ids (slugs) |
+| `LabManifest` | `Lab/LabManifest.cs` | Catalyzer's keys in a repo's `catalyzer.json` (id, type, code): edit atomically keeping other keys |
+| `OneDrive` | `Lab/OneDrive.cs` | MSAL sign-in, Graph item by path (is the Lab folder in the cloud), local ↔ OneDrive paths |
+| `LabCreate`, `LabRoot` | `Lab/LabCreate.cs` | New code project without UI: checks, templates, first commit, GitHub if asked; `LabRoot` = the Lab folder's place in OneDrive |
+| `LabV2` | `Lab/LabV2.cs` | The Lab: layout (`Ensure`), the `_Catalyzer\catalyzer.json` marker, `Scan` of Projects\, `AddRepo`, `NewProject`, `Zip`, `BreakGitHub`, `Get`, `ScrappedSize` |
+| `Vault` | `Lab/Vault.cs` | a code project's history as one git bundle in its `_Catalyzer` folder (`BackupTo`: verified, swapped in atomically, skipped when refs haven't moved, refused when the bundle has commits this repo lacks), monthly copies, doc copies, `Restore`; the bundle as the `vault` git remote (`AttachBundle`, `AdoptBundle`, `Track`, `Push`, `Get`) |
+| `LabSettings` | `Lab/LabSettings.cs` | The Lab's one setting (new code projects on GitHub or not), tolerant JSON |
+| `HubWindow.Lab` | `HubWindow.Lab.cs` | OneDrive sign-in, choosing the Lab folder, the LAB button, Settings → The Lab's setup, the welcome's step 3 |
+| `HubWindow.LabV2` | `HubWindow.LabV2.cs` | the LAB / CODE tabs and filter, the LAB chip and menu, Add to The Lab, Break the GitHub link, GET, New Lab project, `AutoSync` |
 | `PluginHost` | `Plugins.cs` | loads plugins, implements `ICatalyzerHost` |
 | `ThemeService`, `Cz` | `Theme.cs`, `Controls.cs` | theme roles as `Cz*` resources; the drawn controls (Glass, CzButton, Chip, CzMenu…) |
 | `Prefs`, `Log` | `Prefs.cs` | settings.json; the log (rolls at 1 MB) |
@@ -110,37 +105,25 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
    git and notes state.
 5. A 15-minute timer and FETCH ALL fetch every repo, three at a time.
 
-### NEW PROJECT (The Lab)
-1. The dialog fills a `LabCreate.Plan`. A chosen parent without an id gets one first (its `catalyzer.json`, committed).
-2. `LabCreate.Run`: `CheckLocal` (name, folder free, type, principles, parent, Lab set) and `CheckRemote` (GitHub
-   `Has`, the Lab folder free, in the cloud when signed in). Nothing is made until all pass.
-3. `Scaffold` copies the templates by type (`CLAUDE.docs.md` and no `src`/`tools`/ARCHITECTURE without code), then
-   `LabManifest.Set` writes `id`, `type`, `parent`, `lab`, `code`.
-4. `git init`, first commit; GitHub `Create` (private by default) and push; `SetLabTopics` (a failure is a warning).
-5. `LabFolder.Create`: signed in → Graph creates `<Lab>/<name>` and the starter folders (reusing any that exist);
-   else the synced local copy. A failure here is a warning: the project stays, the LAB chip can make it later.
+### New code project
+1. The dialog fills a `LabCreate.Plan` (name, one line, GitHub or not).
+2. `LabCreate.Run`: `CheckLocal` (name, folder free, principles) and `CheckRemote` (GitHub `Has`, only if GitHub is
+   on). Nothing is made until all pass.
+3. `Scaffold` copies the templates; `LabManifest.Set` writes `id`, `type`, `code`. `git init`, first commit; GitHub
+   `Create` (private by default) and push if asked.
+4. *Add to The Lab* switched on: `LabV2.AddRepo` (below). Then the Claude hand-off.
 
-### Changing type or parent
-`ApplyLab` refuses a manifest with comments or one it can't read, gives ids to whoever lacks one, refuses loops
-(`LabTypes.MakesLoop` over the board's id → parent map), writes the keys, commits `catalyzer.json` alone through
-`RunGit` (`Repo.CommitFiles`, then `Push` if there's a remote), retags the GitHub topics, and rescans. Then (1.12.0)
-if the Lab folder isn't under where its parent's Lab folder or its type's home says, `OfferLabMove` shows from → to;
-`LabMove.Make` checks it (exists, no clash, not into itself, not a group or inside one, not the Lab's own folders,
-6 folders deep at most), `LabMove.Run` checks again and renames (an open file makes Windows refuse: nothing moves),
-logs it, and the `lab` key follows.
-
-### Finding projects in the Lab folder (1.12.0)
-`LabResolve` runs 3 s after any board change and after any folder event under the Lab root (a `FileSystemWatcher`).
-It scans the Lab with `LabIndex.Scan` (off the UI thread; skips `_ . [+]` folders and links; 30,000 folders at most),
-then for each card with a `lab` key: there → stamp `project.lab` if missing, and the nesting check; gone → the one
-folder carrying its id becomes its `lab` (committed), or it's LAB MISSING. Duplicated ids ask once per copy. It never
-runs under `--snapshot`. `GroupRepo.FindGroups` now uses the same index, so groups are found under any home.
-
-### Group sync
-`GroupRepo.Sync` (one at a time per group): `fetch` → if GitHub is ahead, `reset --mixed @{u}` (HEAD moves, no file
-changes: OneDrive already brought them; a diverged HEAD is kept as `refs/lab-backup/<time>`) → `add -A` (retried while
-OneDrive holds a lock) → commit what differs → push (one more round if GitHub moved meanwhile). Offline: commit now,
-push next time. Triggered at the first scan, every 10 minutes, 5 s after Bitwig's process goes away, and by hand.
+### Add to The Lab, and sync
+1. `LabV2.AddRepo` makes `<Lab>\Projects\Software\<repo>` (refused when a folder by that name holds something
+   else), its starter folders, `_Catalyzer\catalyzer.json` and a README.
+2. `Vault.AdoptBundle`: the `vault` remote points at `_Catalyzer\<Name>.bundle`, `BackupTo` writes it (with doc
+   copies), `fetch vault`, and the branch's upstream becomes `vault/<branch>`. GitHub (`origin`) stays.
+3. `Repo.Read` sees the vault like any remote; `Repo.Push` on a vault upstream calls `Vault.Push` (a new bundle, then
+   `git fetch vault`), then pushes the branch to every other remote (GitHub).
+4. `AutoSync` runs after each read of a Lab repo: commits ahead and nothing behind → push; behind, clean and nothing
+   ahead → fast-forward pull; anything else waits on the chip. One try per repo per 5 minutes.
+5. Another PC: `LabV2Source` lists a code project whose repo isn't in the source folder as a Lab card; GET =
+   `Vault.Get` (clone the bundle, rename `origin` to `vault`, track it).
 
 ### Updating Catalyzer
 `CheckUpdate` (whenever the Catalyzer repo is re-read) compares `<Version>` in `src/Catalyzer/Catalyzer.csproj` with
@@ -188,33 +171,26 @@ Where each store lives is in [SUMMARY → Where its data lives](SUMMARY.md#where
 - **Updates build before they close.** A broken build never takes Catalyzer (or any app) away. The same install
   contract (principles 07) covers every app, so one chip and one code path update all of them; installs run as their
   own process, outside Catalyzer's job, so they survive Catalyzer restarting.
-- **The Lab's tree is metadata.** `parent` ids in each `catalyzer.json`, read on every scan; no index and no
-  database. Lab folders sit flat under the Lab root, so moving a project never moves files.
-- **Folders first; the vault, not GitHub, is the backup.** A bundle is one finished file, so OneDrive syncs it
-  safely; git's live files never enter OneDrive. A bundle is built in %TEMP%, verified, then moved over the old one,
-  so a bad backup never replaces a good one. GitHub is an opt-in remote per project.
-- **2.0.0: the project folder carries everything.** Marker, history bundle, doc copies and zips sit in the project's
-  own `_Catalyzer` folder (not a central `_Vault`), so a folder moved or copied by hand keeps its project. The board
-  learns The Lab from one scan of `Projects\` per rescan (`LabV2Source`), cached for the chips and tabs. A code
-  project is linked to its repo by the repo's folder name (`repo` in the marker), the same on every PC; the `vault`
-  remote's URL is this PC's path to the bundle. The superseded 1.x Lab (groups, `_Vault`, the Lab repo, the folder
-  watcher) is switched off at its `Init*` calls, not deleted yet: removing it is a separate, careful change.
-- **The vault is a git remote (1.13.0).** git fetches straight from a bundle file, so a repo's `vault` remote points
-  at its bundle and its branch tracks `vault/<branch>`: `Repo` keeps one model (ahead / behind / pull / diverged) for
-  OneDrive and GitHub alike, and only PUSH differs (`Vault.Push` writes a bundle instead of `git push`). The remote
-  URL is a path on this PC, so `Attach` sets it again on every PC at start (`.git/config` isn't committed). A bundle is
-  never replaced by a history that's missing any of its heads (`Vault.Missing`): two PCs share one file, and a stale
-  PC (or the 30-minute backup) must not erase the other's work. Repos with GitHub are only attached when Aaron
-  chooses ONEDRIVE FIRST; until then GitHub stays their upstream and the vault their backup. Known gap: OneDrive may
-  still be downloading the other PC's newest bundle; a push then waits for "pull first", it never loses work.
-- **Group repos: the work tree is the truth.** OneDrive moves the files between PCs; git only records versions. So a
-  sync never merges or checks out: it moves HEAD and commits what's on disk. The git folder stays out of OneDrive.
-- **Cloud first, local fallback.** Lab folders are made through Graph when signed in (the OneDrive client brings
-  them down, pinned like their parent); otherwise in the synced copy. Settings store the Lab folder relative to the
-  OneDrive root, so they work on any PC; the local root comes from the OneDrive client's registry entry.
+- **The project folder carries everything.** Marker, history bundle, doc copies and zips sit in the project's own
+  `_Catalyzer` folder, so a project folder copied by hand is still a whole project. The board learns The Lab from one
+  scan of `Projects\` per rescan (`LabV2Source`), cached for the chips and tabs. A code project is linked to its repo
+  by the repo's folder name (`repo` in the marker), the same on every PC; Catalyzer keeps no index or database.
+- **Nothing enters The Lab on its own.** No bulk import, no backup of every repo, no folder watcher that moves things:
+  a repo or project goes in only when Aaron adds or makes it (spec rule 1).
+- **The vault is a git remote.** git fetches straight from a bundle file, so a Lab repo's `vault` remote points at its
+  bundle and its branch tracks `vault/<branch>`: `Repo` keeps one model (ahead / behind / pull / diverged) for OneDrive
+  and GitHub alike, and only PUSH differs. A bundle is one finished file, so OneDrive syncs it safely; git's live files
+  never enter OneDrive. It's built in %TEMP%, verified, then moved over the old one, and never replaced by a history
+  that's missing any of its heads (`Vault.Missing`): two PCs share one file, and a stale PC must not erase the
+  other's work. A plain `git push` can't write a bundle, so chats push to GitHub only and Catalyzer saves to OneDrive
+  (principles 05 rule 11). Known gaps: the remote URL is a path on this PC, so a Lab folder moved by hand breaks it
+  until it's added again; OneDrive may still be downloading the other PC's newest bundle (a push then waits).
+- **The Lab folder is a synced folder.** Settings store it relative to the OneDrive root, so it works on any PC; the
+  local root comes from the OneDrive client's registry entry. Catalyzer works in the synced copy; sign-in only checks
+  the folder is in the cloud.
 - **Tokens never touch settings or logs.** MSAL's cache is DPAPI-encrypted per Windows user; settings keep only the
   account name for display.
-- **Never delete for the user.** GitHub actions don't delete; `_devSpace` cleanup lists first and recycles.
+- **Never delete for the user.** GitHub actions don't delete; `_devSpace` cleanup lists first and recycles; `_Scrapped` only suggests a clean-up.
 - **The SDK is add-only.** `Api.Version` goes up when something arrives; nothing is renamed or removed, and plugins
   declare a `MinApi`.
 - **No colour literals.** UI asks for roles (`CzAccentBrush`, `Tone.Ok`); themes fill them.

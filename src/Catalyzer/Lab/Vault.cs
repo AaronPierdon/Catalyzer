@@ -10,28 +10,24 @@ using System.Threading.Tasks;
 namespace Catalyzer.Lab
 {
     /// <summary>
-    /// The vault (Aaron, 2026-11-29, "folders first"): every project with history gets ONE file in the Lab's OneDrive
-    /// folder, a git bundle holding its whole history (all branches and tags), so OneDrive syncs one finished file and
-    /// never git's thousands of live ones. Plus a dated copy per month, and the project's docs as loose .md copies so
-    /// they can be read and searched from OneDrive without git.
+    /// A code project's history in OneDrive: ONE file, a git bundle holding its whole history (all branches and tags), so
+    /// OneDrive syncs one finished file and never git's thousands of live ones. It lives in the project's own folder
+    /// (2.0.0, spec docs/design/LAB.md), and it's the repo's "vault" remote:
     ///
-    ///   &lt;Lab&gt;/_Vault/&lt;Name&gt;/&lt;Name&gt;.bundle           the latest (replaced atomically, only after it verified)
-    ///   &lt;Lab&gt;/_Vault/&lt;Name&gt;/monthly/&lt;Name&gt;-2026-11.bundle   kept: the last N months
-    ///   &lt;Lab&gt;/_Vault/&lt;Name&gt;/docs/...                       README, CLAUDE.md, docs/*.md (copies: edit the real ones)
-    ///   &lt;Lab&gt;/_Vault/&lt;Name&gt;/vault.txt                     what this is, and how to restore it
+    ///   &lt;project&gt;/_Catalyzer/&lt;Name&gt;.bundle           the latest (replaced atomically, only after it verified)
+    ///   &lt;project&gt;/_Catalyzer/monthly/&lt;Name&gt;-2026-11.bundle   kept: the last N months
+    ///   &lt;project&gt;/_Catalyzer/docs/...                       README, CLAUDE.md, docs/*.md (copies: edit the real ones)
+    ///   &lt;project&gt;/_Catalyzer/vault.txt                     what this is, and how to restore it
     ///
     /// Restore anywhere, no GitHub needed:  git clone "&lt;Name&gt;.bundle" &lt;folder&gt;   (or Vault.Restore).
     /// Nothing here ever touches the project itself: it only reads it.
     /// </summary>
     public static class Vault
     {
-        public const string Folder = "_Vault";
         public static int KeepMonthly = 12;
         private static readonly SemaphoreSlim Gate = new SemaphoreSlim(1, 1);
 
         public sealed class Result { public bool Ok, Written, Skipped, Behind; public string Say = "", Bundle; }
-
-        public static string Root(LabRoot lab) => lab?.Local() is string l ? Path.Combine(l, Folder) : null;
 
         /// <summary>A name safe as a folder and file name ("MAWP_Android", "Music-2026").</summary>
         public static string SafeName(string name)
@@ -39,11 +35,6 @@ namespace Catalyzer.Lab
             var n = new string((name ?? "").Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '-' : c).ToArray()).Trim().TrimEnd('.');
             return n.Length == 0 ? "project" : n;
         }
-
-        /// <summary>Bundle one repository (a normal repo folder, or a group's work tree with its .git pointer) into the vault.
-        /// Skipped when its branches and tags haven't moved since the last bundle. Docs are copied each time they changed.</summary>
-        public static Task<Result> Backup(string repoFolder, string name, string vaultRoot, bool docs = true, CancellationToken ct = default) =>
-            vaultRoot == null ? Task.FromResult(new Result { Say = "NO LAB FOLDER (SETTINGS → THE LAB)" }) : BackupTo(repoFolder, Path.Combine(vaultRoot, SafeName(name)), name, docs, ct);
 
         /// <summary>Bundle into a given folder (2.0.0: a Lab project's own _Catalyzer folder): &lt;dir&gt;/&lt;name&gt;.bundle, its
         /// monthly copies, doc copies and notes beside it.</summary>
@@ -187,8 +178,6 @@ namespace Catalyzer.Lab
 
         public const string Remote = "vault";
 
-        public static string BundleOf(string vaultRoot, string name) => vaultRoot == null ? null : Path.Combine(vaultRoot, SafeName(name), SafeName(name) + ".bundle");
-
         /// <summary>The first bundle head this repo doesn't have (as "branch abc1234"), or null when the repo holds
         /// everything in the bundle. Missing objects count as missing.</summary>
         public static async Task<string> Missing(string repoFolder, string bundle)
@@ -208,13 +197,7 @@ namespace Catalyzer.Lab
             return null;
         }
 
-        /// <summary>Point the repo's "vault" remote at its bundle (adding it if needed) and, when the repo has no other
-        /// remote, make the vault its upstream: the first bundle is written if there isn't one. Groups (a .git pointer
-        /// file) are left alone; they sync their own way.</summary>
-        public static Task<(bool ok, string say)> Attach(string repoFolder, string name, string vaultRoot) =>
-            vaultRoot == null ? Task.FromResult((false, "NO LAB FOLDER")) : AttachBundle(repoFolder, BundleOf(vaultRoot, name));
-
-        /// <summary><see cref="Attach"/> with the bundle's own path (2.0.0: inside the project's _Catalyzer folder).</summary>
+        /// <summary>Point the repo's "vault" remote at its bundle (this PC's path; set again whenever it differs) and, when the repo has no other remote, make the vault its upstream; the first bundle is written if there isn't one. Groups (a .git pointer file) are refused.</summary>
         public static async Task<(bool ok, string say)> AttachBundle(string repoFolder, string bundle)
         {
             if (!Directory.Exists(Path.Combine(repoFolder, ".git"))) return (false, "NOT A PLAIN REPO");
@@ -244,12 +227,7 @@ namespace Catalyzer.Lab
             return (true, "ATTACHED");
         }
 
-        /// <summary>ONEDRIVE FIRST for a repo that's on GitHub today: the vault becomes its upstream (pushes write the
-        /// bundle, then go to GitHub too). Refused when OneDrive has work this PC lacks. Undo: track origin again.</summary>
-        public static Task<(bool ok, string say)> Adopt(string repoFolder, string name, string vaultRoot) =>
-            vaultRoot == null ? Task.FromResult((false, "NO LAB FOLDER")) : AdoptBundle(repoFolder, BundleOf(vaultRoot, name));
-
-        /// <summary><see cref="Adopt"/> with the bundle's own path. A repo with no commits yet is refused.</summary>
+        /// <summary>ADD TO THE LAB's git part: the vault becomes the upstream (pushes write the bundle, then go to GitHub too). Refused for a repo with no commits, or when the bundle has work this repo lacks.</summary>
         public static async Task<(bool ok, string say)> AdoptBundle(string repoFolder, string bundle)
         {
             var (hc, _) = await GitHub.Git(repoFolder, "rev-parse -q --verify HEAD", 15000);
@@ -302,22 +280,6 @@ namespace Catalyzer.Lab
             await GitHub.Git(intoFolder, "fetch --quiet " + Remote, 300000);
             await Track(intoFolder);
             return (true, "ON THIS PC: " + intoFolder.ToUpperInvariant());
-        }
-
-        /// <summary>The vault's plain repos (folders holding a bundle; groups left out).</summary>
-        public static List<(string name, string bundle, DateTime when, long size)> List(string vaultRoot)
-        {
-            var list = new List<(string, string, DateTime, long)>();
-            if (vaultRoot == null || !Directory.Exists(vaultRoot)) return list;
-            foreach (var d in Directory.GetDirectories(vaultRoot))
-            {
-                var n = Path.GetFileName(d);
-                var b = Path.Combine(d, n + ".bundle");
-                var k = Path.Combine(d, ".kind");
-                try { if (File.Exists(k) && File.ReadAllText(k).Trim() == "group") continue; } catch { }
-                if (File.Exists(b)) { var fi = new FileInfo(b); list.Add((n, b, fi.LastWriteTime, fi.Length)); }
-            }
-            return list.OrderBy(x => x.Item1, StringComparer.OrdinalIgnoreCase).ToList();
         }
 
         private static string Hash(string s) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(s))).Substring(0, 32);

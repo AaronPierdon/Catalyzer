@@ -21,14 +21,15 @@ New chat:
 3. Skim `docs/SUMMARY.md`, and read `docs/ARCHITECTURE.md` for the part you'll touch.
 4. `docs/NOTES.md` is Aaron's. Read it when he asks you to pull his notes in; never edit it.
 
-Every piece of work ends committed and pushed to GitHub through the link, straight away, without asking
-(principles 05 rule 11).
+Every piece of work ends committed and pushed through the link, straight away, without asking (principles 05 rule
+11). If this repo is in The Lab (its upstream is `vault`), push only to GitHub with `git push origin HEAD`, never a
+bare `git push`; Catalyzer saves to OneDrive itself.
 
 This file is the project's instructions: the Claude project's own instructions only point here.
 
 Catalyzer is the hub the principles assume (07-APP-REPO), so a change to the conventions it reads changes both repos
 together: `catalyzer.json`, `docs/NOTES.md` (its format and the notes drawer), `.catalyzer/link`, `principles/templates/`
-(NEW PROJECT copies them).
+(New code project copies them), `_Catalyzer\catalyzer.json` (The Lab's project marker).
 
 Catalyzer is Aaron's project command center: a WPF / .NET 10 dashboard, extensible through plugins. GitHub: `AaronPierdon/Catalyzer`, branch `main`. On the PC it lives at `C:\Users\Aaron\source\repos\Catalyzer`, next to `Nexus`.
 
@@ -44,7 +45,8 @@ Catalyzer is Aaron's project command center: a WPF / .NET 10 dashboard, extensib
 - Docs (principles 07):
   - `docs/SUMMARY.md` (what it does) · `ARCHITECTURE.md` (what it's built from, and why) · `HANDOFF.md` (last
     session, next, bugs, gaps) · `ROADMAP.md` (agreed ideas in chunks, decided against) · `NOTES.md` (Aaron's);
-  - contracts in `docs/design/`: `LINK.md` (the link) · `PLUGINS.md` (plugin API) · `MANIFEST.md` (catalyzer.json).
+  - contracts in `docs/design/`: `LAB.md` (The Lab: the frozen spec) · `LINK.md` (the link) · `PLUGINS.md` (plugin
+    API) · `MANIFEST.md` (catalyzer.json and the Lab marker).
 
 ## Running things on the PC (start here)
 ```bash

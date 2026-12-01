@@ -106,7 +106,6 @@ namespace Catalyzer
             var it = LabItemOf(p);
             if (Tab == "lab") return it != null;
             if (p.Origin == "lab") return false;       // a Lab folder, not a repo on this PC
-            if (!IsRepo(p) && File.Exists(Path.Combine(p.Folder, ".git"))) return false;   // an old group's folder in OneDrive
             return CodeFilter == "all" || (CodeFilter == "in") == (it != null);
         }
 
@@ -150,8 +149,6 @@ namespace Catalyzer
             var items = new List<CzMenu.Item>();
             if (LabItemOf(p) == null && IsRepo(p)) items.Add(new CzMenu.Item { Text = "Add to The Lab…", Glyph = "", Hint = "a summary first", Click = () => AddToLabDialog(p) });
             else items.AddRange(CzMenu.From(LabV2Entries(p), "lab"));
-            items.Add(new CzMenu.Item { Separator = true });
-            items.Add(new CzMenu.Item { Text = "Retire or remove…", Glyph = "", Hint = "a summary first", Danger = true, Click = () => RemoveDialog(p) });
             return items;
         }
 
@@ -254,7 +251,7 @@ namespace Catalyzer
             void Refresh()
             {
                 typeRow.Children.Clear();
-                foreach (var lt in LabTypes.All.Where(x => x.Id != "software" && !x.Container))
+                foreach (var lt in LabTypes.All.Where(x => x.Id != "software"))
                 {
                     var x = lt;
                     typeRow.Children.Add(new CzButton(lt.Label.ToUpperInvariant(), () => { type = x.Id; Refresh(); }, lt.Glyph, primary: lt.Id == type, height: 30, tip: lt.Hint.ToUpperInvariant()) { Margin = new Thickness(0, 0, 8, 8) });

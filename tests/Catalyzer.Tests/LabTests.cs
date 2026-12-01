@@ -51,40 +51,15 @@ namespace Catalyzer.Tests
         }
 
         [Fact]
-        public void Loops()
-        {
-            var parentOf = new Dictionary<string, string> { ["fw"] = "hw", ["hw"] = "moss" };
-            Assert.True(LabTypes.MakesLoop("moss", "moss", parentOf));     // itself
-            Assert.True(LabTypes.MakesLoop("moss", "fw", parentOf));       // a grandchild
-            Assert.True(LabTypes.MakesLoop("hw", "fw", parentOf));         // a child
-            Assert.False(LabTypes.MakesLoop("fw", "moss", parentOf));      // moving up is fine
-            Assert.False(LabTypes.MakesLoop("other", "fw", parentOf));
-            Assert.False(LabTypes.MakesLoop("fw", null, parentOf));
-            var broken = new Dictionary<string, string> { ["a"] = "b", ["b"] = "a" };   // a loop already on disk: still terminates
-            Assert.False(LabTypes.MakesLoop("c", "a", broken));
-            Assert.Equal(new[] { "hw", "moss" }, LabTypes.Ancestors("fw", parentOf));
-            Assert.Equal(new[] { "b" }, LabTypes.Ancestors("a", broken));
-        }
-
-        [Fact]
-        public void Topics()
-        {
-            Assert.Equal(new[] { "lab-hardware", "lab-in-moss" }, LabTypes.Topics("Hardware", "moss"));
-            Assert.Equal(new[] { "lab-business" }, LabTypes.Topics("business", null));
-            Assert.Empty(LabTypes.Topics("nope", "Not An Id"));
-            Assert.True(LabTypes.Topics("software", new string('a', 40))[1].Length <= 50);
-        }
-
-        [Fact]
         public void EveryTypeIsWellFormed()
         {
-            Assert.Equal(12, LabTypes.All.Count);   // 2.0.1: + Games, Photography
+            Assert.Equal(11, LabTypes.All.Count);   // 2.0.1: + Games, Photography; 2.0.3: no Collection
             Assert.Equal(LabTypes.All.Count, LabTypes.All.Select(t => t.Id).Distinct().Count());
             foreach (var t in LabTypes.All)
             {
                 Assert.True(LabTypes.IsId(t.Id));
                 Assert.All(t.LabFolders, f => Assert.NotNull(LabManifest.LabFolderName(f)));
-                Assert.Equal(t.Container, t.LabFolders.Count == 0);
+                Assert.NotEmpty(t.LabFolders);
             }
             Assert.Equal("software", LabTypes.Find(" SOFTWARE ").Id);
             Assert.Null(LabTypes.Find(null));
@@ -102,12 +77,12 @@ namespace Catalyzer.Tests
         public void SetKeepsOtherKeysAndOrders()
         {
             File.WriteAllText(F, "{ \"accent\": \"#24F0C6\", \"name\": \"X\", \"actions\": [ { \"label\": \"Build\" } ], }");
-            LabManifest.Set(_dir, new Dictionary<string, JsonNode> { ["type"] = "hardware", ["id"] = "x", ["parent"] = "moss" });
+            LabManifest.Set(_dir, new Dictionary<string, JsonNode> { ["code"] = true, ["type"] = "software", ["id"] = "x" });
             var o = JsonNode.Parse(File.ReadAllText(F)).AsObject();
-            Assert.Equal(new[] { "name", "id", "type", "parent", "accent", "actions" }, o.Select(kv => kv.Key).ToArray());
+            Assert.Equal(new[] { "name", "id", "type", "code", "accent", "actions" }, o.Select(kv => kv.Key).ToArray());
             Assert.Equal("Build", o["actions"][0]["label"].GetValue<string>());
-            LabManifest.Set(_dir, new Dictionary<string, JsonNode> { ["parent"] = null });
-            Assert.False(JsonNode.Parse(File.ReadAllText(F)).AsObject().ContainsKey("parent"));
+            LabManifest.Set(_dir, new Dictionary<string, JsonNode> { ["code"] = null });
+            Assert.False(JsonNode.Parse(File.ReadAllText(F)).AsObject().ContainsKey("code"));
             Assert.Empty(Directory.GetFiles(_dir, "*.tmp-*"));
         }
 
@@ -140,14 +115,6 @@ namespace Catalyzer.Tests
             Assert.True(LabManifest.HasComments(_dir));
         }
 
-        [Fact]
-        public void ReadsFactsTolerantly()
-        {
-            var f = LabManifest.Read(new Dictionary<string, string> { ["id"] = "moss", ["type"] = "HARDWARE", ["parent"] = "Not Valid", ["lab"] = "..\\evil", ["code"] = "false" });
-            Assert.Equal("moss", f.Id); Assert.Equal("hardware", f.Type); Assert.Null(f.Parent); Assert.Null(f.Lab); Assert.False(f.Code);
-            var g = LabManifest.Read(new Dictionary<string, string>());
-            Assert.Null(g.Id); Assert.Null(g.Type); Assert.Null(g.Code);
-        }
 
         [Theory]
         [InlineData("MOSS", "MOSS")]
@@ -185,14 +152,13 @@ namespace Catalyzer.Tests
         }
     }
 
-    /// <summary>The whole NEW PROJECT flow against throwaway folders and a local bare repo instead of GitHub.</summary>
+    /// <summary>NEW CODE PROJECT against throwaway folders and a local bare repo instead of GitHub.</summary>
     public class LabCreateTests : IDisposable
     {
         private readonly string _tmp = Path.Combine(Path.GetTempPath(), "labtest-" + Guid.NewGuid().ToString("N").Substring(0, 10));
         private string Src => Path.Combine(_tmp, "repos");
-        private string LabDir => Path.Combine(_tmp, "lab");
         private string Remotes => Path.Combine(_tmp, "remotes");
-        public LabCreateTests() { Directory.CreateDirectory(Src); Directory.CreateDirectory(LabDir); Directory.CreateDirectory(Remotes); }
+        public LabCreateTests() { Directory.CreateDirectory(Src); Directory.CreateDirectory(Remotes); }
         public void Dispose()
         {
             try { foreach (var f in Directory.GetFiles(_tmp, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal); Directory.Delete(_tmp, true); } catch { }
@@ -208,13 +174,10 @@ namespace Catalyzer.Tests
             throw new Exception("principles not found above " + AppContext.BaseDirectory);
         }
 
-        private LabCreate.Plan Plan(string name, string type, bool code, string parent = null, IDictionary<string, string> parents = null) => new LabCreate.Plan
+        private LabCreate.Plan Plan(string name) => new LabCreate.Plan
         {
-            Name = name, Description = "A test " + type, Type = type, Code = code, Parent = parent,
-            Parents = new Dictionary<string, string>(parents ?? new Dictionary<string, string>()),
-            TakenIds = new List<string>(parents?.Keys ?? Enumerable.Empty<string>()),
-            SourceRoot = Src, PrinciplesDir = Principles(), Lab = new LabRoot { LocalOverride = LabDir },
-            GitHub = true, LabFolder = true, TestRemote = Path.Combine(Remotes, name + ".git"),
+            Name = name, Description = "A test app", SourceRoot = Src, PrinciplesDir = Principles(),
+            GitHub = true, TestRemote = Path.Combine(Remotes, name + ".git"),
         };
 
         private static string Git(string dir, string args)
@@ -224,130 +187,59 @@ namespace Catalyzer.Tests
             return o.Trim();
         }
 
-        private static Task<LabCreate.Outcome> Run(LabCreate c) => c.Run(null, null, null);
+        private static Task<LabCreate.Outcome> Run(LabCreate c) => c.Run(null, null);
 
         [Fact]
-        public async Task DocsOnlyHardwareProject()
+        public async Task ACodeProjectGetsTheFullTemplateAndIsPushed()
         {
             var lines = new List<string>();
-            var o = await Run(new LabCreate(Plan("MOSS-HW", "hardware", false, "moss", new Dictionary<string, string> { ["moss"] = "MOSS" }), (k, t, tone, b) => lines.Add(k + ": " + t)));
-            Assert.True(o.Ok, o.Error);
-            var dir = Path.Combine(Src, "MOSS-HW");
-            foreach (var f in new[] { "README.md", "CLAUDE.md", "catalyzer.json", ".gitignore", ".catalyzer-principles", "docs/NOTES.md", "docs/SUMMARY.md", "docs/HANDOFF.md", "docs/ROADMAP.md" })
-                Assert.True(File.Exists(Path.Combine(dir, f)), f);
-            Assert.False(File.Exists(Path.Combine(dir, "docs/ARCHITECTURE.md")));
-            Assert.False(Directory.Exists(Path.Combine(dir, "tools")));
-            var claude = File.ReadAllText(Path.Combine(dir, "CLAUDE.md"));
-            Assert.Contains("**Hardware** project", claude);
-            Assert.DoesNotContain("<App>", claude); Assert.DoesNotContain("<Lab>", claude);
-            var mf = JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "catalyzer.json"))).AsObject();
-            Assert.Equal("moss-hw", (string)mf["id"]); Assert.Equal("hardware", (string)mf["type"]); Assert.Equal("moss", (string)mf["parent"]);
-            Assert.Equal("Hardware/MOSS-HW", (string)mf["lab"]); Assert.False((bool)mf["code"]);
-            Assert.False(mf.ContainsKey("actions"));
-            // committed and pushed, nothing left over
-            Assert.Equal("", Git(dir, "status --porcelain"));
-            Assert.Equal(Git(dir, "rev-parse HEAD"), Git(Path.Combine(Remotes, "MOSS-HW.git"), "rev-parse main"));
-            // the Lab folder with Hardware's starter folders
-            foreach (var s in LabTypes.Find("hardware").LabFolders) Assert.True(Directory.Exists(Path.Combine(LabDir, "Hardware", "MOSS-HW", s)), s);
-            var note = File.ReadAllText(Path.Combine(LabDir, "Hardware", "MOSS-HW", "README.md"));   // what OneDrive's search finds
-            Assert.Contains("A test hardware", note); Assert.Contains("inside MOSS", note);
-            Assert.Equal("local", o.LabHow);
-            Assert.Contains(lines, l => l.StartsWith("check: CHECKS PASSED"));
-        }
-
-        [Fact]
-        public async Task SoftwareProjectKeepsTheFullTemplate()
-        {
-            var o = await Run(new LabCreate(Plan("GlassThing", "software", true), null));
+            var o = await Run(new LabCreate(Plan("GlassThing"), (k, t, tone, b) => lines.Add(k + ": " + t)));
             Assert.True(o.Ok, o.Error);
             var dir = Path.Combine(Src, "GlassThing");
-            Assert.True(File.Exists(Path.Combine(dir, "docs/ARCHITECTURE.md")));
-            Assert.True(File.Exists(Path.Combine(dir, "tools/install.ps1")));
+            foreach (var f in new[] { "README.md", "CLAUDE.md", "catalyzer.json", ".gitignore", ".catalyzer-principles", "docs/NOTES.md", "docs/SUMMARY.md", "docs/HANDOFF.md", "docs/ROADMAP.md", "docs/ARCHITECTURE.md", "tools/install.ps1" })
+                Assert.True(File.Exists(Path.Combine(dir, f)), f);
             var mf = JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "catalyzer.json"))).AsObject();
             Assert.True(mf.ContainsKey("actions"));
-            Assert.Equal("software", (string)mf["type"]); Assert.True((bool)mf["code"]); Assert.False(mf.ContainsKey("parent"));
+            Assert.Equal("software", (string)mf["type"]); Assert.True((bool)mf["code"]);
+            Assert.False(mf.ContainsKey("parent")); Assert.False(mf.ContainsKey("lab"));
             Assert.Contains("Build / install / run", File.ReadAllText(Path.Combine(dir, "CLAUDE.md")));
-            foreach (var f in Directory.GetFiles(dir, "*.md", SearchOption.AllDirectories)) Assert.DoesNotContain("<App>", File.ReadAllText(f));
-        }
-
-        [Fact]
-        public async Task CollectionHasNoStarterFolders()
-        {
-            var o = await Run(new LabCreate(Plan("MAWP-Family", "collection", false), null));
-            Assert.True(o.Ok, o.Error);
-            Assert.True(Directory.Exists(Path.Combine(LabDir, "Collection", "MAWP-Family")));
-            Assert.Empty(Directory.GetDirectories(Path.Combine(LabDir, "Collection", "MAWP-Family")));
+            foreach (var f in Directory.GetFiles(dir, "*.md", SearchOption.AllDirectories)) { Assert.DoesNotContain("<App>", File.ReadAllText(f)); Assert.DoesNotContain("<Lab>", File.ReadAllText(f)); }
+            Assert.Equal("", Git(dir, "status --porcelain"));
+            Assert.Equal(Git(dir, "rev-parse HEAD"), Git(Path.Combine(Remotes, "GlassThing.git"), "rev-parse main"));
+            Assert.Contains(lines, l => l.StartsWith("check: CHECKS PASSED"));
         }
 
         [Fact]
         public async Task NothingIsMadeWhenACheckFails()
         {
             Directory.CreateDirectory(Path.Combine(Src, "Taken"));
-            var o = await Run(new LabCreate(Plan("Taken", "art", false), null));
+            var o = await Run(new LabCreate(Plan("Taken"), null));
             Assert.False(o.Ok); Assert.Contains("ALREADY IN", o.Error);
-            Assert.False(Directory.Exists(Path.Combine(LabDir, "Art", "Taken")));
-
-            Directory.CreateDirectory(Path.Combine(LabDir, "Art", "InLab"));
-            o = await Run(new LabCreate(Plan("InLab", "art", false), null));
-            Assert.False(o.Ok); Assert.Contains("THE LAB ALREADY HAS", o.Error);
-            Assert.False(Directory.Exists(Path.Combine(Src, "InLab")));
-
-            o = await Run(new LabCreate(Plan("Orphan", "art", false, parent: "gone"), null));
-            Assert.False(o.Ok); Assert.Contains("PARENT", o.Error);
-            Assert.False(Directory.Exists(Path.Combine(Src, "Orphan")));
-
-            var p = Plan("NoLab", "art", false); p.Lab = null;
-            o = await Run(new LabCreate(p, null));
-            Assert.False(o.Ok); Assert.Contains("LAB FOLDER FIRST", o.Error);
-            Assert.False(Directory.Exists(Path.Combine(Src, "NoLab")));
-
-            o = await Run(new LabCreate(Plan("bad name", "art", false), null));
+            o = await Run(new LabCreate(Plan("bad name"), null));
             Assert.False(o.Ok);
-            o = await Run(new LabCreate(Plan("NoType", "spaceship", false), null));
-            Assert.False(o.Ok); Assert.Equal("PICK A TYPE", o.Error);
+            Assert.False(Directory.Exists(Path.Combine(Src, "bad name")));
+            var p = Plan("NoTemplates"); p.PrinciplesDir = Path.Combine(_tmp, "nowhere");
+            o = await Run(new LabCreate(p, null));
+            Assert.False(o.Ok); Assert.Contains("TEMPLATES", o.Error);
+            Assert.False(Directory.Exists(Path.Combine(Src, "NoTemplates")));
         }
 
         [Fact]
-        public async Task LabFolderOffAndGitHubOff()
+        public async Task GitHubOffMeansNoRemote()
         {
-            var p = Plan("Quiet", "literature", false); p.LabFolder = false; p.Lab = null; p.GitHub = false; p.TestRemote = null;
+            var p = Plan("Quiet"); p.GitHub = false; p.TestRemote = null;
             var o = await Run(new LabCreate(p, null));
             Assert.True(o.Ok, o.Error);
-            var mf = JsonNode.Parse(File.ReadAllText(Path.Combine(Src, "Quiet", "catalyzer.json"))).AsObject();
-            Assert.False(mf.ContainsKey("lab"));
             Assert.Equal("", Git(Path.Combine(Src, "Quiet"), "remote"));
         }
 
         [Fact]
         public async Task IdsDontCollide()
         {
-            var p = Plan("Moss", "business", false); p.TakenIds = new[] { "moss" };
+            var p = Plan("Moss"); p.TakenIds = new[] { "moss" };
             var o = await Run(new LabCreate(p, null));
             Assert.True(o.Ok, o.Error);
             Assert.Equal("moss-2", o.Id);
-        }
-
-        [Fact]
-        public async Task ALabFolderProblemDoesntUndoTheProject()
-        {
-            var p = Plan("Brave", "music", false); p.Lab = new LabRoot { LocalOverride = Path.Combine(_tmp, "no-such-lab") };
-            var o = await Run(new LabCreate(p, null));
-            Assert.True(o.Ok, o.Error);
-            Assert.Single(o.Warnings);
-            Assert.True(Directory.Exists(Path.Combine(Src, "Brave", ".git")));
-        }
-
-        [Fact]
-        public async Task TheLabFolderIsReusedOnARetry()
-        {
-            // a half-finished earlier run made the folder in the Lab, then failed: the check stops a clash, but
-            // LabFolder.Create itself reuses what's there (never errors, never deletes)
-            Directory.CreateDirectory(Path.Combine(LabDir, "Again", "Drafts"));
-            File.WriteAllText(Path.Combine(LabDir, "Again", "Drafts", "keep.txt"), "mine");
-            var r = await LabFolder.Create(new LabRoot { LocalOverride = LabDir }, "Again", LabTypes.Find("literature").LabFolders, false);
-            Assert.True(r.Existed);
-            Assert.Equal("mine", File.ReadAllText(Path.Combine(LabDir, "Again", "Drafts", "keep.txt")));
-            Assert.True(Directory.Exists(Path.Combine(LabDir, "Again", "Research")));
         }
     }
 }

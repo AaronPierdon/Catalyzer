@@ -18,7 +18,7 @@ namespace Catalyzer.Tests
         public VaultSyncTests() { Directory.CreateDirectory(_tmp); }
         public void Dispose() { try { foreach (var f in Directory.GetFiles(_tmp, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal); Directory.Delete(_tmp, true); } catch { } }
 
-        private static string Git(string dir, string args) => GroupTests.Git(dir, args);
+        private static string Git(string dir, string args) => TestGit.Run(dir, args);
 
         private string NewRepo(string pc, string name)
         {
@@ -35,13 +35,13 @@ namespace Catalyzer.Tests
             Git(d, "add -A"); Git(d, "commit -q -m \"" + what + "\"");
         }
 
-        private string Bundle(string name) => Vault.BundleOf(Vlt, name);
+        private string Bundle(string name) => Path.Combine(Vlt, name, name + ".bundle");
 
         [Fact]
         public async Task ARepoWithoutGitHubTracksItsBundle()
         {
             var pc = NewRepo("PC", "Synth");
-            var (ok, say) = await Vault.Attach(pc, "Synth", Vlt);
+            var (ok, say) = await Vault.AttachBundle(pc, Bundle("Synth"));
             Assert.True(ok, say);
             Assert.True(File.Exists(Bundle("Synth")));                                   // the first bundle was written
             Assert.Equal("vault/main", Git(pc, "rev-parse --abbrev-ref main@{u}"));
@@ -57,7 +57,7 @@ namespace Catalyzer.Tests
         public async Task TwoPcsShareWorkThroughOneDriveAlone()
         {
             var pc = NewRepo("PC", "Synth");
-            Assert.True((await Vault.Attach(pc, "Synth", Vlt)).ok);
+            Assert.True((await Vault.AttachBundle(pc, Bundle("Synth"))).ok);
 
             // the laptop gets it from OneDrive
             var lap = Path.Combine(_tmp, "Laptop", "Synth");
@@ -66,7 +66,6 @@ namespace Catalyzer.Tests
             Assert.Equal("vault", Git(lap, "remote"));
             Assert.Equal("vault/main", Git(lap, "rev-parse --abbrev-ref main@{u}"));
             Assert.Equal(Git(pc, "rev-parse HEAD"), Git(lap, "rev-parse HEAD"));
-            Assert.Single(Vault.List(Vlt));
 
             // laptop: commit, PUSH writes the bundle
             Commit(lap, "on the laptop");
@@ -90,7 +89,7 @@ namespace Catalyzer.Tests
         public async Task AStalePcNeverOverwritesTheOtherPcsWork()
         {
             var pc = NewRepo("PC", "Synth");
-            Assert.True((await Vault.Attach(pc, "Synth", Vlt)).ok);
+            Assert.True((await Vault.AttachBundle(pc, Bundle("Synth"))).ok);
             var lap = Path.Combine(_tmp, "Laptop", "Synth");
             Assert.True((await Vault.Get(Bundle("Synth"), lap)).ok);
             Commit(lap, "laptop work");
@@ -99,7 +98,7 @@ namespace Catalyzer.Tests
 
             // the PC commits without pulling: both the timer backup and PUSH must refuse
             Commit(pc, "pc work");
-            var b = await Vault.Backup(pc, "Synth", Vlt);
+            var b = await Vault.BackupTo(pc, Path.Combine(Vlt, "Synth"), "Synth");
             Assert.False(b.Ok); Assert.True(b.Behind); Assert.Contains("PULL FIRST", b.Say);
             var s = new GitRepo(pc).Read(fetch: true);
             Assert.Equal(GitRepo.Kind.Diverged, s.Kind);
@@ -113,7 +112,7 @@ namespace Catalyzer.Tests
         public async Task VersionsGoIntoTheBundle()
         {
             var pc = NewRepo("PC", "Synth");
-            Assert.True((await Vault.Attach(pc, "Synth", Vlt)).ok);
+            Assert.True((await Vault.AttachBundle(pc, Bundle("Synth"))).ok);
             var (ok, say) = await new GitRepo(pc).MakeTag("v1.0.0", "Synth v1.0.0");
             Assert.True(ok, say);
             Assert.Contains("IN ONEDRIVE", say);
@@ -137,10 +136,10 @@ namespace Catalyzer.Tests
             Assert.Equal("origin/main", Git(pc, "rev-parse --abbrev-ref main@{u}"));
 
             // attaching alone never takes a GitHub repo over
-            Assert.True((await Vault.Attach(pc, "Synth", Vlt)).ok);
+            Assert.True((await Vault.AttachBundle(pc, Bundle("Synth"))).ok);
             Assert.Equal("origin/main", Git(pc, "rev-parse --abbrev-ref main@{u}"));
 
-            var (aok, asay) = await Vault.Adopt(pc, "Synth", Vlt);
+            var (aok, asay) = await Vault.AdoptBundle(pc, Bundle("Synth"));
             Assert.True(aok, asay);
             Assert.Equal("vault/main", Git(pc, "rev-parse --abbrev-ref main@{u}"));
             Commit(pc, "both");
@@ -154,17 +153,11 @@ namespace Catalyzer.Tests
         }
 
         [Fact]
-        public void CategoryFoldersSitStraightUnderTheLab()
+        public void CategoryFoldersAreFlat()
         {
-            foreach (var t in LabTypes.All)
-            {
-                var h = LabTypes.Home(t.Id);
-                Assert.DoesNotContain("Development", h);
-                Assert.True(h.Split('/').Length <= 2, h);
-            }
-            Assert.Equal("Software", LabTypes.Home("software"));
-            Assert.Equal("Video", LabTypes.Home("video"));
-            Assert.Equal("Photography", LabTypes.Home("photography"));
+            foreach (var t in LabTypes.All) Assert.Equal(t.Label, LabV2.CategoryPath(t.Id));   // no Development, no Media level
+            Assert.Equal(new[] { "Art", "Business", "Games", "Hardware", "Literature", "Music", "Organization", "Photography", "Records", "Software", "Video" },
+                         LabTypes.All.Select(t => t.Label).OrderBy(x => x));
         }
     }
 }

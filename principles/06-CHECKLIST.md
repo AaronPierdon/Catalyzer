@@ -13,8 +13,8 @@
       decision did; ROADMAP if a chunk started or shipped or an idea was dropped. NOTES untouched.
 - [ ] 4+ features or fixes: the reply ends with the short list, `check:` on the risky ones (04 *Working with
       Aaron*).
-- [ ] Committed and pushed to GitHub, straight away (05 rule 11), or the reply opens with `NOT COMMITTED / NOT
-      PUSHED: <why>`.
+- [ ] Committed and pushed, straight away (05 rule 11; a repo in The Lab: `git push origin HEAD` only), or the reply
+      opens with `NOT COMMITTED / NOT PUSHED: <why>`.
 
 ## Every app (conformance)
 **Look**
@@ -36,7 +36,8 @@
 **Repo**
 - [ ] The files from [07-APP-REPO](07-APP-REPO.md): `CLAUDE.md`, `.catalyzer-principles`, README, `catalyzer.json`, and
       docs (NOTES, SUMMARY, ARCHITECTURE, HANDOFF, ROADMAP), filled in with no placeholders left.
-- [ ] Its own GitHub repo (`AaronPierdon/<App>`), with `main` pushed. Shows up in Catalyzer.
+- [ ] Its repo in `source\repos` (Catalyzer's New code project), added to The Lab when Aaron wants it; on GitHub
+      only if he publishes it. Shows up in Catalyzer.
 - [ ] Build, snap and install are `tools\` scripts that a linked chat can run.
 - [ ] Spartan (07): nothing at the root beyond the listed files; one solution; `_devSpace/` ignored; no
       `docs/history/`; no big files or one-off scripts in git; no untracked code that matters.

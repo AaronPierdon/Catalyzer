@@ -208,67 +208,6 @@ namespace Catalyzer.Lab
             catch (GraphException ex) when (ex.Status == 404) { return null; }
         }
 
-        /// <summary>A new folder under <paramref name="parentId"/>. If one by that name is there already: with
-        /// <paramref name="reuse"/> it's returned as it is (existed = true), else a GraphException 409 nameAlreadyExists.</summary>
-        public static async Task<(Item item, bool existed)> CreateFolder(string parentId, string name, bool reuse, CancellationToken ct = default)
-        {
-            try
-            {
-                using var d = await Send(HttpMethod.Post, "me/drive/items/" + Uri.EscapeDataString(parentId) + "/children",
-                    new Dictionary<string, object> { ["name"] = name, ["folder"] = new { }, ["@microsoft.graph.conflictBehavior"] = "fail" }, ct);
-                return (Item.From(d.RootElement), false);
-            }
-            catch (GraphException ex) when (ex.Status == 409 && reuse)
-            {
-                using var d = await Send(HttpMethod.Get, "me/drive/items/" + Uri.EscapeDataString(parentId) + ":/" + Uri.EscapeDataString(name), null, ct);
-                var it = Item.From(d.RootElement);
-                if (!it.IsFolder) throw new GraphException(409, "nameAlreadyExists", "'" + name + "' is a file, not a folder");
-                return (it, true);
-            }
-        }
-
-        /// <summary>A small text file (under 4 MB) into a folder; never replaces one that's there (false then).</summary>
-        public static async Task<bool> UploadTextIfMissing(string folderId, string name, string text, CancellationToken ct = default)
-        {
-            for (int attempt = 0; ; attempt++)
-            {
-                var token = await Token();
-                using var req = new HttpRequestMessage(HttpMethod.Put, GraphBase + "me/drive/items/" + Uri.EscapeDataString(folderId) + ":/" + Uri.EscapeDataString(name) + ":/content?@microsoft.graph.conflictBehavior=fail");
-                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-                req.Content = new StringContent(text, Encoding.UTF8, "text/plain");
-                using var res = await Http.SendAsync(req, ct);
-                var code = (int)res.StatusCode;
-                if (code == 409) return false;
-                if ((code == 429 || code >= 502) && attempt < 3) { await Task.Delay(res.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(2 << attempt), ct); continue; }
-                if (!res.IsSuccessStatusCode) throw new GraphException(code, null, res.ReasonPhrase);
-                return true;
-            }
-        }
-
-        /// <summary>Send the item at an OneDrive-relative path to OneDrive's recycle bin. False if nothing was there.</summary>
-        public static async Task<bool> DeleteByPath(string rel, CancellationToken ct = default)
-        {
-            var it = await ItemByPath(rel, ct);
-            if (it == null) return false;
-            if (string.IsNullOrEmpty(rel) || Segments(rel).Count() < 2) throw new InvalidOperationException("refusing to delete a top-level OneDrive folder: " + rel);
-            using var _ = await Send(HttpMethod.Delete, "me/drive/items/" + Uri.EscapeDataString(it.Id), null, ct);
-            return true;
-        }
-
-        /// <summary>The folders directly inside a folder (names only matter here; up to 1000).</summary>
-        public static async Task<List<Item>> Children(string id, CancellationToken ct = default)
-        {
-            var list = new List<Item>();
-            string next = "me/drive/items/" + Uri.EscapeDataString(id) + "/children?$select=id,name,webUrl,folder,parentReference&$top=200";
-            for (int page = 0; next != null && page < 5; page++)
-            {
-                using var d = await Send(HttpMethod.Get, next, null, ct);
-                foreach (var e in d.RootElement.GetProperty("value").EnumerateArray()) list.Add(Item.From(e));
-                next = d.RootElement.TryGetProperty("@odata.nextLink", out var nl) ? nl.GetString()?.Replace(GraphBase, "") : null;
-            }
-            return list;
-        }
-
         // ------------------------------------------------------------------ the local copy (the OneDrive client)
 
         /// <summary>Where the OneDrive client keeps this drive on this PC (null if it isn't set up here).
