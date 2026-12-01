@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text;
 
@@ -161,6 +162,66 @@ namespace Catalyzer.Cabinet
             while (t.Contains("--")) t = t.Replace("--", "-");
             t = t.Trim('-'); if (t.Length > 30) t = t.Substring(0, 30).Trim('-');
             return t == "" ? "x" : t;
+        }
+
+        // ------------------------------------------------------------------ backup
+
+        public sealed class BackupResult { public string Zip; public int Files; public long Bytes; }
+
+        /// <summary>BACK UP: the whole folder (every file, sub-folders like <c>_attachments</c> included) into one zip in
+        /// <c>&lt;folder&gt;\[=] Archives\&lt;Folder&gt; yyyy-MM-dd HHmm.zip</c>. Skips marked folders (so archives never
+        /// nest), dot folders, half-written <c>.part</c> files and desktop.ini. Written as .part, opened again and checked
+        /// (same files, same sizes), then renamed. Nothing is moved or deleted: the originals stay where they are.</summary>
+        public static BackupResult Backup(string folder, DateTime? when = null)
+        {
+            if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) throw new DirectoryNotFoundException("the folder isn't there: " + folder);
+            var t = when ?? DateTime.Now;
+            var files = new List<(string full, string rel, long size)>();
+            void Walk(string dir, string rel)
+            {
+                foreach (var f in Directory.GetFiles(dir))
+                {
+                    var n = System.IO.Path.GetFileName(f);
+                    if (n.EndsWith(".part", StringComparison.OrdinalIgnoreCase) || n.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase) || n.StartsWith("~$")) continue;
+                    files.Add((f, rel + n, new FileInfo(f).Length));
+                }
+                foreach (var d in Directory.GetDirectories(dir))
+                {
+                    var n = System.IO.Path.GetFileName(d);
+                    if (n.StartsWith(".") || (n.StartsWith("[") && Marks.Skip(n))) continue;   // archives and inboxes never go in; _attachments does
+                    Walk(d, rel + n + "/");
+                }
+            }
+            Walk(folder, "");
+            var arch = System.IO.Path.Combine(folder, Marks.ArchiveFolderName);
+            Directory.CreateDirectory(arch);
+            var leaf = System.IO.Path.GetFileName(folder.TrimEnd('\\', '/'));
+            var zip = System.IO.Path.Combine(arch, leaf + " " + t.ToString("yyyy-MM-dd HHmm") + ".zip");
+            for (int k = 2; File.Exists(zip); k++) zip = System.IO.Path.Combine(arch, leaf + " " + t.ToString("yyyy-MM-dd HHmm") + " (" + k + ").zip");
+            var part = zip + ".part";
+            try
+            {
+                using (var z = ZipFile.Open(part, ZipArchiveMode.Create))
+                    foreach (var f in files)
+                    {
+                        var e = z.CreateEntry(f.rel, CompressionLevel.Optimal);
+                        e.LastWriteTime = File.GetLastWriteTime(f.full);
+                        using var src = new FileStream(f.full, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                        using var dst = e.Open();
+                        src.CopyTo(dst);
+                    }
+                // read it back: every file there, every size right
+                using (var z = ZipFile.OpenRead(part))
+                {
+                    var got = z.Entries.ToDictionary(e => e.FullName, e => e.Length, StringComparer.Ordinal);
+                    foreach (var f in files)
+                        if (!got.TryGetValue(f.rel, out var len) || len != f.size) throw new IOException("the backup didn't check out (" + f.rel + "); nothing was kept");
+                    if (got.Count != files.Count) throw new IOException("the backup didn't check out (file count); nothing was kept");
+                }
+                File.Move(part, zip);
+            }
+            catch { try { File.Delete(part); } catch { } throw; }
+            return new BackupResult { Zip = zip, Files = files.Count, Bytes = new FileInfo(zip).Length };
         }
     }
 }

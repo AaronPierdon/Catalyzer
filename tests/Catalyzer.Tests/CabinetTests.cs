@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Threading.Tasks;
 using Catalyzer.Cabinet;
@@ -89,6 +90,43 @@ namespace Catalyzer.Tests
             Assert.Equal("p2", next);
             Assert.Equal("Space amoeba", tasks.Single().Title); Assert.Equal("eats worlds", tasks.Single().Notes); Assert.NotNull(tasks.Single().Updated);
             GoogleTasks.ParseTasks("{}", out var none); Assert.Null(none);
+        }
+
+        [Fact]
+        public void MarkedFoldersAreNeverEntriesAndOldMarksStaySkipped()
+        {
+            try
+            {
+                Assert.True(Marks.Skip("[+] Unsorted")); Assert.True(Marks.Skip("[=] Archives")); Assert.True(Marks.Skip("_attachments"));
+                Assert.False(Marks.Skip("Software")); Assert.False(Marks.Skip("[WIP] Song"));
+                Marks.Set("[+]", "[#]", new[] { "[=]" });
+                Assert.Equal("[#] Archives", Marks.ArchiveFolderName);
+                Assert.True(Marks.Skip("[=] Archives"));           // renamed mark: old folders still skipped
+                Assert.False(Marks.Valid("[a b]")); Assert.False(Marks.Valid("<x>")); Assert.False(Marks.Valid("toolong!")); Assert.True(Marks.Valid("[$]"));
+                Marks.Set("bad mark", null);
+                Assert.Equal("[+]", Marks.Inbox); Assert.Equal("[=]", Marks.Archive);
+            }
+            finally { Marks.Set(Marks.DefaultInbox, Marks.DefaultArchive); }
+        }
+
+        [Fact]
+        public void BackUpZipsEverythingChecksItAndMovesNothing()
+        {
+            var when = new DateTime(2026, 12, 1, 9, 41, 0);
+            var p = CabinetFiles.NewIdea(Ideas, "Solar pods", "sketch below");
+            Directory.CreateDirectory(Path.Combine(Ideas, "_attachments", "idea-x"));
+            File.WriteAllBytes(Path.Combine(Ideas, "_attachments", "idea-x", "sketch.png"), new byte[3000]);
+            File.WriteAllText(Path.Combine(Ideas, "half.md.part"), "skip me");
+            var r = CabinetFiles.Backup(Ideas, when);
+            Assert.Equal(Path.Combine(Ideas, "[=] Archives", "Ideas 2026-12-01 0941.zip"), r.Zip);
+            Assert.Equal(2, r.Files);
+            using (var z = ZipFile.OpenRead(r.Zip))
+                Assert.Equal(new[] { "Solar pods.md", "_attachments/idea-x/sketch.png" }, z.Entries.Select(e => e.FullName).OrderBy(x => x, StringComparer.Ordinal));
+            Assert.True(File.Exists(p));                                        // originals stay
+            var r2 = CabinetFiles.Backup(Ideas, when);                          // same minute: a new name, and the archives folder isn't zipped into itself
+            Assert.EndsWith("Ideas 2026-12-01 0941 (2).zip", r2.Zip); Assert.Equal(2, r2.Files);
+            Assert.Empty(Directory.GetFiles(Path.Combine(Ideas, "[=] Archives"), "*.part"));
+            Assert.Single(CabinetFiles.List(Ideas).Where(e => e.Title == "Solar pods"));  // the archive folder is never listed as an idea
         }
 
         [Fact]

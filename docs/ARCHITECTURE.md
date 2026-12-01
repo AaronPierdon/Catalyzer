@@ -64,7 +64,8 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 | `Vault` | `Lab/Vault.cs` | a code project's history as one git bundle in its `_Catalyzer` folder (`BackupTo`: verified, swapped in atomically, skipped when refs haven't moved, refused when the bundle has commits this repo lacks), monthly copies, doc copies, `Restore`; the bundle as the `vault` git remote (`AttachBundle`, `AdoptBundle`, `Track`, `Push`, `Get`) |
 | `LabSettings` | `Lab/LabSettings.cs` | The Lab's one setting (new code projects on GitHub or not), tolerant JSON |
 | `Locations` | `Cabinet/Locations.cs` | where Ideas, Notes, Lists and The Warehouse are (`od:` OneDrive-relative or absolute; defaults next to The Lab) |
-| `CabinetFiles` | `Cabinet/CabinetFiles.cs` | one .md per idea / note: YAML header, atomic write + read-back, safe and free names, `List` of a folder |
+| `CabinetFiles` | `Cabinet/CabinetFiles.cs` | one .md per idea / note: YAML header, atomic write + read-back, safe and free names, `List` of a folder, `Backup` (one checked zip into `[=] Archives`) |
+| `Marks` | `Cabinet/Marks.cs` | folder marks (`[+]` inbox, `[=]` archives, from Settings; old marks stay skipped) and `Skip` (also `_` and `.`), used by The Lab and the Warehouse |
 | `GoogleTasks` | `Cabinet/GoogleTasks.cs` | OAuth for installed apps (loopback + PKCE, refresh token DPAPI-encrypted in `%LOCALAPPDATA%\Catalyzer\google.token`), lists, tasks, complete; `Import` (save, read back, then complete; dedup by task id) |
 | `HubWindow.Cabinet` | `HubWindow.Cabinet.cs` | the FILE CABINET and WAREHOUSE panes, NEW IDEA / NOTE, FROM GOOGLE TASKS, Settings → locations and Google Tasks |
 | `HubWindow.Lab` | `HubWindow.Lab.cs` | OneDrive sign-in, choosing the Lab folder, the LAB button, Settings → The Lab's setup, the welcome's step 3 |

@@ -3,7 +3,14 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-11-30 (6): three homes and Google Tasks (Catalyzer 2.1.0, principles 9.1.0)
+## Last session — 2026-12-01: backups and folder marks (Catalyzer 2.2.0)
+- **Aaron's NOTES (09:35):** a `[=] Archives` for ideas, notes and lists; zip everything, attachments too, into one
+  timestamped zip; the mark shouldn't be hard-coded.
+- **Built:** `Cabinet/Marks.cs` (marks in Settings → FOLDER MARKS; `LabV2.Skip` uses it; renamed marks stay skipped);
+  `CabinetFiles.Backup` + a BACK UP button on Ideas, Notes and Lists. 68 tests; snapshot checked.
+- **Aaron's live test of 2.1.x:** Google Tasks set up and imported (127 ideas on the board).
+
+## Earlier — 2026-11-30 (6): three homes and Google Tasks (Catalyzer 2.1.0, principles 9.1.0)
 - **Aaron asked:** locations for Ideas, Notes, Lists, The Lab and The Warehouse (was the Media Cabinet); tabs FILE
   CABINET [IDEAS NOTES LISTS] / LAB [a sub-tab per type, Software with the in-Lab filter] / WAREHOUSE [per folder];
   Ideas and Products out of The Lab; one small .md per note; Google Tasks built in now; Lists and indexing to ROADMAP.

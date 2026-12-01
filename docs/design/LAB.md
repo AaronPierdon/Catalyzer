@@ -29,7 +29,8 @@ source\repos\<repo>\     the code's working copy (never inside OneDrive)
 ```
 Categories are flat, one folder each under Projects (and mirrored under `_Scrapped`): `Art Business Games Literature
 Music Photography Software Video` (Aaron's list, 2.0.1), plus `Hardware Records Organization` when first used.
-Folders starting with `_`, `.` or `[+]` are never projects and never scanned (`Music\Bitwig\[+] Unsorted` is where
+Folders starting with `_`, `.` or a **folder mark** are never projects and never scanned (2.2.0, Settings → File
+Cabinet and Warehouse → FOLDER MARKS: `[+]` inbox, `[=]` archives; a mark used before stays skipped) (`Music\Bitwig\[+] Unsorted` is where
 the DAWs drop new projects). Linking projects (a Business to its Hardware and Software) is metadata, never moves.
 
 ## Rules
@@ -53,6 +54,9 @@ Idea header: `schema, id, title, created, updated, category (exactly one, define
 named from its first line. Files are written atomically (`.part`, move, read back); a name clash adds the time,
 never overwrites. Other files already in the folders are listed as they are. Categories and tags will live in
 `<Lab>\_Catalyzer\taxonomy.json`.
+**BACK UP** (Ideas, Notes, Lists): the whole folder, `_attachments` included, into one zip at
+`<folder>\[=] Archives\<Folder> yyyy-MM-dd HHmm.zip`, written as `.part`, opened again and checked (same files, same
+sizes), then renamed; nothing is moved or deleted; archives never nest.
 **Google Tasks** is only an entry point: Aaron picks one list for ideas and one for notes (asked after sign-in, or on
 the first FROM GOOGLE TASKS; locked in by the list's id; a rename in Tasks is announced and kept, a deleted list
 stops the import and asks again; two different lists); FROM GOOGLE TASKS saves

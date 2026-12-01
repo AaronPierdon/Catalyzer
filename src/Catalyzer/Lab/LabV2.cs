@@ -162,7 +162,7 @@ namespace Catalyzer.Lab
 
         /// <summary>Never a project, never searched: Catalyzer's own folders (_), hidden ones (.), and app inboxes like
         /// Music\Bitwig\[+] Unsorted where DAWs drop new projects ([+]).</summary>
-        public static bool Skip(string name) => name.StartsWith("_") || name.StartsWith(".") || name.StartsWith("[+]");
+        public static bool Skip(string name) => Cabinet.Marks.Skip(name);   // _, . and the folder marks ([+] [=], Settings)
 
         // ------------------------------------------------------------------ add a repo
 

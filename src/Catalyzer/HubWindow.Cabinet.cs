@@ -31,6 +31,23 @@ namespace Catalyzer
         {
             _paneScroll.Content = _pane;
             GoogleTasks.ClientId = Prefs.Value.GoogleClientId; GoogleTasks.ClientSecret = Prefs.Value.GoogleClientSecret;
+            Marks.Set(Prefs.Value.InboxMark, Prefs.Value.ArchiveMark, Prefs.Value.OldMarks);
+        }
+
+        private bool _backingUp;
+        private async void BackupPlace(Locations.Place place)
+        {
+            var folder = PlacePath(place);
+            if (_backingUp || folder == null || !Directory.Exists(folder)) return;
+            _backingUp = true; ShowTab();
+            Say("BACKING UP " + place.ToString().ToUpperInvariant() + "...");
+            try
+            {
+                var r = await System.Threading.Tasks.Task.Run(() => CabinetFiles.Backup(folder));
+                Log.Write("backed up " + r.Files + " file(s) from " + place + " → " + Path.Combine(Marks.ArchiveFolderName, Path.GetFileName(r.Zip)) + " (" + (r.Bytes / 1024.0 / 1024.0).ToString("0.0") + " MB, checked)", show: true);
+            }
+            catch (Exception ex) { Log.Write("backup " + place + ": " + ex.Message, show: true); }
+            finally { _backingUp = false; ShowTab(); }
         }
 
         /// <summary>--snapshot: show a main tab and sub-tab (in memory only; snapshots never write settings).</summary>
@@ -103,6 +120,8 @@ namespace Catalyzer
             if (place == Locations.Place.Notes) bar.Children.Add(new CzButton("NEW NOTE", () => NewEntryDialog(false), "", primary: true, height: 30) { Margin = new Thickness(0, 0, 8, 6) });
             if (place != Locations.Place.Lists)
                 bar.Children.Add(new CzButton(_gtBusy ? "GOOGLE TASKS..." : "FROM GOOGLE TASKS", () => _ = ImportFromTasks(place == Locations.Place.Ideas), "", height: 30, tip: "SAVE EACH TASK HERE, READ IT BACK, THEN MARK IT DONE IN GOOGLE TASKS") { Margin = new Thickness(0, 0, 8, 6), IsEnabled = !_gtBusy });
+            if (folder != null && Directory.Exists(folder))
+                bar.Children.Add(new CzButton(_backingUp ? "BACKING UP..." : "BACK UP", () => BackupPlace(place), "", height: 30, tip: "EVERYTHING IN " + what.ToUpperInvariant() + " (ATTACHMENTS TOO) INTO ONE CHECKED ZIP IN " + Marks.ArchiveFolderName.ToUpperInvariant() + "  //  NOTHING IS MOVED OR DELETED") { Margin = new Thickness(0, 0, 8, 6), IsEnabled = !_backingUp });
             if (folder != null) bar.Children.Add(new CzButton("OPEN FOLDER", () => { Directory.CreateDirectory(folder); PluginHost.I?.OpenFolder(folder); }, "", height: 30) { Margin = new Thickness(0, 0, 8, 6) });
             bar.Children.Add(new CzButton("FOLDER…", () => ChoosePlace(place), "", height: 30, tip: "WHERE " + what.ToUpperInvariant() + " LIVE") { Margin = new Thickness(0, 0, 8, 6) });
             _pane.Children.Add(bar);
@@ -276,6 +295,27 @@ namespace Catalyzer
                 if (path != null && Directory.Exists(path)) row.Children.Add(new CzButton("OPEN", () => PluginHost.I?.OpenFolder(path), "", height: 26) { Margin = new Thickness(0, 0, 6, 6) });
                 box.Children.Add(row);
             }
+            // folder marks: [+] inbox, [=] archives (never projects, categories or entries)
+            box.Children.Add(Cz.Mono("FOLDER MARKS  //  INBOX (APPS DROP NEW THINGS IN)  ·  ARCHIVES (BACK UP SAVES HERE)", 10, "CzTextDimBrush").Also(t => t.Margin = new Thickness(0, 14, 0, 4)));
+            var marks = new WrapPanel();
+            void MarkField(string label, bool inbox)
+            {
+                var (r, tb) = Field(label, inbox ? Marks.Inbox : Marks.Archive, 34);
+                r.Width = 150; r.Margin = new Thickness(0, 0, 10, 6);
+                tb.LostKeyboardFocus += (s, e) =>
+                {
+                    var v = tb.Text.Trim(); var old = inbox ? Marks.Inbox : Marks.Archive;
+                    if (v == old) return;
+                    if (!Marks.Valid(v)) { Say("A MARK IS 1-6 CHARACTERS, NO SPACES OR < > : \" / \\ | ? *  //  e.g. [+] [=] [#]"); tb.Text = old; return; }
+                    Prefs.Save(x => { if (!x.OldMarks.Contains(old)) x.OldMarks.Add(old); if (inbox) x.InboxMark = v; else x.ArchiveMark = v; });
+                    Marks.Set(Prefs.Value.InboxMark, Prefs.Value.ArchiveMark, Prefs.Value.OldMarks);
+                    Say((inbox ? "INBOX" : "ARCHIVES") + " MARK: " + v + "  //  FOLDERS WITH " + old + " ARE STILL SKIPPED; RENAME THEM WHEN YOU LIKE");
+                };
+                marks.Children.Add(r);
+            }
+            MarkField("inbox mark", true);
+            MarkField("archives mark", false);
+            box.Children.Add(marks);
             return box;
         }
 

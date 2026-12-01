@@ -42,6 +42,9 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
   overwrite); search covers titles and text; click opens, right-click shows it in Explorer. **FROM GOOGLE TASKS**
   (Settings → Google Tasks: Aaron's own Desktop OAuth client, sign in once, pick a list for ideas and one for notes)
   saves each open task, reads it back, then marks it done; failures stay open; re-runs never duplicate.
+- **BACK UP** (2.2.0) on Ideas, Notes and Lists: everything (attachments too) into one checked, timestamped zip in
+  the folder's `[=] Archives`; originals untouched. **Folder marks** (`[+]` inbox, `[=]` archives) are settings, and a
+  mark used before stays skipped.
 - **Locations** (Settings → File Cabinet and Warehouse): Ideas, Notes, Lists and The Warehouse, each CHOOSE / OPEN;
   stored OneDrive-relative so both PCs agree; default next to The Lab.
 - **Add to The Lab** (a repo card's right-click, or the git window): `Projects\Software\<Name>` with
