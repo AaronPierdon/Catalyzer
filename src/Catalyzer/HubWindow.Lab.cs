@@ -113,7 +113,7 @@ namespace Catalyzer
             if (local != null && Directory.Exists(local)) lb.Children.Add(new CzButton("OPEN", () => PluginHost.I?.OpenFolder(local), "") { Margin = new Thickness(0, 0, 8, 8) });
             box.Children.Add(lb);
             string state;
-            if (!lab.IsSet) state = "Pick a folder inside OneDrive (make a new one in the picker if you like). Choosing it makes Ideas, Projects, Products, _Catalyzer and _Scrapped inside, and nothing else: no project goes in until you add it.";
+            if (!lab.IsSet) state = "Pick a folder inside OneDrive (make a new one in the picker if you like). Choosing it makes Projects, _Catalyzer and _Scrapped inside, and nothing else: no project goes in until you add it.";
             else if (local == null) state = "OneDrive isn't set up on this PC, so the Lab works through the cloud only (sign in above).";
             else if (!Directory.Exists(local)) state = "It isn't on this PC (yet): OneDrive may still be syncing it.";
             else if (!Pinned(local)) state = "Tip: in File Explorer, right-click it → Always keep on this device, so every project folder made in the cloud lands here too.";
@@ -135,8 +135,8 @@ namespace Catalyzer
 
         private void SaveLabSettings() => Prefs.Save(x => x.LabSettings = LabSettings.Current.ToJson().ToJsonString());
 
-        /// <summary>The Lab's top folders (Ideas, Projects, Products, _Catalyzer, _Scrapped) and the categories mirrored into
-        /// Products and _Scrapped. Nothing else is made or moved.</summary>
+        /// <summary>The Lab's top folders (Projects, _Catalyzer, _Scrapped) and Projects' categories mirrored into _Scrapped.
+        /// Nothing else is made, moved or deleted.</summary>
         private void EnsureLabRoot()
         {
             var local = LabNow.Local();

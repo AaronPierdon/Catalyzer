@@ -45,12 +45,13 @@ namespace Catalyzer.Tests
         public void ChoosingTheLabMakesOnlyTheTopFolders()
         {
             var made = LabV2.Ensure(Lab);
-            Assert.Equal(new[] { "Ideas", "Projects", "Products", "_Catalyzer", "_Scrapped" }, made);
-            Assert.Equal(5, Directory.GetDirectories(Lab).Length);
+            Assert.Equal(new[] { "Projects", "_Catalyzer", "_Scrapped" }, made);      // 2.1.0: no Ideas, no Products
+            Assert.Equal(3, Directory.GetDirectories(Lab).Length);
             Assert.Empty(Directory.GetFiles(Lab, "*", SearchOption.AllDirectories));
             Assert.Empty(LabV2.Ensure(Lab));   // again: nothing new
             foreach (var c in new[] { "Art", "Music", "Software" }) Directory.CreateDirectory(Path.Combine(Lab, "Projects", c));
-            Assert.Equal(new[] { "Products\\Art", "Products\\Music", "Products\\Software", "_Scrapped\\Art", "_Scrapped\\Music", "_Scrapped\\Software" }, LabV2.Ensure(Lab).OrderBy(x => x, StringComparer.Ordinal));   // Products and _Scrapped mirror the categories
+            Assert.Equal(new[] { "_Scrapped\\Art", "_Scrapped\\Music", "_Scrapped\\Software" }, LabV2.Ensure(Lab).OrderBy(x => x, StringComparer.Ordinal));
+            Assert.False(Directory.Exists(Path.Combine(_tmp, "OneDrive", "The Warehouse")));   // never touches The Warehouse
             File.WriteAllBytes(Path.Combine(Lab, "_Scrapped", "Art", "old.bin"), new byte[4096]);
             var (bytes, suggest, limit) = LabV2.ScrappedSize(Lab);
             Assert.Equal(4096, bytes); Assert.False(suggest); Assert.True(limit >= 1L << 30);

@@ -101,6 +101,12 @@ namespace Catalyzer
             w.GitForSnapshot();
             await System.Threading.Tasks.Task.Delay(1000);
             Save(w, Path.Combine(dir, "catalyzer-git.png"));
+            foreach (var (tab, sub, file) in new[] { ("cabinet", "ideas", "cabinet-ideas"), ("cabinet", "notes", "cabinet-notes"), ("warehouse", null, "warehouse"), ("lab", "all", "lab-all"), ("lab", "software", "lab-software") })
+            {
+                w.TabForSnapshot(tab, sub);
+                await System.Threading.Tasks.Task.Delay(900);
+                Save(w, Path.Combine(dir, "catalyzer-" + file + ".png"));
+            }
             w.SnapshotDialogs(1);
             await System.Threading.Tasks.Task.Delay(900);
             Save(w, Path.Combine(dir, "catalyzer-welcome.png"));

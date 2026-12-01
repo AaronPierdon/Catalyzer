@@ -48,7 +48,7 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 | `Board` | `Board.cs` | the project list, rescans, the folder watcher |
 | `Projects` | `Projects.cs` | finding projects, reading `catalyzer.json`, reading git |
 | `ProjectCard` | `ProjectCard.cs` | one card: header, git line, activity, badges, buttons |
-| `HubWindow` (partial: `.Settings` `.Work` `.Feed` `.Notes` `.GitHub` `.NewProject` `.Welcome` `.DevSpace` `.Dialog` `.Lab` `.LabV2`) | `HubWindow*.cs` | the window and everything on it |
+| `HubWindow` (partial: `.Settings` `.Work` `.Feed` `.Notes` `.GitHub` `.NewProject` `.Welcome` `.DevSpace` `.Dialog` `.Lab` `.LabV2` `.Cabinet`) | `HubWindow*.cs` | the window and everything on it |
 | `Notes` | `Notes.cs` | reading and editing `docs/NOTES.md`, and syncing it (NOTES.md only) |
 | `NotesCache` | `NotesCache.cs` | the notes backups: snapshot each new version, cap the size, purge projects that left |
 | `Repo` | `Repo.cs` | whole-repo git: where it stands (`State`, `Kind`, block reasons), and safe `Pull` / `Push` / `CommitFiles` |
@@ -63,6 +63,10 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 | `LabV2` | `Lab/LabV2.cs` | The Lab: layout (`Ensure`), the `_Catalyzer\catalyzer.json` marker, `Scan` of Projects\, `AddRepo`, `NewProject`, `Zip`, `BreakGitHub`, `Get`, `ScrappedSize` |
 | `Vault` | `Lab/Vault.cs` | a code project's history as one git bundle in its `_Catalyzer` folder (`BackupTo`: verified, swapped in atomically, skipped when refs haven't moved, refused when the bundle has commits this repo lacks), monthly copies, doc copies, `Restore`; the bundle as the `vault` git remote (`AttachBundle`, `AdoptBundle`, `Track`, `Push`, `Get`) |
 | `LabSettings` | `Lab/LabSettings.cs` | The Lab's one setting (new code projects on GitHub or not), tolerant JSON |
+| `Locations` | `Cabinet/Locations.cs` | where Ideas, Notes, Lists and The Warehouse are (`od:` OneDrive-relative or absolute; defaults next to The Lab) |
+| `CabinetFiles` | `Cabinet/CabinetFiles.cs` | one .md per idea / note: YAML header, atomic write + read-back, safe and free names, `List` of a folder |
+| `GoogleTasks` | `Cabinet/GoogleTasks.cs` | OAuth for installed apps (loopback + PKCE, refresh token DPAPI-encrypted in `%LOCALAPPDATA%\Catalyzer\google.token`), lists, tasks, complete; `Import` (save, read back, then complete; dedup by task id) |
+| `HubWindow.Cabinet` | `HubWindow.Cabinet.cs` | the FILE CABINET and WAREHOUSE panes, NEW IDEA / NOTE, FROM GOOGLE TASKS, Settings → locations and Google Tasks |
 | `HubWindow.Lab` | `HubWindow.Lab.cs` | OneDrive sign-in, choosing the Lab folder, the LAB button, Settings → The Lab's setup, the welcome's step 3 |
 | `HubWindow.LabV2` | `HubWindow.LabV2.cs` | the LAB / CODE tabs and filter, the LAB chip and menu, Add to The Lab, Break the GitHub link, GET, New Lab project, `AutoSync` |
 | `PluginHost` | `Plugins.cs` | loads plugins, implements `ICatalyzerHost` |

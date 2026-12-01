@@ -57,6 +57,7 @@ namespace Catalyzer
             _scroll.ScrollChanged += (s, e) => { if (e.ViewportWidthChange != 0) Fit(); };   // the scroll bar arriving narrows the row
             Grid.SetRow(_tabBar, 1); body.Children.Add(_tabBar);
             Grid.SetRow(_scroll, 2); body.Children.Add(_scroll);
+            Grid.SetRow(_paneScroll, 2); body.Children.Add(_paneScroll);   // the File Cabinet and The Warehouse
             body.Children.Add(Footer());
             _root.Children.Add(body);
             _root.Children.Add(Rim());
@@ -99,6 +100,7 @@ namespace Catalyzer
             InitGitHub();
             InitDevSpace();
             InitLab();
+            InitCabinet();
             InitLabV2();
             Loaded += (s, e) =>
             {
@@ -260,6 +262,7 @@ namespace Catalyzer
                 if (hit) shown++;
             }
             if (_board.Items.Count > 0) TabEmpty(shown);
+            if (Tab != "lab" && _paneScroll.Visibility == Visibility.Visible) BuildPane();   // search filters the lists too
         }
 
         private void CardMenu(ProjectCard c)

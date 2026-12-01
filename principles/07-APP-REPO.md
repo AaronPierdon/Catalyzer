@@ -63,9 +63,10 @@ doc someone reads, or a tool that builds or installs it. Here's the whole pictur
 ## Every project, not only apps (The Lab) — 9.0.0
 The Lab (`OneDrive\[+] Me\The Lab`) takes ideas to projects to products. Catalyzer Lab is its board; Catalyzer
 Code is the code toolkit. The spec is Catalyzer's `docs/design/LAB.md`.
-- **Three stages, three folders:** `Ideas\` (one .md per idea, flat), `Projects\<category>\<Project>`, `Products\`;
-  plus `_Catalyzer` (The Lab's own files) and `_Scrapped\<category>` (scrapped projects). Categories are flat folders under Projects (no `Development` or
-  `Media` level), mirrored under Products: `Art`, `Business`, `Games`, `Literature`, `Music`, `Photography`,
+- **Three homes (9.1.0):** The File Cabinet (`Ideas\`, `Notes\`: one .md each, flat; `Lists\`), The Lab
+  (`Projects\<category>\<Project>`, `_Catalyzer` for The Lab's own files, `_Scrapped\<category>` for scrapped
+  projects) and The Warehouse (finished things, `Software\` and so on). Categories are flat folders under Projects (no `Development` or
+  `Media` level), mirrored under `_Scrapped`: `Art`, `Business`, `Games`, `Literature`, `Music`, `Photography`,
   `Software`, `Video` (and `Hardware`, `Records`, `Organization` when used). `[+]` folders are app inboxes, never
   projects.
 - **A project is a folder with `_Catalyzer\catalyzer.json`** (id, name, type, description, created, `repo` for code).

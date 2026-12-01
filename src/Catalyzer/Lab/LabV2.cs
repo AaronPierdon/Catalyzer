@@ -11,8 +11,8 @@ using System.Threading.Tasks;
 namespace Catalyzer.Lab
 {
     /// <summary>
-    /// The Lab, 2.0.0 (spec "Catalyzer spec: idea → project → product", frozen 2026-11-30). The Lab folder holds Ideas,
-    /// Projects and Products. A project is any folder under Projects\ with _Catalyzer\catalyzer.json; its history (a git
+    /// The Lab (spec "Catalyzer spec: idea → project → product", revised 2026-11-30 20:49). The Lab folder holds Projects,
+    /// _Catalyzer and _Scrapped; ideas live in the File Cabinet, finished work in The Warehouse. A project is any folder under Projects\ with _Catalyzer\catalyzer.json; its history (a git
     /// bundle), doc copies and zip backups sit in that same _Catalyzer folder, so copying the folder copies the project.
     /// Nothing enters The Lab on its own: a repo is added on purpose (<see cref="AddRepo"/>), a non-code project is made
     /// on purpose (<see cref="NewProject"/>). Pure file and git work, no UI, so it's tested on its own.
@@ -22,7 +22,7 @@ namespace Catalyzer.Lab
         public const string Meta = "_Catalyzer";
         public const string Marker = "catalyzer.json";
         public const string Scrapped = "_Scrapped";
-        public static readonly string[] TopFolders = { "Ideas", "Projects", "Products", Meta, Scrapped };
+        public static readonly string[] TopFolders = { "Projects", Meta, Scrapped };   // 2.1.0: ideas live in the File Cabinet, products in The Warehouse
 
         public sealed class Item
         {
@@ -42,8 +42,9 @@ namespace Catalyzer.Lab
 
         // ------------------------------------------------------------------ layout
 
-        /// <summary>The five top folders and _Catalyzer, nothing else. Choosing the Lab folder calls this; it never
-        /// backs anything up or moves anything.</summary>
+        /// <summary>Projects, _Catalyzer and _Scrapped, nothing else; and Projects' category folders mirrored into _Scrapped.
+        /// The Warehouse is Aaron's own (its folders are his names): Catalyzer never makes folders there. Never backs
+        /// anything up, moves or deletes anything.</summary>
         public static List<string> Ensure(string labRoot)
         {
             var made = new List<string>();
@@ -53,13 +54,12 @@ namespace Catalyzer.Lab
                 var p = Path.Combine(labRoot, d);
                 if (!Directory.Exists(p)) { Directory.CreateDirectory(p); made.Add(d); }
             }
-            // Products and _Scrapped get the same category folders as Projects (Aaron's flat list), never the other way round
+            // _Scrapped gets the same category folders as Projects (Aaron's flat list), never the other way round
             foreach (var c in Directory.GetDirectories(Path.Combine(labRoot, "Projects")).Select(Path.GetFileName).Where(n => !Skip(n)))
-                foreach (var top in new[] { "Products", Scrapped })
-                {
-                    var p = Path.Combine(labRoot, top, c);
-                    if (!Directory.Exists(p)) { Directory.CreateDirectory(p); made.Add(top + "\\" + c); }
-                }
+            {
+                var p = Path.Combine(labRoot, Scrapped, c);
+                if (!Directory.Exists(p)) { Directory.CreateDirectory(p); made.Add(Scrapped + "\\" + c); }
+            }
             return made;
         }
 

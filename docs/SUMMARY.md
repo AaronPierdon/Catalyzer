@@ -4,8 +4,9 @@ What Catalyzer does for Aaron, in plain words. How it's built is in [ARCHITECTUR
 
 ## Direction
 Catalyzer takes Aaron's work from **idea to project to product** (spec: `docs/design/LAB.md`). **Catalyzer Lab** is
-the home: The Lab folder in OneDrive with Ideas, Projects and Products. **Catalyzer Code** is the code toolkit: every
-repo as a card, git, the link, notes, helpers, installs. Lab 1.0 shipped in 2.0.0; the Unsorted sorter is next.
+one of three homes: **The File Cabinet** (ideas, notes, lists), **The Lab** (every project) and **The Warehouse**
+(finished things). **Catalyzer Code** is the code toolkit: every repo as a card, git, the link, notes, helpers,
+installs. Lab 1.0 shipped in 2.0.0, the three homes and Google Tasks in 2.1.0; the Unsorted sorter is next.
 
 ## In one paragraph
 Aaron builds several apps at once (Nexus, MAWP and its phone and TV siblings, utilities) across machines and chats.
@@ -30,12 +31,19 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
   diverged branch, a failed install) → the whole card goes red / amber. Everything else stays on the chips and text.
 
 ### The Lab (2.0.0)
-- **Spec:** `docs/design/LAB.md`. The Lab folder holds **Ideas, Projects, Products**, plus `_Catalyzer` and
-  `_Scrapped`; choosing it makes those, mirrors Projects' category folders (Art, Business, Games, Literature, Music,
-  Photography, Software, Video...) into Products and `_Scrapped`, and nothing else. `[+]` folders (like
+- **Spec:** `docs/design/LAB.md`. The Lab folder holds **Projects**, `_Catalyzer` and `_Scrapped`; choosing it
+  makes those, mirrors Projects' category folders (Art, Business, Games, Literature, Music, Photography, Software,
+  Video...) into `_Scrapped`, and nothing else. `[+]` folders (like
   `Music\Bitwig\[+] Unsorted`) are app inboxes, never projects.
-- **Two tabs:** **LAB** (every project in `Projects\`) and **CODE** (every repo in the source folder), with ALL /
-  IN THE LAB / NOT IN THE LAB.
+- **Three main tabs:** **FILE CABINET** (IDEAS / NOTES / LISTS), **LAB** (ALL plus a sub-tab per type; SOFTWARE
+  is every repo in the source folder, with EVERY REPO / IN THE LAB / NOT IN THE LAB) and **WAREHOUSE** (a sub-tab per
+  folder in it).
+- **The File Cabinet (2.1.0):** NEW IDEA / NEW NOTE write one small .md each (YAML header, atomic, read back, never
+  overwrite); search covers titles and text; click opens, right-click shows it in Explorer. **FROM GOOGLE TASKS**
+  (Settings → Google Tasks: Aaron's own Desktop OAuth client, sign in once, pick a list for ideas and one for notes)
+  saves each open task, reads it back, then marks it done; failures stay open; re-runs never duplicate.
+- **Locations** (Settings → File Cabinet and Warehouse): Ideas, Notes, Lists and The Warehouse, each CHOOSE / OPEN;
+  stored OneDrive-relative so both PCs agree; default next to The Lab.
 - **Add to The Lab** (a repo card's right-click, or the git window): `Projects\Software\<Name>` with
   `_Catalyzer\catalyzer.json`, the repo's whole history as `_Catalyzer\<Name>.bundle` (its `vault` remote and
   upstream), doc copies; GitHub stays: each push saves to OneDrive, then GitHub. Lab repos sync by themselves:

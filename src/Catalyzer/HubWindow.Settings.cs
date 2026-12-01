@@ -132,6 +132,14 @@ namespace Catalyzer
             b.Children.Add(Note("Where code lives: every git repo here is a card on the CODE tab. Never inside OneDrive."));
             b.Children.Add(LabV2Settings());
 
+            // ---------------- LOCATIONS (2.1.0)
+            b.Children.Add(Section("File Cabinet and Warehouse", "WHERE THEY ARE"));
+            b.Children.Add(CabinetSettings());
+
+            // ---------------- GOOGLE TASKS
+            b.Children.Add(Section("Google Tasks", Cabinet.GoogleTasks.SignedIn ? "SIGNED IN" : "NOT SIGNED IN"));
+            b.Children.Add(GoogleSettings());
+
             // ---------------- VISUALS
             bool remote = Visuals.Remote;
             b.Children.Add(Section("Visuals", (remote ? "REMOTE DESKTOP" : "THIS PC") + "  //  " + Visuals.Level.ToString().ToUpperInvariant()));

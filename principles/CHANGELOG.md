@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what changed and **what an app must do**.
 
+## 9.1.0 — 2026-11-30
+**Three homes** (07): ideas and notes leave The Lab for The File Cabinet (`Ideas\`, `Notes\`, `Lists\`); Products
+is gone, finished things go to The Warehouse (was the Media Cabinet). The Lab is Projects, `_Catalyzer` and
+`_Scrapped`.
+
+**What an app must do:** nothing in code. Don't write ideas or products into The Lab; the empty `Ideas` and
+`Products` folders Catalyzer made before are Aaron's to delete. Bump `.catalyzer-principles` to `9.1.0` when next
+touched.
+
 ## 9.0.3 — 2026-11-30
 **Clean-up** (06, PROMPTS, templates): the push rule for Lab repos is in the template CLAUDE.md, PROMPTS and the
 checklist; `templates/CLAUDE.docs.md` is gone (projects that aren't code are Lab folders, not repos).

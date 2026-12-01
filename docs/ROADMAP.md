@@ -30,10 +30,14 @@ the local repo is where work happens, GitHub is only for publishing. Nothing ent
   metadata only, nothing moves. Size: S
 - **R56 Distinct cards per type**: circuit traces for code, typing characters and pencils for literature, waveforms
   for music; alive and informative without words. Size: L
-- **R57 The idea library**: `Ideas\` as one .md per idea (header: schema, id, title, created, updated, category,
-  tags, status, source, became; `_Catalyzer\taxonomy.json` for categories and tags), import from `Notes & Ideas`,
-  *Make it a project*; the Inbox reads Google Tasks (an entry point only) into it. Size: L
-- **R58 Products and Release**: a project's outputs into `Products\<category>\<Name>\<version>`, linked both ways. Size: M
+- **R57 The idea library** (2.1.0 built the files, the IDEAS / NOTES tabs and Google Tasks import): categories and
+  tags (`_Catalyzer\taxonomy.json`, editing the header from the app), batch import from `Notes & Ideas`, *Make it a
+  project*. Size: M
+- **R58 Release**: a project's outputs into `<The Warehouse>\<category>\<Name>\<version>`, linked both ways. Size: M
+- **R60 Lists**: `Lists\` as .md / .csv, a viewer and simple editing in the LISTS tab, and lists apps watch (a
+  downloader reads its list). Size: M
+- **R61 Indexing**: make sure Windows Search indexes the File Cabinet's .md text (or Catalyzer's own index past a few
+  thousand files). Size: S
 - **R59 Git browser** in the Code tab (tree, git status colours, file history). Size: M
 - Later still: lists to a standard data format (My Media.xlsx retires into MAWP's database), type templates (R11),
   the phone app (R19), agents (chunk L), the story writer.
