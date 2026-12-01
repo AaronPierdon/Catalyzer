@@ -85,7 +85,7 @@ Code is the code toolkit. The spec is Catalyzer's `docs/design/LAB.md`.
 - Before 9.0.0 the Lab had group repos, a `_Vault` folder, the `TheLab` repo and per-type homes at the Lab's root.
   Catalyzer 2.0.0 switches all of those off; nothing was moved.
 
-## Folder marks — 9.2.0
+## Folder marks — 9.2.0 (the naming schema and the symbol palette: 09)
 A short mark in square brackets, then a space, at the start of a folder's name says what the folder is, and sorts the
 marked folders above the letters. **Only for top-level and key container folders** (a drawer in OneDrive, a project's
 inbox, a library's exports); most folders get no mark.

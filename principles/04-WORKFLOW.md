@@ -111,6 +111,9 @@ When a chat is building something long (a dev chat with the link on) and Aaron w
   - keep the task list current;
   - send progress and screenshots;
   - ask only when a wrong guess is expensive or irreversible.
+- **Say when an idea goes against the standards.** When Aaron's design goes against years of research or industry
+  practice, say so plainly: what the standard is, why it exists, the real trade-off, and whether his case is the
+  exception. Say just as plainly when it lines up with a known system, or when it looks new.
 - **Look matters as much as function.** Render and look before calling UI done.
 - **Warn before every install** that restarts something he's using.
 - **Computer control** only with permission, in short bursts, then release it.

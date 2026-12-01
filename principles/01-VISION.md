@@ -24,6 +24,13 @@ Beautiful and cool is a requirement, not a polish pass. But these are tools Aaro
 | **The Lab** (was Catalyzer) | the project hub for everything Aaron makes (software, music, stories, video, physical builds, business), in OneDrive (files, and every repo's history in the vault; GitHub only for publishing); **Catalyzer** is its repo / GitHub component (every repo on glass, its notes, the link, new projects); home of these principles |
 | **Everything else** | utilities and apps, adopting the kit and these principles one by one |
 
+## Everything is an asset (Aaron, 2026-12-01)
+Aaron loves organising, and that's a strength to build on. Catalyzer is growing from *idea → project → product* into
+an **asset manager**: files, documents, ideas, notes, lists, media, projects and products are all assets, kept as
+plain files in plain folders (The File Cabinet, The Lab, The Warehouse). The File Cabinet's parts stay a module of
+their own (`Cabinet/`, its own settings and tests, no Lab dependencies) so they can become their own app, or
+Catalyzer can be renamed and refactored around them, without moving a single file.
+
 ## Principles
 1. **One look, everywhere.** Every app reads the same theme and visual settings. Change the theme once and
    everything follows, live.

@@ -30,6 +30,7 @@ each app can be told "update to the latest principles", and it knows what change
 | 06 | [CHECKLIST](06-CHECKLIST.md) | definition of done: what every app and every change must pass |
 | 07 | [APP REPO](07-APP-REPO.md) | what every app repo contains: the five docs (notes, summary, architecture, handoff, roadmap), GitHub, Catalyzer |
 | 08 | [ASSETS](08-ASSETS.md) | reusable assets: what's shared, and where it lives (growing) |
+| 09 | [NAMING](09-NAMING.md) | file and folder names, links by id, the symbol palette for folder marks, how it sits with the standards |
 | — | [templates/](templates/) | starter files for a new app's CLAUDE.md and docs |
 | — | [PROMPTS](PROMPTS.md) | copy-paste prompts: kickoff a new app, morning brief, adopt, update, audit |
 

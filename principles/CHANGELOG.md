@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what changed and **what an app must do**.
 
+## 9.3.0 — 2026-12-01
+**Naming** (new 09): file names are plain words (≤ 80 characters, ISO dates); links go by id (`[⌬] Attachments\<id>\`);
+the symbol palette for marks; how it sits with the standards. **Everything is an asset** (01): Catalyzer grows into
+an asset manager; the File Cabinet stays a separable module. **Say when an idea goes against the standards** (04).
+`[⌬]` also covers app-managed content like attachments (07).
+
+**What an app must do:** nothing in code. Link companions of a file by its id, never its name. Bump
+`.catalyzer-principles` to `9.3.0` when next touched.
+
 ## 9.2.0 — 2026-12-01
 **Folder marks** (07): `[▤]` drawer, `[→]` incoming, `[←]` leaving / exports, `[⏣]` archives and backups, `[⌬]` app
 data / temp / dev space in personal storage; `_` stays inside repos and an app's own folders. Only for top-level and
