@@ -36,6 +36,9 @@ the local repo is where work happens, GitHub is only for publishing. Nothing ent
 - **R58 Release**: a project's outputs into `<The Warehouse>\<category>\<Name>\<version>`, linked both ways. Size: M
 - **R60 Lists**: `Lists\` as .md / .csv, a viewer and simple editing in the LISTS tab, and lists apps watch (a
   downloader reads its list). Size: M
+- **R68 Lab only in Software** (Aaron, 2026-12-01): a SOFTWARE filter for code projects that are in The Lab but have
+  no source on this PC (next to EVERY REPO / IN THE LAB / NOT IN THE LAB). Their cards are slim: GET, the Lab folder,
+  notes; no LINK, helpers, PREVIEW, git or terminal until the source is here. Size: S
 - **R63 Attachments** (Aaron, 2026-11-30): an idea or note stays one flat .md; its images and files go in
   `<folder>\_attachments\<id>\` (by id, so renames never break it) with a relative Markdown link added to the .md.
   Drag and drop onto a row or card, or a small upload button beside it; later from the phone app. A picture marker on
@@ -91,11 +94,20 @@ the Dev Status doc is already the report.
 
 ### M — Markdown for everything, and out of OneNote (agreed 2026-11-30)
 Decided: everything Aaron writes is Markdown (plain text: any app, any AI, git-friendly, provider-proof). Word only
-for documents that must look a certain way for someone else. Excel stays (it makes data presentable); plain data
-lists can be CSV. OneNote stays for now, until R44 backs it up as text.
-- **R42 The Lab's Markdown editor (PC)**: a Nexus-styled editor in The Lab: live preview, headings, nested lists,
-  checklists, tables, paste an image (saved as a file beside the note, linked in it), fun to use.
-  - Size: M
+for documents that must look a certain way for someone else. Tables are CSV, one table per file, with an optional
+style file beside it (R69); Excel files are no longer used. OneNote stays for now, until R44 backs it up as text.
+Catalyzer holds ideas, notes and lists for now; separate Lab, File Cabinet and Warehouse front ends that tie together
+may come later (chunk E), the files never change for it. Shopping stays in Google Keep (live checkboxes in the store,
+Keep Live adds to the list by voice); other voice lists go Google Tasks → R62 → a list file.
+- **R42 The notes editor (PC), OneNote's replacement** (scope from Aaron, 2026-12-01): formatted text with images
+  inline: bold, colour, headings, bullet and numbered lists, checklists; an image can be aligned left / centre /
+  right or nudged a few pixels; paste or drop an image (R63's `_attachments`); notebooks → sections → pages as
+  folders → folders → .md files, shown as a tree. Fun to use, Nexus-styled.
+  - Decided: plain .md underneath; no free canvas, ink or squiggles (liked, not used).
+  - Open: how alignment, nudge and colour are written down. Proposal: Pandoc-style attributes
+    (`![](_attachments/<id>/a.png){align=center nudge=8}`, `[teal text]{color=teal}`): readable by any AI, rendered
+    by Pandoc and markdown-it, shown as plain text elsewhere.
+  - Size: L
 - **R43 Edit Markdown on the phone** (part of R19): open a .md from the Lab folder through Graph, edit, save back;
   Graph's eTag (If-Match) refuses to overwrite a newer copy, so two devices never clobber each other.
   - Size: M
@@ -106,6 +118,15 @@ lists can be CSV. OneNote stays for now, until R44 backs it up as text.
   - Size: M
 - **R45 Move notebooks into The Lab**: from R44's export, pick notebooks / sections and turn them into Lab projects
   (story frameworks → Literature, business ideas → Business, learning → Records), with a summary to approve first.
+  - Size: M
+- **R69 Tables: CSV plus a style file** (Aaron's idea, 2026-12-01): one table per `.csv`; `<name>.csv-style.json`
+  beside it holds column types (borrowed from W3C CSVW), widths, number formats, colours, conditional formatting,
+  keyed by column header (a reordered column keeps its style); a viewer / editor opens several tables as tabs.
+  Open: formulas (start without; later column formulas in the style file, calculated by the viewer).
+  - Size: L
+- **R70 Notes into a project, by AI** (Aaron, 2026-12-01): pick a set of ideas, notes and lists (say, every note for a
+  story) and a chat turns them into a proper Lab project: the type's documents, a README, a ROADMAP, the notes kept
+  as sources and linked; a summary first, originals untouched. Builds on R57's *Make it a project* and R45.
   - Size: M
 - **R46 Convert Word docs to Markdown**: a batch conversion keeping headings and nested lists (e.g. the life plan,
   old roadmaps); the .docx is kept beside it until Aaron deletes it.
@@ -143,17 +164,55 @@ lists can be CSV. OneNote stays for now, until R44 backs it up as text.
   - Decided: the files are the truth; **no database** for this. If speed ever needs one, it's a cache rebuilt from
     the files, never the source.
   - Size: M
-- **R19 The Lab on the phone**: a phone client for on-the-go notes and browsing the library. It talks straight to
-  GitHub (notes, roadmaps, ids) and OneDrive (Lab files) through their APIs: **no server of our own** at first.
-  - Decided: notes already sync through GitHub (Catalyzer's notes sync), so the phone mostly reads and writes those
-    files.
-  - Open: a server of our own (on the file server) only if needed later: running things on the PC from the phone
-    (link, builds), live push between devices, heavy indexing.
-  - Size: L
+- **R19 The Catalyzer phone app** (comes before chunk P, Aaron 2026-12-01): projects, LINK and PREVIEW on / off, commit
+  and push, notes, ideas and lists, and the WebView portal (R67); the only app in the phone's Tailscale split tunnel.
+  It talks to this PC's Catalyzer over the tailnet.
 - **R20 Could it be a product?** Build it for Aaron first. Then post a short video of the library (orbs glowing and
   linking); if people keep asking where to get it, that's the signal to think about selling it. Polishing for
   strangers (installers, support, other setups) is a different job, only taken on by choice.
   - Size: S
+
+### P — Previews: a project's web page on the phone (talked through 2026-12-01; after the phone app R19)
+Proven in the StreamRelease chat: `tailscale serve --bg --yes http://127.0.0.1:<port>` publishes a server that
+listens only on this PC at `https://<pc>.<tailnet>.ts.net`, tailnet only, real HTTPS, no firewall rule (Serve and
+HTTPS are on for the tailnet). A page a chat builds for review (results, a review app, feedback for training) is
+opened from the phone and can write Aaron's answers back.
+Decided:
+- Only for **software projects whose source is on this PC** (R68's slim cards have none). A port exists only while
+  that project's preview is on; nothing listens otherwise.
+- **A port per project:** Catalyzer gives each a stable tailnet port (8401–8499) so phone bookmarks keep working, and
+  hands the server its local port (`PORT`), so two projects never collide. Paths per project were rejected (every
+  page would need a base path; absolute URLs and websockets break).
+- **Catalyzer owns the process**, not the link session (today's pages die on a relink or restart): started hidden,
+  bound to 127.0.0.1, restarted on a crash with a backoff, logged to `_devSpace\preview.log`, re-applied when
+  Catalyzer starts; its state in one JSON file. It reuses the Helpers runner; it's a core feature, not a plugin.
+- **Tailscale is found, not assumed:** PATH, then `Program Files\Tailscale`; `tailscale status --json` for the
+  name (read live, never stored). Chip states, never failures: LOCAL ONLY (no Tailscale), SERVE OFF (the one admin
+  step), ON (URL + QR).
+- **On the PC only Tailscale talks to the network** (serve hands connections to 127.0.0.1); no dev runtime is ever
+  let through the firewall. On the phone: Chrome in the split tunnel for now; later the phone app's built-in WebView
+  is the only app in the tunnel, so no browser has to be built.
+- **Never Funnel** (public internet).
+- **Writes check `Origin`:** a page that saves answers refuses any request whose Origin isn't its own (stops another
+  site in the same browser from posting to it). Answers are saved inside the project (`_devSpace\feedback\*.jsonl`)
+  where its chat reads them; nothing goes to a cloud service from the page.
+Open: idle auto-stop (default: on until turned off); previews only on the PC where they're turned on (default yes);
+a per-preview token in the QR (with the phone app).
+- **R64 PREVIEW chip** on a software card (beside LINK and HELPERS): `catalyzer.json` `"preview": { "run": ...,
+  "port": ... }`; on / off; URL and QR on the card; a chat starts it through the link ("start the preview"). The
+  contract becomes `docs/design/PREVIEW.md` when it's built. Machine and tailnet names stay out of the repo
+  (`<pc>`, `<tailnet>`, principles 05 rule 12).
+  - Size: M
+- **R65 The index page**: `https://<pc>.<tailnet>.ts.net/` lists every running preview (Catalyzer's own tiny page,
+  read only). The phone's portal before the app has one.
+  - Size: S
+- **R66 Principles rule (with R64)**: any page a project wants viewed on the phone goes through PREVIEW: binds
+  127.0.0.1, takes its port from `PORT`, relative URLs, Origin-checked writes, answers saved in the project, tailnet
+  only, never Funnel.
+  - Size: S
+- **R67 In the phone app (R19)**: PREVIEW on / off per project and a WebView portal that opens any preview; a small
+  tailnet-only control API for it (built with the app, not before; it reads the same state file).
+  - Size: M
 
 ## Later
 ### D — The dev kit identity
@@ -165,6 +224,8 @@ lists can be CSV. OneNote stays for now, until R44 backs it up as text.
   - Size: M
 
 ### E — More than one machine, more than one repo
+- **Three front ends, maybe** (Aaron, 2026-12-01): a Lab app, a File Cabinet app (notes, lists, ideas: R42, R69) and
+  a Warehouse app that tie together, if Catalyzer gets too big. Same files, same code library; nothing migrates.
 - **R8 Cross-device Lab**: the same board on the laptop, GitHub and the OneDrive Lab folder as the backends, each PC
   running its own link. The phone is R19.
   - Open: per-machine settings vs shared; how a card shows "not cloned here".
