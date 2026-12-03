@@ -3,7 +3,26 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-12-01: Lists (Catalyzer 2.8.0)
+## Last session — 2026-12-03: Life in The Lab, the desktop sort (Catalyzer 2.9.0, principles 9.6.0)
+- **Code:** a **Life** project type (one per person: NEW PROJECT offers it only while there's none, `LabV2.NewProject`
+  refuses a second; starter folder Journal). The Lab's top folders may wear a mark (Aaron renamed them `▤ Projects`,
+  `⌬ Catalyzer`, `⌬ Scrapped`): `LabV2.Top` / `ProjectsDir` / `ScrappedDir` use the marked one, and `Ensure` no longer
+  makes plain duplicates. 108 tests. **Not installed** (installing restarts Catalyzer): UPDATE when ready.
+- **Aaron's files (Sort to Assets on the desktop, a chat with the link):**
+  - Lists (`⌬ Lists`): `Media\` one CSV per non-empty My Media.xlsx sheet (9; 6 empty ones made no files), Milkdrop
+    Favorites.csv, Music.md (Music.txt word for word, to sort by hand), Fan-Made Star Trek.md (26 productions, a line
+    each, Wikipedia links, tick when watched); `Music Production\VST Favorites.csv`; `Photography\Flowers to
+    Photograph.md`; `Personal\Places to Update My Info.md` (done ones ticked). Originals moved to
+    `⌬ Lists\⧌ Backups\Catalogs & Lists (originals, imported 2026-12-03)`.
+  - Notes: `Souls I Obtained in Star Trek Online.md` (original in `⌬ Notes\⧌ Backups\Imported 2026-12-03`).
+  - Playlists (525 app backups) to `Profiles & Settings\Playlists`; college coursework (350 files) to
+    `Personal Documents\Civics\College Documents\University of Phoenix\Me\Coursework`.
+  - **Life Force** made with NEW PROJECT's own code in `▤ Projects\Life\Life Force`; all 57 files moved in (journal
+    years in its Journal). Every archive on the desktop tested clean with 7-Zip first (69).
+- Left for Aaron: the empty `Projects`, `_Catalyzer`, `_Scrapped` beside the marked ones in The Lab (Catalyzer made
+  them before 2.9.0; it never deletes), two empty folder shells in Sort to Assets, and `The Lab (Old)` (untouched).
+
+## Earlier — 2026-12-01: Lists (Catalyzer 2.8.0)
 - Aaron: lists (.md) and columnar lists (.csv), sub-folders as groups (no "book"), Excel kept as the format for
   workbooks with formulas, a **shared** table component for every module. Built `Cabinet/Lists.cs`,
   `Data/Sheets.cs` (ClosedXML 0.105.1), `Data/SheetView.cs`, `HubWindow.Lists.cs`; snapshots use sample lists in a
