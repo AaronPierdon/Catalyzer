@@ -67,7 +67,10 @@ Code is the code toolkit. The spec is Catalyzer's `docs/design/LAB.md`.
   (`Projects\<category>\<Project>`, `_Catalyzer` for The Lab's own files, `_Scrapped\<category>` for scrapped
   projects) and The Warehouse (finished things, `Software\` and so on). Categories are flat folders under Projects (no `Development` or
   `Media` level), mirrored under `_Scrapped`: `Art`, `Business`, `Games`, `Literature`, `Music`, `Photography`,
-  `Software`, `Video` (and `Hardware`, `Records`, `Organization` when used). Marked folders (below: `[→]` incoming
+  `Software`, `Video` (and `Hardware`, `Records`, `Organization`, `Life` when used). **Life** (9.6.0) is a person's
+  own life as one project (plans, journal, health, money): at most **one Life project per person**. The Lab's own top
+  folders may wear a folder mark (`▤ Projects`, `⌬ Catalyzer`, `⌬ Scrapped`): an app uses the marked one when it
+  exists and never makes a plain one beside it. Marked folders (below: `[→]` incoming
   like `Music\Bitwig\[→] Unsorted`, `[⏣]` archives...) are never projects.
 - **A project is a folder with `_Catalyzer\catalyzer.json`** (id, name, type, description, created, `repo` for code).
   Its history file, doc copies and zip backups sit in that same `_Catalyzer` folder: copy the folder, and you've

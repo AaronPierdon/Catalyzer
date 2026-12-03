@@ -53,7 +53,7 @@ namespace Catalyzer.Tests
         [Fact]
         public void EveryTypeIsWellFormed()
         {
-            Assert.Equal(11, LabTypes.All.Count);   // 2.0.1: + Games, Photography; 2.0.3: no Collection
+            Assert.Equal(12, LabTypes.All.Count);   // 2.0.1: + Games, Photography; 2.0.3: no Collection; 2.9.0: + Life
             Assert.Equal(LabTypes.All.Count, LabTypes.All.Select(t => t.Id).Distinct().Count());
             foreach (var t in LabTypes.All)
             {

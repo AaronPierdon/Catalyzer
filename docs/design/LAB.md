@@ -28,7 +28,10 @@ has EVERY REPO / IN THE LAB / NOT IN THE LAB] · **WAREHOUSE** [a sub-tab per fo
 source\repos\<repo>\     the code's working copy (never inside OneDrive)
 ```
 Categories are flat, one folder each under Projects (and mirrored under `_Scrapped`): `Art Business Games Literature
-Music Photography Software Video` (Aaron's list, 2.0.1), plus `Hardware Records Organization` when first used.
+Music Photography Software Video` (Aaron's list, 2.0.1), plus `Hardware Records Organization Life` when first used.
+**Life** (2.9.0): your own life as one project (plans, journal, health, money), one per person: NEW PROJECT offers it
+only while there's none. The three top folders may be marked by hand (`▤ Projects`, `⌬ Catalyzer`, `⌬ Scrapped`,
+2.9.0): the marked one is used, and no plain one is made beside it (`LabV2.Top`).
 Folders starting with `_`, `.` or a **folder mark** (principles 07: `⌬` app data, `↑` exports, `↓` imports,
 `▤` drawer and library, `⧌` backups; Settings → FOLDER MARKS; a mark used before, and every earlier bracketed mark, stays skipped)
 are never projects and never scanned (`Music\Bitwig\↓ Unsorted` is where

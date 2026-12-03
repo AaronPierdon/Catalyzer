@@ -156,7 +156,7 @@ namespace Catalyzer.Tests
         public void CategoryFoldersAreFlat()
         {
             foreach (var t in LabTypes.All) Assert.Equal(t.Label, LabV2.CategoryPath(t.Id));   // no Development, no Media level
-            Assert.Equal(new[] { "Art", "Business", "Games", "Hardware", "Literature", "Music", "Organization", "Photography", "Records", "Software", "Video" },
+            Assert.Equal(new[] { "Art", "Business", "Games", "Hardware", "Life", "Literature", "Music", "Organization", "Photography", "Records", "Software", "Video" },
                          LabTypes.All.Select(t => t.Label).OrderBy(x => x));
         }
     }

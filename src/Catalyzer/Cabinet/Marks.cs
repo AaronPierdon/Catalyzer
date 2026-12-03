@@ -46,6 +46,9 @@ namespace Catalyzer.Cabinet
         public static bool Skip(string name) =>
             string.IsNullOrEmpty(name) || name.StartsWith("_") || name.StartsWith(".") || _skip.Any(m => name.StartsWith(m, StringComparison.Ordinal));
 
+        /// <summary>Is this a folder mark (any mark in use, used before, or an old bracketed one)?</summary>
+        public static bool IsMark(string m) => !string.IsNullOrEmpty(m) && _skip.Contains(m);
+
         /// <summary>Where BACK UP saves: <c>&lt;folder&gt;\⧌ Backups</c>.</summary>
         public static string ArchiveFolderName => Archive + " Backups";
         /// <summary>Where an idea's or note's pictures and files live: <c>&lt;folder&gt;\⌬ Attachments\&lt;id&gt;\</c>

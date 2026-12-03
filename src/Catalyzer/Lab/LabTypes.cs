@@ -22,6 +22,8 @@ namespace Catalyzer.Lab
         public bool CodeByDefault { get; init; }
         /// <summary>Starter folders inside the project's Lab folder.</summary>
         public IReadOnlyList<string> LabFolders { get; init; } = Array.Empty<string>();
+        /// <summary>At most one project of this type in a Lab (Life: one per person, Aaron 2026-12-03).</summary>
+        public bool OnePerLab { get; init; }
     }
 
     public static class LabTypes
@@ -38,6 +40,7 @@ namespace Catalyzer.Lab
             new LabType { Id = "music", Label = "Music", Glyph = "", Hint = "a track, an album", LabFolders = new[] { "Projects", "Stems", "Samples", "Exports" } },
             new LabType { Id = "business", Label = "Business", Glyph = "", Hint = "a venture; can hold other projects", LabFolders = new[] { "Branding", "Finance", "Legal", "Marketing" } },
             new LabType { Id = "organization", Label = "Organization", Glyph = "", Hint = "a group of people, a nonprofit", LabFolders = new[] { "People", "Meetings", "Documents" } },
+            new LabType { Id = "life", Label = "Life", Glyph = "", Hint = "your life: plans, journal, health, money (one per person)", OnePerLab = true, LabFolders = new[] { "Journal" } },
             new LabType { Id = "records", Label = "Records", Glyph = "\uE7C3", Hint = "lists, data, logs, backups: a file cabinet AI can edit", LabFolders = new[] { "Backups", "Media" } },
         };
 

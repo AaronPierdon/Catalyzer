@@ -42,6 +42,30 @@ namespace Catalyzer.Lab
 
         // ------------------------------------------------------------------ layout
 
+        /// <summary>
+        /// One of The Lab's own top folders (Projects, _Catalyzer, _Scrapped). Aaron can give them a folder mark
+        /// (2026-12: <c>▤ Projects</c>, <c>⌬ Catalyzer</c>, <c>⌬ Scrapped</c>; the leading <c>_</c> drops): a marked one
+        /// that exists wins, else the plain name. So renaming them by hand never splits The Lab in two.
+        /// </summary>
+        public static string Top(string labRoot, string name)
+        {
+            var plain = Path.Combine(labRoot, name);
+            var word = name.TrimStart('_');
+            try
+            {
+                foreach (var d in Directory.EnumerateDirectories(labRoot))
+                {
+                    var n = Path.GetFileName(d);
+                    int sp = n.IndexOf(' ');
+                    if (sp > 0 && string.Equals(n.Substring(sp + 1), word, StringComparison.OrdinalIgnoreCase) && Cabinet.Marks.IsMark(n.Substring(0, sp))) return d;
+                }
+            }
+            catch { }
+            return plain;
+        }
+        public static string ProjectsDir(string labRoot) => Top(labRoot, "Projects");
+        public static string ScrappedDir(string labRoot) => Top(labRoot, Scrapped);
+
         /// <summary>Projects, _Catalyzer and _Scrapped, nothing else; and Projects' category folders mirrored into _Scrapped.
         /// The Warehouse is Aaron's own (its folders are his names): Catalyzer never makes folders there. Never backs
         /// anything up, moves or deletes anything.</summary>
@@ -51,14 +75,15 @@ namespace Catalyzer.Lab
             if (labRoot == null || !Directory.Exists(labRoot)) return made;
             foreach (var d in TopFolders)
             {
-                var p = Path.Combine(labRoot, d);
+                var p = Top(labRoot, d);   // a marked one (▤ Projects) counts: never a second, plain one beside it
                 if (!Directory.Exists(p)) { Directory.CreateDirectory(p); made.Add(d); }
             }
             // _Scrapped gets the same category folders as Projects (Aaron's flat list), never the other way round
-            foreach (var c in Directory.GetDirectories(Path.Combine(labRoot, "Projects")).Select(Path.GetFileName).Where(n => !Skip(n)))
+            var scrapped = ScrappedDir(labRoot);
+            foreach (var c in Directory.GetDirectories(ProjectsDir(labRoot)).Select(Path.GetFileName).Where(n => !Skip(n)))
             {
-                var p = Path.Combine(labRoot, Scrapped, c);
-                if (!Directory.Exists(p)) { Directory.CreateDirectory(p); made.Add(Scrapped + "\\" + c); }
+                var p = Path.Combine(scrapped, c);
+                if (!Directory.Exists(p)) { Directory.CreateDirectory(p); made.Add(Path.GetFileName(scrapped) + "\\" + c); }
             }
             return made;
         }
@@ -67,7 +92,7 @@ namespace Catalyzer.Lab
         /// 1 GB). Scrapped projects are only ever deleted by Aaron.</summary>
         public static (long bytes, bool suggest, long limit) ScrappedSize(string labRoot)
         {
-            var dir = labRoot == null ? null : Path.Combine(labRoot, Scrapped);
+            var dir = labRoot == null ? null : ScrappedDir(labRoot);
             if (dir == null || !Directory.Exists(dir)) return (0, false, 0);
             long n = 0;
             try { foreach (var f in Directory.EnumerateFiles(dir, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint })) try { n += new FileInfo(f).Length; } catch { } } catch { }
@@ -140,7 +165,7 @@ namespace Catalyzer.Lab
         public static List<Item> Scan(string labRoot, int maxDepth = 6)
         {
             var list = new List<Item>();
-            var top = labRoot == null ? null : Path.Combine(labRoot, "Projects");
+            var top = labRoot == null ? null : ProjectsDir(labRoot);
             if (top == null || !Directory.Exists(top)) return list;
             void Walk(string dir, int depth)
             {
@@ -181,7 +206,7 @@ namespace Catalyzer.Lab
             {
                 Id = NewId(repo), Name = repo, Type = "software", Description = description ?? "", Repo = repo, Git = true,
                 Created = DateTimeOffset.Now.ToString("yyyy-MM-ddTHH:mm:sszzz"),
-                Folder = Path.Combine(labRoot, "Projects", CategoryPath("software"), Vault.SafeName(repo)),
+                Folder = Path.Combine(ProjectsDir(labRoot), CategoryPath("software"), Vault.SafeName(repo)),
             };
             if (existing == null && Directory.Exists(it.Folder) && Directory.EnumerateFileSystemEntries(it.Folder).Any())
             { r.Say = "THE LAB ALREADY HAS A FOLDER CALLED " + Path.GetFileName(it.Folder).ToUpperInvariant() + " THAT ISN'T THIS REPO  //  RENAME ONE FIRST"; return r; }
@@ -211,7 +236,8 @@ namespace Catalyzer.Lab
             if (labRoot == null || !Directory.Exists(labRoot)) { r.Say = "SET THE LAB FOLDER FIRST  //  SETTINGS → THE LAB"; return r; }
             if (name == "" || Vault.SafeName(name) != name) { r.Say = "GIVE IT A NAME (NO \\ / : * ? \" < > |)"; return r; }
             var t = LabTypes.Find(type) ?? LabTypes.Find("business");
-            var parent = parentFolder ?? Path.Combine(labRoot, "Projects", CategoryPath(t.Id));
+            if (t.OnePerLab && Scan(labRoot).FirstOrDefault(i => i.Type == t.Id) is Item have) { r.Say = "THERE'S ALREADY A " + t.Label.ToUpperInvariant() + " PROJECT (" + have.Name.ToUpperInvariant() + "): ONE PER PERSON"; return r; }
+            var parent = parentFolder ?? Path.Combine(ProjectsDir(labRoot), CategoryPath(t.Id));
             var it = new Item { Id = NewId(name), Name = name, Type = t.Id, Description = description ?? "", Folder = Path.Combine(parent, name), Created = DateTimeOffset.Now.ToString("yyyy-MM-ddTHH:mm:sszzz") };
             if (Directory.Exists(it.Folder) && Directory.EnumerateFileSystemEntries(it.Folder).Any()) { r.Say = "THERE'S ALREADY A FOLDER CALLED " + name.ToUpperInvariant() + " THERE"; return r; }
             Directory.CreateDirectory(it.Folder);

@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what changed and **what an app must do**.
 
+## 9.6.0 — 2026-12-03
+**A Life category and marked Lab folders** (07): `Life` is a person's own life as one project (plans, journal,
+health, money), at most one per person. The Lab's top folders may be marked by hand (`▤ Projects`, `⌬ Catalyzer`,
+`⌬ Scrapped`); the marked one is The Lab's.
+
+**What an app must do:** an app that finds The Lab's folders looks for a marked one first and never makes a plain
+duplicate beside it. Bump `.catalyzer-principles` to `9.6.0` when next touched.
+
 ## 9.5.0 — 2026-12-01
 **Backups on a rotation** (07): grandfather–father–son, yearlies forever, checked copies in `⧌ Backups`; clean-up
 removes only an app's own copies, by the user's rules, once the user turns it on.

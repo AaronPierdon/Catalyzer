@@ -42,6 +42,52 @@ namespace Catalyzer.Tests
         private static void Commit(string d, string what) { File.AppendAllText(Path.Combine(d, "code.cs"), "// " + what + "\n"); Git(d, "add -A"); Git(d, "commit -q -m \"" + what + "\""); }
 
         [Fact]
+        public void MarkedTopFoldersAreTheLabsOwn()
+        {
+            // Aaron renamed them by hand (2026-12): ▤ Projects, ⌬ Catalyzer, ⌬ Scrapped
+            Directory.CreateDirectory(Path.Combine(Lab, "▤ Projects", "Software"));
+            Directory.CreateDirectory(Path.Combine(Lab, "⌬ Catalyzer"));
+            Directory.CreateDirectory(Path.Combine(Lab, "⌬ Scrapped"));
+            Assert.DoesNotContain(LabV2.Ensure(Lab), m => LabV2.TopFolders.Contains(m));   // no plain Projects / _Catalyzer / _Scrapped beside them
+            Assert.False(Directory.Exists(Path.Combine(Lab, "_Catalyzer")));
+            Assert.False(Directory.Exists(Path.Combine(Lab, "Projects")));
+            Assert.False(Directory.Exists(Path.Combine(Lab, "_Scrapped")));
+            Assert.True(Directory.Exists(Path.Combine(Lab, "⌬ Scrapped", "Software")));   // categories mirrored into the marked one
+            Assert.Equal(Path.Combine(Lab, "▤ Projects"), LabV2.ProjectsDir(Lab));
+            var r = LabV2.NewProject(Lab, "Moss", "photography", "");
+            Assert.True(r.Ok, r.Say);
+            Assert.Equal(Path.Combine(Lab, "▤ Projects", "Photography", "Moss"), r.Item.Folder);
+            Assert.Single(LabV2.Scan(Lab));
+        }
+
+        [Fact]
+        public void PlainTopFoldersStillWorkAndAnUnknownPrefixIsNotAMark()
+        {
+            Directory.CreateDirectory(Path.Combine(Lab, "Old Projects"));   // "Old" isn't a mark
+            Assert.Equal(Path.Combine(Lab, "Projects"), LabV2.ProjectsDir(Lab));
+            LabV2.Ensure(Lab);
+            Assert.True(Directory.Exists(Path.Combine(Lab, "Projects")));
+        }
+
+        [Fact]
+        public void OneLifeProjectPerPerson()
+        {
+            LabV2.Ensure(Lab);
+            var life = LabTypes.Find("life");
+            Assert.NotNull(life); Assert.True(life.OnePerLab); Assert.Equal("Life", life.Label);
+            var a = LabV2.NewProject(Lab, "Life-Force", "life", "plans, journal, health");
+            Assert.True(a.Ok, a.Say);
+            Assert.Equal(Path.Combine(Lab, "Projects", "Life", "Life-Force"), a.Item.Folder);
+            Assert.True(Directory.Exists(Path.Combine(a.Item.Folder, "Journal")));
+            Assert.Equal("life", LabV2.Read(a.Item.Folder).Type);
+            var b = LabV2.NewProject(Lab, "Another-Life", "life", "");
+            Assert.False(b.Ok);
+            Assert.Contains("ONE PER PERSON", b.Say);
+            Assert.False(Directory.Exists(Path.Combine(Lab, "Projects", "Life", "Another-Life")));
+            Assert.True(LabV2.NewProject(Lab, "Shoot", "photography", "").Ok);   // other types aren't limited
+        }
+
+        [Fact]
         public void ChoosingTheLabMakesOnlyTheTopFolders()
         {
             var made = LabV2.Ensure(Lab);

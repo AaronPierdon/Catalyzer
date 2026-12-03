@@ -85,7 +85,7 @@ namespace Catalyzer
         private IEnumerable<LabType> LabSubTypes()
         {
             var root = LabNow.Local();
-            var cats = new HashSet<string>(root != null ? Categories(Path.Combine(root, "Projects")) : Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            var cats = new HashSet<string>(root != null ? Categories(LabV2.ProjectsDir(root)) : Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
             var used = new HashSet<string>(LabItems.Select(i => i.Type), StringComparer.OrdinalIgnoreCase);
             return LabTypes.All.Where(t => t.Id == "software" || cats.Contains(t.Label) || used.Contains(t.Id)).OrderBy(t => t.Id == "software" ? 0 : 1).ThenBy(t => t.Label);
         }
@@ -198,7 +198,7 @@ namespace Catalyzer
             var root = LabNow.Local();
             if (root == null || !Directory.Exists(root)) { Drawer(true); Say("SET THE LAB FOLDER FIRST  //  SETTINGS → THE LAB"); return; }
             var name = Path.GetFileName(p.Folder.TrimEnd('\\'));
-            var dest = Path.Combine(root, "Projects", LabV2.CategoryPath("software"), Vault.SafeName(name));
+            var dest = Path.Combine(LabV2.ProjectsDir(root), LabV2.CategoryPath("software"), Vault.SafeName(name));
             var d = Dialog("Add " + p.Name + " to The Lab", 620, onEsc: null);
             d.Body.Children.Add(Para("Its folder goes in The Lab, and its whole git history is saved there as one file. From then on each push saves to OneDrive first" + (p.Git.Remote != null ? ", then GitHub (the link stays)." : ".") + " Nothing in the repo's files changes.", 13.5));
             d.Body.Children.Add(Cz.Mono("FOLDER   " + LabV2.RelTo(root, dest).ToUpperInvariant() + "\nHISTORY  _CATALYZER\\" + Vault.SafeName(name).ToUpperInvariant() + ".BUNDLE\nREPO     " + p.Folder.ToUpperInvariant() + "  (GETS A \"VAULT\" REMOTE, UPSTREAM)" + (p.Git.Remote != null ? "\nGITHUB   KEPT: PUSHED AFTER ONEDRIVE" : ""), 10.5, "CzTextFaintBrush").Also(t => { t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 8, 0, 10); }));
@@ -288,14 +288,14 @@ namespace Catalyzer
             void Refresh()
             {
                 typeRow.Children.Clear();
-                foreach (var lt in LabTypes.All.Where(x => x.Id != "software"))
+                foreach (var lt in LabTypes.All.Where(x => x.Id != "software" && !(x.OnePerLab && LabItems.Any(i => i.Type == x.Id))))
                 {
                     var x = lt;
                     typeRow.Children.Add(new CzButton(lt.Label.ToUpperInvariant(), () => { type = x.Id; Refresh(); }, lt.Glyph, primary: lt.Id == type, height: 30, tip: lt.Hint.ToUpperInvariant()) { Margin = new Thickness(0, 0, 8, 8) });
                 }
                 parentBtn.SetLabel(parent == null ? "NOT INSIDE ANOTHER PROJECT  ▾" : "INSIDE " + parent.Name.ToUpperInvariant() + "  ▾");
                 var n = string.IsNullOrWhiteSpace(name.Text) ? "<NAME>" : name.Text.Trim();
-                var folder = parent != null ? Path.Combine(parent.Folder, n) : Path.Combine(root, "Projects", LabV2.CategoryPath(type), n);
+                var folder = parent != null ? Path.Combine(parent.Folder, n) : Path.Combine(LabV2.ProjectsDir(root), LabV2.CategoryPath(type), n);
                 where.Text = "FOLDER  " + LabV2.RelTo(root, folder).ToUpperInvariant() + "\nSTARTS  " + string.Join(", ", (LabTypes.Find(type)?.LabFolders ?? Array.Empty<string>()).Concat(new[] { "README.md", "ROADMAP.md", "NOTES.md" })).ToUpperInvariant();
             }
             name.TextChanged += (s, e) => Refresh();
@@ -355,7 +355,7 @@ namespace Catalyzer
                 var (bytes, suggest, limit) = LabV2.ScrappedSize(root);
                 var row = new WrapPanel { Margin = new Thickness(0, 10, 0, 4) };
                 row.Children.Add(Cz.Mono("_SCRAPPED  ·  " + Vault.Size(bytes) + (suggest ? "  //  PAST " + Vault.Size(limit) + ": TIME TO CLEAN IT UP" : ""), 10, suggest ? "CzWarnBrush" : "CzTextDimBrush").Also(t => { t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(0, 0, 10, 6); }));
-                var sd = Path.Combine(root, LabV2.Scrapped);
+                var sd = LabV2.ScrappedDir(root);
                 if (Directory.Exists(sd)) row.Children.Add(new CzButton("OPEN", () => PluginHost.I?.OpenFolder(sd), "\uE838", height: 26) { Margin = new Thickness(0, 0, 0, 6) });
                 box.Children.Add(row);
                 box.Children.Add(Note("Scrapped projects keep their category folders. Catalyzer never deletes them: it suggests a clean-up past 2% of the drive (at least 1 GB), and you delete what you want."));
