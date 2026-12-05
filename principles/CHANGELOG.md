@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what changed and **what an app must do**.
 
+## 9.7.0 — 2026-12-05
+**One sync model** (05 rule 11): local only = commit; GitHub only = pull + push; in The Lab = OneDrive is the source
+of truth and GitHub a mirror, whatever reaches GitHub first folded in. A chat fetches (`git fetch --all`) before
+reading where a repo stands.
+
+**What an app must do:** nothing in code. A chat follows the fetch-first step. Bump `.catalyzer-principles` to
+`9.7.0` when next touched.
+
 ## 9.6.0 — 2026-12-03
 **A Life category and marked Lab folders** (07): `Life` is a person's own life as one project (plans, journal,
 health, money), at most one per person. The Lab's top folders may be marked by hand (`▤ Projects`, `⌬ Catalyzer`,

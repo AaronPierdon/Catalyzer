@@ -108,12 +108,12 @@ namespace Catalyzer
             if (s.LockedBy != null && s.Kind != Repo.Kind.InStep) return B("GIT  ·  WAIT", Tone.Dim, true, "OPEN THE GIT PANEL");
             return s.Kind switch
             {
-                Repo.Kind.Pull when s.CanPull => B("PULL  ↓" + s.Behind, Tone.Accent, true, "PULL (FAST-FORWARD ONLY)"),
-                Repo.Kind.Pull => B("↓" + s.Behind + "  ·  COMMIT FIRST", Tone.Warn, true, "OPEN THE GIT PANEL"),
-                Repo.Kind.Push => B("PUSH  ↑" + s.Ahead, Tone.Select, true, s.OnVault ? "SAVE TO ONEDRIVE" : "PUSH TO GITHUB"),
+                Repo.Kind.Pull when s.CanPull => B("SYNC  ↓" + s.AllBehind, Tone.Accent, true, "SYNC (IT ALSO RUNS BY ITSELF)"),
+                Repo.Kind.Pull => B("↓" + s.AllBehind + "  ·  WAIT", Tone.Warn, true, "OPEN THE GIT PANEL"),
+                Repo.Kind.Push => B("SYNC  ↑" + s.Ahead, Tone.Select, true, s.OnVault ? "SAVE TO ONEDRIVE (THEN GITHUB)" : "PUSH TO GITHUB"),
                 Repo.Kind.NoUpstream when s.CanPush => B(s.OnVault ? "PUSH NEW BRANCH" : "PUBLISH BRANCH", Tone.Select, true, "PUSH THE BRANCH TO " + s.Where),
                 Repo.Kind.Changes => B("COMMIT  " + s.Changes.Count, Tone.Warn, false, "OPEN THE GIT PANEL"),
-                Repo.Kind.Diverged => B("DIVERGED  ↕", Tone.Danger, true, "VISUAL STUDIO'S GIT WINDOW").Also(b => b.Card = CardMood.Warn),
+                Repo.Kind.Diverged => B("SYNC  ↕", Tone.Accent, true, "SYNC: MERGES BOTH SIDES (STOPS IF THE SAME LINES CHANGED)"),
                 Repo.Kind.Conflict => B("CONFLICT", Tone.Danger, true, "VISUAL STUDIO'S GIT WINDOW").Also(b => b.Card = CardMood.Danger),
                 Repo.Kind.Detached => B("DETACHED", Tone.Warn, false, "VISUAL STUDIO'S GIT WINDOW"),
                 Repo.Kind.Gone => B("BRANCH GONE", Tone.Warn, false, "VISUAL STUDIO'S GIT WINDOW"),
@@ -132,9 +132,9 @@ namespace Catalyzer
             if (s.LockedBy != null && s.Kind != Repo.Kind.InStep) { OpenGit(p); return; }
             switch (s.Kind)
             {
-                case Repo.Kind.Pull when s.CanPull: DoPull(p); break;
+                case Repo.Kind.Pull when s.CanPull: case Repo.Kind.Diverged when s.CanPull: DoSync(p); break;
                 case Repo.Kind.Push when s.CanPush: case Repo.Kind.NoUpstream when s.CanPush: DoPush(p); break;
-                case Repo.Kind.Diverged: case Repo.Kind.Conflict: case Repo.Kind.Detached: case Repo.Kind.Gone: OpenVsGit(p); break;
+                case Repo.Kind.Conflict: case Repo.Kind.Detached: case Repo.Kind.Gone: OpenVsGit(p); break;
                 case Repo.Kind.InStep: case Repo.Kind.Busy: CheckNow(p); break;
                 default: OpenGit(p); break;
             }
@@ -144,8 +144,8 @@ namespace Catalyzer
         {
             _repoOf.TryGetValue(p.Folder, out var s);
             var list = new List<MenuEntry>();
-            if (s != null && s.CanPull) list.Add(new MenuEntry { Text = "Pull", Glyph = "", Hint = s.Behind + " from GitHub", Run = () => DoPull(p) });
-            if (s != null && s.CanPush) list.Add(new MenuEntry { Text = "Push", Glyph = "", Hint = s.HasUpstream ? s.Ahead + " to GitHub" : "publish the branch", Run = () => DoPush(p) });
+            if (s != null && s.HasOrigin) list.Add(new MenuEntry { Text = "Sync now", Glyph = "\uE895", Hint = s.OnVault ? "OneDrive is the truth, GitHub mirrors" : "with GitHub", Run = () => DoSync(p) });
+            if (s != null && s.CanPush && !s.HasUpstream) list.Add(new MenuEntry { Text = "Push", Glyph = "", Hint = s.OnVault ? "save the branch to OneDrive" : "publish the branch", Run = () => DoPush(p) });
             list.Add(new MenuEntry { Text = "Git panel", Glyph = "", Hint = "changes · commit · incoming / outgoing", Run = () => OpenGit(p) });
             list.Add(new MenuEntry { Text = "Check GitHub now", Glyph = "", Hint = s != null ? "checked " + Since(s.Fetched).ToLowerInvariant() : null, Run = () => CheckNow(p) });
             list.Add(new MenuEntry { Separator = true });
@@ -164,7 +164,8 @@ namespace Catalyzer
 
         // ================================================================== doing
 
-        private async void DoPull(Project p) => await RunGit(p, "PULLING", r => r.Pull());
+        private async void DoPull(Project p) => await RunGit(p, "SYNCING", r => r.Sync());
+        private async void DoSync(Project p) => await RunGit(p, "SYNCING", r => r.Sync());
         private async void DoPush(Project p) => await RunGit(p, "PUSHING", r => r.Push());
 
         /// <summary>One git action at a time per repo; the result goes to the footer and the log; the card re-reads.</summary>
@@ -353,14 +354,14 @@ namespace Catalyzer
             // where it stands
             var where = (s.Branch ?? "(NO BRANCH)").ToUpperInvariant() + (s.Upstream != null ? "  →  " + (s.OnVault ? "ONEDRIVE (" + s.Upstream.ToUpperInvariant() + ")" : s.Upstream.ToUpperInvariant()) : s.HasOrigin ? "  →  NOT IN " + s.Where + " YET" : "  //  NOT IN ONEDRIVE YET") + (s.OnVault && s.Others.Count > 0 ? "  +  PUBLISHED ON GITHUB" : "") + "   //   CHECKED " + s.Where + " " + Since(s.Fetched);
             _gitBody.Children.Add(Cz.Mono(where, 10, "CzTextFaintBrush").Also(t => { t.TextTrimming = TextTrimming.CharacterEllipsis; t.ToolTip = where; }));
-            var bad = s.Kind == Repo.Kind.Conflict || s.Kind == Repo.Kind.Diverged;
+            var bad = s.Kind == Repo.Kind.Conflict;
             var warn = s.Kind == Repo.Kind.Detached || s.Kind == Repo.Kind.Gone || s.Kind == Repo.Kind.Busy || s.LockedBy != null || (s.Kind == Repo.Kind.Pull && !s.CanPull);
             var why = Cz.Text(s.LockedBy ?? s.Why, 14, bad ? "CzDangerBrush" : warn ? "CzWarnBrush" : s.Kind == Repo.Kind.InStep ? "CzOkBrush" : "CzAccentBrush");
             why.TextWrapping = TextWrapping.Wrap; why.TextTrimming = TextTrimming.None; why.Margin = new Thickness(0, 6, 0, 12);
             _gitBody.Children.Add(why);
 
             var row = new WrapPanel();
-            row.Children.Add(GitBtn(busy ? "WORKING..." : "PULL" + (s.Behind > 0 ? "  ↓" + s.Behind : ""), () => DoPull(p), "", s.CanPull && !busy, s.CanPull ? "FETCH + FAST-FORWARD  //  NEVER MERGES, NEVER TOUCHES UNCOMMITTED WORK" : s.PullBlock, primary: s.CanPull));
+            row.Children.Add(GitBtn(busy ? "WORKING..." : "SYNC" + (s.AllBehind > 0 ? "  ↓" + s.AllBehind : ""), () => DoPull(p), "", s.CanPull && !busy, s.CanPull ? "SYNC: BRINGS IN, MERGES CLEANLY OR STOPS, THEN SENDS" : s.PullBlock, primary: s.CanPull));
             row.Children.Add(GitBtn(busy ? "WORKING..." : "PUSH" + (s.Ahead > 0 ? "  ↑" + s.Ahead : ""), () => DoPush(p), "", s.CanPush && !busy, s.CanPush ? (s.OnVault ? "WRITES THE HISTORY TO ONEDRIVE  //  REFUSED IF THE OTHER PC SAVED NEWER WORK" + (s.Others.Count > 0 ? "  //  THEN GITHUB" : "") : s.HasUpstream ? "CHECKS GITHUB, THEN PUSHES  //  NEVER FORCES" : "PUBLISHES THE BRANCH  //  ONLY IF GITHUB HAS NONE BY THAT NAME") : s.PushBlock, primary: s.CanPush && !s.CanPull));
             row.Children.Add(GitBtn("CHECK " + s.Where, () => CheckNow(p), "", !busy, "FETCH  //  CHANGES NOTHING HERE"));
             row.Children.Add(GitBtn("VISUAL STUDIO", () => OpenVsGit(p), "", true, "THE SOLUTION ON THE GIT CHANGES WINDOW  //  FOR CONFLICTS, MERGES, BRANCHES, HISTORY", primary: bad || s.Kind == Repo.Kind.Detached || s.Kind == Repo.Kind.Gone));
@@ -425,7 +426,7 @@ namespace Catalyzer
             string block = !s.CanCommit ? (s.LockedBy ?? s.Why) : n == 0 ? "TICK THE FILES TO COMMIT" : null;
             var go = new WrapPanel();
             go.Children.Add(GitBtn("COMMIT " + n, () => DoCommit(p, push: false), "", can, block ?? "COMMITS EXACTLY THE TICKED FILES"));
-            bool pushAfter = s.HasOrigin && s.Behind == 0 && s.Kind != Repo.Kind.Diverged && s.Kind != Repo.Kind.Gone;
+            bool pushAfter = s.HasOrigin && s.Kind != Repo.Kind.Gone;   // PUSH syncs: it brings in first
             go.Children.Add(GitBtn("COMMIT + PUSH", () => DoCommit(p, push: true), "", can && pushAfter, block ?? (pushAfter ? "COMMIT, THEN CHECK " + s.Where + " AND PUSH" : s.Where + " IS AHEAD: COMMIT, THEN PULL ISN'T POSSIBLE HERE  //  COMMIT ONLY"), primary: true));
             var risky = s.Changes.Count(c => c.Risk != null && _gitChecked.Contains(c.Path));
             if (risky > 0) go.Children.Add(Cz.Mono("⚠  " + risky + " TICKED FILE(S) FLAGGED: CHECK THEM", 10, "CzWarnBrush").Also(t => { t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(4, 0, 0, 8); }));

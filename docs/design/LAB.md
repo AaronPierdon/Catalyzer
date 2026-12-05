@@ -48,7 +48,7 @@ the DAWs drop new projects). Linking projects (a Business to its Hardware and So
 ## Lab 1.0 = Catalyzer 2.0.0 (built)
 Choosing the Lab folder makes only its top folders (2.1.0: Projects, _Catalyzer, _Scrapped) · CODE tab: every repo, filter ALL / IN THE LAB / NOT IN THE
 LAB · Add to The Lab · sync for Lab repos (push = OneDrive then GitHub; check on open and every 15 min; automatic
-push of commits and fast-forward pulls, never a merge) · Break the GitHub link + zip · New Lab project (not code) ·
+push of commits and fast-forward pulls; 2.10.0: one SYNC, OneDrive the truth, GitHub folded in, clean merges) · Break the GitHub link + zip · New Lab project (not code) ·
 LAB tab with plain cards.
 
 ## Ideas and notes (2.1.0)

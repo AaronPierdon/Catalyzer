@@ -96,16 +96,23 @@ namespace Catalyzer.Tests
             Assert.True((await new GitRepo(lap).Push()).ok);
             var saved = Git(lap, "rev-parse HEAD");
 
-            // the PC commits without pulling: both the timer backup and PUSH must refuse
+            // the PC commits without pulling: the raw backup must refuse (it would drop the laptop's work)...
             Commit(pc, "pc work");
             var b = await Vault.BackupTo(pc, Path.Combine(Vlt, "Synth"), "Synth");
             Assert.False(b.Ok); Assert.True(b.Behind); Assert.Contains("PULL FIRST", b.Say);
+            Assert.Contains(saved, Git(lap, "bundle list-heads \"" + Bundle("Synth") + "\""));   // the laptop's work is still the bundle
             var s = new GitRepo(pc).Read(fetch: true);
             Assert.Equal(GitRepo.Kind.Diverged, s.Kind);
             Assert.Contains("PCS MOVED", s.Why);
-            Assert.False(s.CanPush);
-            Assert.False((await new GitRepo(pc).Push()).ok);
-            Assert.Contains(saved, Git(lap, "bundle list-heads \"" + Bundle("Synth") + "\""));   // the laptop's work is still the bundle
+            // ...and SYNC (2.10.0) tries to merge: here both added the same last line, so it stops with nothing touched
+            // (a clean merge of different changes is SyncTests.TwoPcsThatBothMovedAreMergedThroughOneDrive)
+            var mine = Git(pc, "rev-parse HEAD");
+            var (ok, say) = await new GitRepo(pc).Push();
+            Assert.False(ok);
+            Assert.Contains("SAME LINES", say);
+            Assert.Equal(mine, Git(pc, "rev-parse HEAD"));
+            Assert.Equal("", Git(pc, "status --porcelain"));
+            Assert.Contains(saved, Git(lap, "bundle list-heads \"" + Bundle("Synth") + "\""));   // OneDrive still has the laptop's work
         }
 
         [Fact]

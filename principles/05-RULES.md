@@ -30,7 +30,10 @@ These are never broken. An app's CLAUDE.md can add rules but never loosen these.
     The Lab (Catalyzer's PUSH writes its bundle, then GitHub if it has it), or GitHub for a repo not in The Lab. Don't ask first, and don't save it up
     for the end of the chat or the next chat. One piece of work is one commit (or a few small ones); a chat that
     does three things pushes three times.
-    - **A project in The Lab** (its upstream is `vault`, the history file): a chat commits, then pushes only to
+    - **Sync model (9.7.0):** local only = commit; GitHub only = pull + push; in The Lab (a `vault` remote) = OneDrive
+      is the source of truth, GitHub a mirror, and whatever reaches GitHub first is folded into OneDrive by
+      Catalyzer's sync. A chat starts by fetching (`git fetch --all`) before it reads where a repo stands.
+    - **A project in The Lab** (it has a `vault` remote, the history file): a chat commits, then pushes only to
       GitHub with `git push origin HEAD` if the repo has `origin` (never a bare `git push`: git can't push to a
       bundle). Catalyzer saves the commits to OneDrive by itself (on its next check, at most 15 minutes, or at once
       when Aaron opens it). Catalyzer is the only thing that writes the history file.

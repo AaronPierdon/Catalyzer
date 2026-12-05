@@ -66,8 +66,10 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
   stored OneDrive-relative so both PCs agree; default next to The Lab.
 - **Add to The Lab** (a repo card's right-click, or the git window): `Projects\Software\<Name>` with
   `_Catalyzer\catalyzer.json`, the repo's whole history as `_Catalyzer\<Name>.bundle` (its `vault` remote and
-  upstream), doc copies; GitHub stays: each push saves to OneDrive, then GitHub. Lab repos sync by themselves:
-  commits are pushed, clean pulls fast-forward, nothing is merged; a stale PC is refused, never overwrites.
+  upstream), doc copies; GitHub stays as a mirror. **Every repo syncs by itself** (2.10.0): local only = commit;
+  GitHub only = pull + push; in The Lab = OneDrive is the truth (in from OneDrive and anything GitHub got first, out
+  to OneDrive, then GitHub). Two PCs that both moved are merged cleanly; only the same lines changed on both sides
+  stops, with nothing touched. A stale PC never overwrites.
 - **Break the GitHub link** (the LAB chip's menu): a zip into `_Catalyzer\backups`, then the remote goes; GitHub's
   copy is left as it is.
 - **New Lab project** (not code): its folder under `Projects\<category>`, starter folders, README / ROADMAP / NOTES.
@@ -91,10 +93,10 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
   Visual Studio, GitHub.
 - **Odd situations block the buttons** and send you to **Visual Studio's Git Changes window** (the solution opens
   on it; if Visual Studio already has it open, that window comes to the front): a conflict or a merge / rebase in
-  progress, both sides moved (DIVERGED), a detached HEAD, a branch deleted on GitHub, git busy, or a chat running
-  something through the link.
-- **Safe by design:** pull only fast-forwards and never with uncommitted changes; push never forces, checks GitHub
-  first and refuses if GitHub moved; a new branch is published only if GitHub has none by that name.
+  progress, the same lines changed on both sides, a detached HEAD, a branch deleted on GitHub, git busy, or a chat
+  running something through the link.
+- **Safe by design:** SYNC brings in first and merges only when git can do it cleanly; it never forces; a new branch
+  is published to GitHub only on PUSH and only if GitHub has none by that name.
 - **The git panel** (from the chip): what GitHub has that you don't and the other way round (commit by commit), the
   changed files with checkboxes (new files and flagged ones start unticked: possible secrets like `.env` or keys,
   files over 50 MB, `_devSpace` scratch, line-ending-only changes), a suggested message you can edit, **COMMIT**

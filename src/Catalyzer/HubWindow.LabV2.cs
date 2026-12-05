@@ -365,21 +365,26 @@ namespace Catalyzer
             return box;
         }
 
-        // ------------------------------------------------------------------ automatic sync (Lab repos only)
+        // ------------------------------------------------------------------ automatic sync (every repo with a remote)
 
         private readonly Dictionary<string, DateTime> _autoTried = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>After each read of a repo whose upstream is OneDrive: push what's committed (OneDrive, then GitHub),
-        /// or fast-forward when the other PC saved newer work and nothing here is uncommitted or unpushed. Never merges:
-        /// anything else waits on the chip. At most one try per repo every 5 minutes.</summary>
+        /// <summary>After each read of a repo with a remote: SYNC when anything is new on either side (Repo.SyncNow: a Lab
+        /// repo pulls OneDrive and GitHub's extras, saves to OneDrive, mirrors to GitHub; a GitHub repo pulls and pushes).
+        /// Clean merges happen; the same lines changed on both sides stops on the chip. Never while git or a chat is busy,
+        /// at most one try per repo every 5 minutes. A branch GitHub never had is published only by PUSH.</summary>
         private void AutoSync(string folder, Repo.State s)
         {
-            if (Prefs.Offline || s == null || !s.OnVault || _repoBusy.Contains(folder) || s.LockedBy != null) return;
+            if (Prefs.Offline || s == null || !s.HasOrigin || s.Branch == null || _repoBusy.Contains(folder) || s.LockedBy != null) return;
+            if (s.Kind is Repo.Kind.NotRepo or Repo.Kind.Busy or Repo.Kind.Conflict or Repo.Kind.Detached or Repo.Kind.Gone) return;
+            bool incoming = s.AllBehind > 0;
+            bool outgoing = s.HasUpstream ? s.Ahead > 0 : s.OnVault;   // a Lab branch OneDrive hasn't got yet is saved too
+            if (!incoming && !outgoing) return;
             if (_autoTried.TryGetValue(folder, out var t) && DateTime.Now - t < TimeSpan.FromMinutes(5)) return;
             var p = _board.Items.FirstOrDefault(x => string.Equals(x.Folder, folder, StringComparison.OrdinalIgnoreCase));
             if (p == null) return;
-            if (s.Kind == Repo.Kind.Pull && s.CanPull && s.Ahead == 0 && s.Changes.Count == 0) { _autoTried[folder] = DateTime.Now; DoPull(p); }
-            else if ((s.Kind == Repo.Kind.Push || s.Kind == Repo.Kind.Changes && s.Ahead > 0) && s.CanPush && s.Behind == 0) { _autoTried[folder] = DateTime.Now; DoPush(p); }
+            _autoTried[folder] = DateTime.Now;
+            DoSync(p);
         }
     }
 }

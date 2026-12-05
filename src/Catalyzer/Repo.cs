@@ -10,9 +10,15 @@ namespace Catalyzer
 {
     /// <summary>
     /// Git for the whole repo, the safe one-click cases only (Catalyzer is a hub, not a git client):
-    /// where a repo stands against GitHub, what to do next, and pull / push / commit when that's safe.
-    /// - <b>Pull</b> is fetch + fast-forward only, never with uncommitted tracked changes.
-    /// - <b>Push</b> never forces, never runs while GitHub is ahead, and fetches again first.
+    /// where a repo stands, what to do next, and one SYNC (Aaron, 2026-12-05: "I don't wanna think about git again"):
+    /// - <b>Local only</b> (no remote): commit; nothing to sync.
+    /// - <b>GitHub only</b>: bring in what GitHub has, send what's here.
+    /// - <b>In The Lab</b> (a <c>vault</c> remote: its OneDrive bundle), with or without GitHub: <b>OneDrive is the
+    ///   source of truth</b>, whatever the branch happens to track (a script resetting it to GitHub changes nothing).
+    ///   Bring in OneDrive, then anything GitHub has that this PC doesn't (the phone, a cloud chat); save to OneDrive;
+    ///   then mirror to GitHub.
+    /// Two PCs that both moved are merged when git can do it cleanly; the same lines changed on both sides stops with
+    /// nothing touched (the merge is aborted). Never forces, never rewrites history.
     /// - <b>Commit</b> commits exactly the files chosen, nothing else that happens to be staged.
     /// Anything odd (a conflict, a merge or rebase in progress, diverged branches, a detached HEAD, git busy, a link
     /// request running) blocks the buttons and points to Visual Studio's Git window.
@@ -72,6 +78,13 @@ namespace Catalyzer
             public int SinceTag;
             /// <summary>The other remotes besides the upstream's (a vault repo published to GitHub has "origin" here).</summary>
             public List<string> Others = new List<string>();
+            /// <summary>The ref ahead / behind is measured against: OneDrive's branch on a Lab repo, else @{u}.</summary>
+            public string UpRef;
+            /// <summary>A Lab repo: commits GitHub (any other remote, same branch) has that this PC doesn't, and where.</summary>
+            public int MirrorBehind;
+            public List<string> MirrorFrom = new List<string>();
+            /// <summary>Everything new somewhere else (OneDrive or GitHub).</summary>
+            public int AllBehind => Behind + MirrorBehind;
         }
 
         public string Folder { get; }
@@ -109,15 +122,19 @@ namespace Catalyzer
             }
             if (Git("symbolic-ref -q HEAD").code != 0 && s.InProgress == null) s.Branch = null;
             var tracked = s.Branch != null ? Git("config --get \"branch." + s.Branch + ".remote\"").output.Trim() : "";
-            s.Remote = remotes.Contains(tracked) ? tracked : remotes.Contains("origin") ? "origin" : remotes.FirstOrDefault();
+            // a Lab repo's other side is always OneDrive, whatever the branch tracks
+            s.Remote = remotes.Contains(Lab.Vault.Remote) ? Lab.Vault.Remote : remotes.Contains(tracked) ? tracked : remotes.Contains("origin") ? "origin" : remotes.FirstOrDefault();
             s.Others = remotes.Where(r => r != s.Remote).ToList();
+            Sides(s);
             Risks(s);
             Versions(s);
-            if (s.HasUpstream)
+            if (s.HasUpstream && s.UpRef != null)
             {
-                if (s.Behind > 0) s.Incoming = Log("HEAD..@{u}");
-                if (s.Ahead > 0) s.Outgoing = Log("@{u}..HEAD");
+                if (s.Behind > 0) s.Incoming = Log("HEAD.." + s.UpRef);
+                if (s.Ahead > 0) s.Outgoing = Log(s.UpRef + "..HEAD");
             }
+            foreach (var m in s.MirrorFrom)
+                foreach (var c in Log("HEAD.." + m)) if (!s.Incoming.Any(x => x.Hash == c.Hash)) s.Incoming.Add(c);
             else if (s.Branch != null) s.Outgoing = Log("HEAD --not --remotes", 20);
             return Finish(s);
         }
@@ -163,6 +180,33 @@ namespace Catalyzer
             }
             return (true, said);
         });
+
+        /// <summary>A Lab repo: ahead / behind against OneDrive's copy of this branch (not whatever it tracks), and what
+        /// GitHub has on top. Other repos: against @{u}, as git says.</summary>
+        private void Sides(State s)
+        {
+            if (s.Branch == null) return;
+            if (!s.OnVault) { if (s.HasUpstream) s.UpRef = "@{u}"; return; }
+            var v = "refs/remotes/" + Lab.Vault.Remote + "/" + s.Branch;
+            if (Exists(v))
+            {
+                s.Upstream = Lab.Vault.Remote + "/" + s.Branch; s.HasUpstream = true; s.UpRef = v;
+                var lr = Git("rev-list --left-right --count " + v + "...HEAD").output.Trim().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                s.Behind = lr.Length == 2 && int.TryParse(lr[0], out var b) ? b : 0;
+                s.Ahead = lr.Length == 2 && int.TryParse(lr[1], out var a) ? a : 0;
+            }
+            else { s.Upstream = null; s.HasUpstream = false; s.UpRef = null; s.Ahead = s.Behind = 0; }
+            foreach (var o in s.Others)
+            {
+                var r = "refs/remotes/" + o + "/" + s.Branch;
+                if (!Exists(r)) continue;
+                int n = CountOf("HEAD.." + r);
+                if (n > 0) { s.MirrorBehind += n; s.MirrorFrom.Add(r); }
+            }
+        }
+
+        private bool Exists(string reference) => Git("rev-parse -q --verify \"" + reference + "^{commit}\"").code == 0;
+        private int CountOf(string range) => int.TryParse(Git("rev-list --count " + range).output.Trim(), out var n) ? n : 0;
 
         private void Head(string h, State s)
         {
@@ -224,6 +268,7 @@ namespace Catalyzer
         {
             bool tracked = s.Tracked > 0;
             bool conflict = s.InProgress != null || s.Changes.Any(c => c.Conflict);
+            int behind = s.AllBehind;
             string pullNo = null, pushNo = null;
             if (s.Kind == Kind.Busy) { pullNo = pushNo = "GIT IS BUSY"; }
             else if (conflict) { s.Kind = Kind.Conflict; s.Why = (s.InProgress != null ? s.InProgress + " IS IN PROGRESS" : "CONFLICTS") + "  //  FINISH IT IN VISUAL STUDIO'S GIT WINDOW"; pullNo = pushNo = "RESOLVE THE CONFLICT FIRST"; }
@@ -240,17 +285,15 @@ namespace Catalyzer
                 s.Why = "BRANCH " + s.Branch.ToUpperInvariant() + " ISN'T ON GITHUB YET  //  PUSH PUBLISHES IT";
                 pullNo = "NOTHING TO PULL: THE BRANCH ISN'T ON GITHUB";
             }
-            else if (s.Ahead > 0 && s.Behind > 0)
+            else if (s.Ahead > 0 && behind > 0)
             {
-                s.Kind = Kind.Diverged; s.Why = "BOTH SIDES MOVED (" + s.Ahead + " HERE, " + s.Behind + " ON GITHUB)  //  MERGE IN VISUAL STUDIO'S GIT WINDOW";
-                pullNo = pushNo = "DIVERGED: MERGE IN VISUAL STUDIO";
+                // SYNC merges them (cleanly, or not at all)
+                s.Kind = Kind.Diverged; s.Why = "BOTH SIDES MOVED (" + s.Ahead + " HERE, " + behind + " ON GITHUB)  //  SYNC MERGES THEM";
             }
-            else if (s.Behind > 0)
+            else if (behind > 0)
             {
                 s.Kind = Kind.Pull;
-                s.Why = s.Behind + " NEW ON GITHUB" + (tracked ? "  //  COMMIT OR UNDO YOUR " + s.Tracked + " CHANGE(S) FIRST, THEN PULL" : "  //  PULL");
-                pushNo = "GITHUB IS AHEAD: PULL FIRST";
-                if (tracked) pullNo = "UNCOMMITTED CHANGES: COMMIT THEM FIRST";
+                s.Why = behind + " NEW ON GITHUB  //  SYNC" + (tracked ? " (YOUR " + s.Tracked + " UNCOMMITTED CHANGE(S) STAY)" : "");
             }
             else if (s.Ahead > 0) { s.Kind = Kind.Push; s.Why = s.Ahead + " TO PUSH" + (s.Changes.Count > 0 ? "  //  " + s.Changes.Count + " CHANGE(S) STAY LOCAL" : "  //  PUSH"); pullNo = "NOTHING TO PULL"; }
             else if (s.Changes.Count > 0) { s.Kind = Kind.Changes; s.Why = s.Changes.Count + " CHANGE(S) NOT COMMITTED  //  COMMIT"; pullNo = "NOTHING TO PULL"; pushNo = "NOTHING TO PUSH: COMMIT FIRST"; }
@@ -264,11 +307,12 @@ namespace Catalyzer
                 // the same states, said for OneDrive (the other side is the vault's bundle, maybe written by the other PC)
                 static string V(string t) => t?.Replace("SIDES MOVED", "PCS MOVED").Replace("ON GITHUB", "IN ONEDRIVE").Replace("GITHUB", "ONEDRIVE").Replace("PUSH PUBLISHES IT", "PUSH SAVES IT");
                 s.Why = V(s.Why); pullNo = V(pullNo); pushNo = V(pushNo);
+                if (s.MirrorBehind > 0 && s.Kind is Kind.Pull or Kind.Diverged) s.Why += "  (" + s.MirrorBehind + " FROM GITHUB)";
             }
             if (s.LockedBy != null) { pullNo = s.LockedBy; pushNo = s.LockedBy; }
 
             s.PullBlock = pullNo; s.PushBlock = pushNo;
-            s.CanPull = pullNo == null && s.Kind == Kind.Pull;
+            s.CanPull = pullNo == null && s.Kind is Kind.Pull or Kind.Diverged;
             s.CanPush = pushNo == null && s.Branch != null && s.HasOrigin;
             s.CanCommit = s.Changes.Count > 0 && s.Kind != Kind.Busy && !conflict && s.Branch != null && s.LockedBy == null;
             return s;
@@ -297,45 +341,89 @@ namespace Catalyzer
 
         // ================================================================== doing (each one re-reads first and refuses if it isn't safe)
 
-        /// <summary>Fetch, then fast-forward to GitHub. Refuses anything but the plain "GitHub is ahead, I'm clean" case.</summary>
-        public Task<(bool ok, string say)> Pull() => Task.Run(() =>
-        {
-            var s = Read(fetch: true);
-            if (!s.CanPull) return (false, "NOT PULLED  //  " + (s.PullBlock ?? s.Why));
-            var m = Git("merge --ff-only --quiet @{u}", 60000);
-            if (m.code != 0) return (false, "PULL STOPPED, NOTHING CHANGED  //  " + First(m.output));
-            return (true, "PULLED " + s.Behind + " COMMIT(S)");
-        });
+        /// <summary>PULL and PUSH are both SYNC now (one rule; see the class): PUSH also publishes a branch GitHub never had.</summary>
+        public Task<(bool ok, string say)> Pull() => Sync(publish: false);
+        public Task<(bool ok, string say)> Push() => Sync(publish: true);
+        public Task<(bool ok, string say)> Sync(bool publish = false, bool send = true) => Task.Run(() => SyncNow(publish, send));
 
-        /// <summary>Fetch, then push what's ahead (publishing the branch if GitHub doesn't have it). Never forces.</summary>
-        public Task<(bool ok, string say)> Push() => Task.Run(() =>
+        /// <summary>
+        /// The one sync. 1) fetch everything; 2) bring in: OneDrive (or GitHub for a GitHub-only repo) first, then on a Lab
+        /// repo anything GitHub has on top; a fast-forward, or a clean merge; the same lines changed on both sides aborts
+        /// the merge and stops (nothing lost, nothing half-done); 3) send (unless <paramref name="send"/> is false): a Lab
+        /// repo saves to OneDrive (its own guard refuses if the other PC saved newer work meanwhile) and then mirrors to
+        /// GitHub; a GitHub repo pushes. <paramref name="publish"/>: also push a branch GitHub never had.
+        /// </summary>
+        public (bool ok, string say) SyncNow(bool publish = false, bool send = true)
         {
             var s = Read(fetch: true);
-            if (!s.CanPush) return (false, "NOT PUSHED  //  " + (s.PushBlock ?? s.Why));
+            if (s.LockedBy != null) return (false, "NOT SYNCED  //  " + s.LockedBy);
+            if (s.Kind is Kind.NotRepo or Kind.Busy or Kind.Conflict or Kind.Detached or Kind.Gone) return (false, "NOT SYNCED  //  " + s.Why);
+            if (!s.HasOrigin) return (true, "LOCAL ONLY  //  NOTHING TO SYNC");
+            var said = new List<string>();
+            var sources = new List<(string r, string where)>();
+            if (s.HasUpstream && s.UpRef != null) sources.Add((s.UpRef, s.Where));
+            foreach (var m in s.MirrorFrom) sources.Add((m, "GITHUB"));
+            foreach (var (src, where) in sources)
+            {
+                int n = CountOf("HEAD.." + src);
+                if (n == 0) continue;
+                bool ff = Git("merge-base --is-ancestor HEAD " + src).code == 0;
+                var m = Git((ff ? "merge --ff-only --quiet " : "merge --no-edit --quiet ") + src, 120000);
+                if (m.code != 0)
+                {
+                    bool merging = File.Exists(GitPath("MERGE_HEAD"));
+                    if (merging) Git("merge --abort", 60000);
+                    return (false, Join(said, merging
+                        ? "THE SAME LINES CHANGED HERE AND IN " + where + ": NOTHING WAS MERGED  //  ASK A CHAT TO MERGE IT"
+                        : "COULDN'T BRING IN " + n + " FROM " + where + "  //  " + First(m.output)));
+                }
+                said.Add((ff ? "PULLED " : "MERGED ") + n + " FROM " + where);
+            }
+            if (!send) return (true, said.Count > 0 ? Join(said) : "NOTHING NEW");
+            s = Read(fetch: false);
+            if (s.Branch == null) return (true, Join(said));
             if (s.OnVault)
             {
-                // OneDrive: a new bundle, never git push. A published project goes to GitHub too, after (OneDrive first).
-                var (ok, say) = Lab.Vault.Push(Folder).GetAwaiter().GetResult();
-                if (!ok) return (false, say);
-                foreach (var r in s.Others)
+                if (!s.HasUpstream || s.Ahead > 0)
                 {
-                    var g = Git("push --quiet --follow-tags \"" + r + "\" \"" + s.Branch + "\"", 90000);
-                    say += g.code == 0 ? "  //  GITHUB TOO" : "  //  GITHUB DIDN'T TAKE IT: " + First(g.output);
+                    var (ok, say) = Lab.Vault.Push(Folder).GetAwaiter().GetResult();
+                    if (!ok) return (false, Join(said, say));
+                    said.Add(say);
                 }
-                return (true, say);
+                foreach (var o in s.Others)
+                {
+                    var r = "refs/remotes/" + o + "/" + s.Branch;
+                    bool has = Exists(r);
+                    if (has && CountOf(r + "..HEAD") == 0) continue;   // GitHub already has all of it
+                    if (!has && !publish) continue;                     // a branch GitHub never had: only on PUSH
+                    var g = Git("push --quiet --follow-tags \"" + o + "\" \"" + s.Branch + "\"", 90000);
+                    said.Add(g.code == 0 ? "GITHUB TOO" : "GITHUB DIDN'T TAKE IT: " + First(g.output));
+                }
+                return (true, said.Count > 0 ? Join(said) : "IN STEP WITH ONEDRIVE");
             }
             if (s.HasUpstream)
             {
+                if (s.Ahead == 0) return (true, said.Count > 0 ? Join(said) : "IN STEP WITH GITHUB");
                 var p = Git("push --quiet --follow-tags", 90000);
-                return p.code == 0 ? (true, "PUSHED " + s.Ahead + " COMMIT(S)") : (false, "PUSH FAILED  //  " + First(p.output));
+                return p.code == 0 ? (true, Join(said, "PUSHED " + s.Ahead + " COMMIT(S)")) : (false, Join(said, "PUSH FAILED  //  " + First(p.output)));
             }
-            // a new branch: only if GitHub really doesn't have one by that name (never overwrite)
+            if (!publish) return (true, Join(said, "BRANCH " + s.Branch.ToUpperInvariant() + " ISN'T ON GITHUB  //  PUSH PUBLISHES IT"));
+            return PublishBranch(s, said);
+        }
+
+        private static string Join(List<string> said, string more = null) => string.Join("  //  ", said.Concat(more != null ? new[] { more } : Array.Empty<string>()).Where(x => !string.IsNullOrEmpty(x)));
+        private static string Join(IEnumerable<string> said) => string.Join("  //  ", said.Where(x => !string.IsNullOrEmpty(x)));
+
+        /// <summary>A branch GitHub never had (a GitHub repo, on PUSH): only if GitHub has none by that name (never overwrite).</summary>
+        private (bool ok, string say) PublishBranch(State s, List<string> said)
+        {
+            if (s.Outgoing.Count == 0 && Git("rev-parse -q --verify HEAD").code != 0) return (false, "NOTHING TO PUSH: COMMIT FIRST");
             var ls = Git("ls-remote --heads \"" + s.Remote + "\" \"" + s.Branch + "\"", 30000);
-            if (ls.code != 0) return (false, "GITHUB UNREACHABLE  //  " + First(ls.output));
-            if (ls.output.Trim() != "") return (false, "NOT PUSHED  //  GITHUB ALREADY HAS A BRANCH CALLED " + s.Branch.ToUpperInvariant() + ": SORT IT OUT IN VISUAL STUDIO");
+            if (ls.code != 0) return (false, Join(said, "GITHUB UNREACHABLE  //  " + First(ls.output)));
+            if (ls.output.Trim() != "") return (false, Join(said, "NOT PUSHED  //  GITHUB ALREADY HAS A BRANCH CALLED " + s.Branch.ToUpperInvariant() + ": ASK A CHAT TO SORT IT OUT"));
             var pu = Git("push --quiet --follow-tags -u \"" + s.Remote + "\" \"" + s.Branch + "\"", 90000);
-            return pu.code == 0 ? (true, "PUBLISHED BRANCH " + s.Branch.ToUpperInvariant() + " TO GITHUB") : (false, "PUSH FAILED  //  " + First(pu.output));
-        });
+            return pu.code == 0 ? (true, Join(said, "PUBLISHED BRANCH " + s.Branch.ToUpperInvariant() + " TO GITHUB")) : (false, Join(said, "PUSH FAILED  //  " + First(pu.output)));
+        }
 
         /// <summary>Commit exactly <paramref name="paths"/> (new, changed or deleted), whatever else is staged.</summary>
         public Task<(bool ok, string say)> CommitFiles(IList<string> paths, string message) => Task.Run(() =>

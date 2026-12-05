@@ -280,23 +280,37 @@ namespace Catalyzer
 
         private static readonly string GitPath = RelPath.Replace('\\', '/');
 
-        /// <summary>Where we stand. <paramref name="fetch"/> asks GitHub first (network); otherwise uses the last fetch.</summary>
+        /// <summary>Where NOTES.md stands, with the same sides Repo uses: a Lab repo against OneDrive (whatever the branch
+        /// tracks) plus what GitHub has on top; a GitHub repo against @{u}. <paramref name="fetch"/> asks first (network).</summary>
         public SyncState Status(bool fetch)
         {
             var st = new SyncState();
             if (Git("rev-parse --is-inside-work-tree").code != 0) { st.Kind = SyncKind.NoRepo; return st; }
             st.Dirty = Git("status --porcelain -- \"" + GitPath + "\"").output.Trim() != "";
-            if (Git("rev-parse --abbrev-ref --symbolic-full-name @{u}").code != 0) { st.Kind = SyncKind.NoUpstream; return st; }
-            if (fetch) Git("fetch --quiet", 30000);
-            var lr = Git("rev-list --left-right --count @{u}...HEAD").output.Trim().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
-            if (lr.Length == 2) { int.TryParse(lr[0], out st.Behind); int.TryParse(lr[1], out st.Ahead); }
-            st.IncomingNotesOnly = st.Behind > 0 && OnlyNotes(Git("diff --name-only HEAD...@{u}").output);
-            st.OutgoingNotesOnly = st.Ahead == 0 || OnlyNotes(Git("log @{u}..HEAD --name-only --format=").output);
-            bool outNotes = st.Dirty || (st.Ahead > 0 && st.OutgoingNotesOnly) || (st.Ahead > 0 && Git("log @{u}..HEAD --format=%h -- \"" + GitPath + "\"").output.Trim() != "");
-            bool inNotes = st.Behind > 0 && Git("log HEAD..@{u} --format=%h -- \"" + GitPath + "\"").output.Trim() != "";
+            var remotes = Git("remote").output.Split('\n').Select(r => r.Trim()).Where(r => r != "").ToList();
+            var branch = Git("symbolic-ref -q --short HEAD").output.Trim();
+            if (remotes.Count == 0 || branch == "") { st.Kind = SyncKind.NoUpstream; return st; }
+            if (fetch) Git("fetch --quiet --all", 45000);
+            bool vault = remotes.Contains(Lab.Vault.Remote);
+            string up = vault ? (Has("refs/remotes/" + Lab.Vault.Remote + "/" + branch) ? "refs/remotes/" + Lab.Vault.Remote + "/" + branch : null)
+                              : (Git("rev-parse --abbrev-ref --symbolic-full-name @{u}").code == 0 ? "@{u}" : null);
+            var srcs = new List<string>();
+            if (up != null) srcs.Add(up);
+            if (vault) foreach (var o in remotes.Where(r => r != Lab.Vault.Remote)) if (Has("refs/remotes/" + o + "/" + branch)) srcs.Add("refs/remotes/" + o + "/" + branch);
+            if (srcs.Count == 0 && !vault) { st.Kind = SyncKind.NoUpstream; return st; }
+            var them = string.Join(" ", srcs.Select(x => "\"" + x + "\""));
+            if (srcs.Count > 0) int.TryParse(Git("rev-list --count " + them + " ^HEAD").output.Trim(), out st.Behind);
+            if (up != null) int.TryParse(Git("rev-list --count " + up + "..HEAD").output.Trim(), out st.Ahead);
+            bool inNotes = st.Behind > 0 && Git("log --format=%h " + them + " ^HEAD -- \"" + GitPath + "\"").output.Trim() != "";
+            bool outNotes = st.Dirty || (up != null && st.Ahead > 0 && Git("log --format=%h " + up + "..HEAD -- \"" + GitPath + "\"").output.Trim() != "")
+                            || (vault && up == null && Git("log -1 --format=%h -- \"" + GitPath + "\"").output.Trim() != "");
+            st.IncomingNotesOnly = st.Behind > 0 && OnlyNotes(Git("log --name-only --format= " + them + " ^HEAD").output);
+            st.OutgoingNotesOnly = st.Ahead == 0 || up == null || OnlyNotes(Git("log " + up + "..HEAD --name-only --format=").output);
             st.Kind = outNotes && inNotes ? SyncKind.Both : outNotes ? SyncKind.Unsynced : inNotes ? SyncKind.Incoming : SyncKind.Synced;
             return st;
         }
+
+        private bool Has(string reference) => Git("rev-parse -q --verify \"" + reference + "^{commit}\"").code == 0;
 
         private static bool OnlyNotes(string names)
         {
@@ -305,12 +319,10 @@ namespace Catalyzer
         }
 
         /// <summary>
-        /// SYNC (the button, or automatic after edits). Only ever about NOTES.md:
-        /// 1. commit NOTES.md alone if it changed (message: what happened + where + when, so it's readable and unique);
-        /// 2. fetch; bring in GitHub's new commits only if they touch nothing but NOTES.md (fast-forward, or a merge
-        ///    when both sides moved; a conflict is aborted and reported, nothing lost);
-        /// 3. push only if every commit we'd send touches nothing but NOTES.md, so a chat's unpushed work never
-        ///    leaves by accident (the notes commit then rides along with that chat's own push).
+        /// SYNC (the button, or automatic after edits): commit NOTES.md alone if it changed (message: what happened +
+        /// where + when), then the repo's one sync (Repo.SyncNow): a Lab repo brings in OneDrive and GitHub's extras,
+        /// saves to OneDrive and mirrors to GitHub; a GitHub repo pulls and pushes; a local-only repo just commits.
+        /// Clean merges happen; the same lines changed on both sides stops with nothing touched.
         /// </summary>
         public Task<(bool ok, string say)> Sync(string what, bool auto) => Task.Run(() =>
         {
@@ -326,46 +338,17 @@ namespace Catalyzer
                 if (c.code != 0) return (false, "COMMIT FAILED  //  " + First(c.output));
                 committed = true;
             }
-            if (Git("rev-parse --abbrev-ref --symbolic-full-name @{u}").code != 0)
-                return (true, committed ? "NOTES COMMITTED  //  THIS BRANCH ISN'T ON GITHUB, SO NOTHING WAS PUSHED" : "NOTHING TO SYNC  //  NOT ON GITHUB");
-            var f = Git("fetch --quiet", 30000);
-            if (f.code != 0) return (committed, (committed ? "NOTES COMMITTED, " : "") + "GITHUB UNREACHABLE  //  " + First(f.output));
-            var st = Status(fetch: false);
-            string pulled = "";
-            if (st.Behind > 0)
-            {
-                if (!st.IncomingNotesOnly)
-                    pulled = "GITHUB ALSO HAS OTHER NEW WORK: PULL IT IN THE PROJECT'S CHAT";
-                else if (st.Ahead == 0)
-                {
-                    var m = Git("merge --ff-only @{u}");
-                    if (m.code != 0) return (false, "COULDN'T BRING IN NEW NOTES  //  " + First(m.output));
-                    pulled = "NEW NOTES IN";
-                }
-                else
-                {
-                    var m = Git("merge --no-edit @{u}");
-                    if (m.code != 0) { Git("merge --abort"); return (false, "NOTES CHANGED HERE AND ON GITHUB IN THE SAME LINES  //  OPEN RAW AND MERGE BY HAND, OR ASK A CHAT"); }
-                    pulled = "NEW NOTES MERGED IN";
-                }
-                st = Status(fetch: false);
-            }
-            if (st.Ahead == 0) return (true, Join(committed ? "NOTES COMMITTED" : null, pulled, "UP TO DATE"));
-            if (!st.OutgoingNotesOnly) return (true, Join(committed ? "NOTES COMMITTED HERE" : null, pulled, "NOTES WAIT FOR " + st.Ahead + " UNPUSHED COMMIT(S)  //  PUSH ON THE CARD'S GIT CHIP AND THEY GO TOO"));
-            var p = Git("push --quiet", 60000);
-            if (p.code != 0) return (false, "PUSH FAILED  //  " + First(p.output));
-            return (true, Join(auto ? "NOTES AUTO-SYNCED" : "NOTES SYNCED", pulled, "PUSHED " + DateTime.Now.ToString("HH:mm")));
+            var (ok, say) = new Repo(Folder).SyncNow(publish: false);
+            return (ok, Join(committed ? "NOTES COMMITTED" : null, (auto && ok ? "AUTO-SYNCED: " : "") + say));
         });
 
-        /// <summary>Opening the notes: bring in notes from elsewhere (phone, another PC) if that's all GitHub has.</summary>
+        /// <summary>Opening the notes: bring in whatever is new (OneDrive, GitHub, another PC, the phone), sending nothing.</summary>
         public Task<string> PullIfSafe() => Task.Run(() =>
         {
             var st = Status(fetch: true);
-            if (st.Kind == SyncKind.NoRepo || st.Kind == SyncKind.NoUpstream || st.Behind == 0 || !st.IncomingNotesOnly) return (string)null;
-            if (st.Dirty) return "GITHUB HAS NEWER NOTES  //  SYNC TO BRING THEM IN WITH YOURS";
-            var m = st.Ahead == 0 ? Git("merge --ff-only @{u}") : Git("merge --no-edit @{u}");
-            if (m.code != 0) { if (st.Ahead > 0) Git("merge --abort"); return "COULDN'T BRING IN NEWER NOTES  //  " + First(m.output); }
-            return "NEWER NOTES FROM GITHUB ARE IN";
+            if (st.Kind == SyncKind.NoRepo || st.Kind == SyncKind.NoUpstream || st.Behind == 0) return (string)null;
+            var (ok, say) = new Repo(Folder).SyncNow(send: false);
+            return ok ? (say == "NOTHING NEW" ? null : "NEWER NOTES ARE IN  //  " + say) : "COULDN'T BRING IN NEWER NOTES  //  " + say;
         });
 
         private static string Join(params string[] parts) => string.Join("  //  ", parts.Where(x => !string.IsNullOrEmpty(x)));

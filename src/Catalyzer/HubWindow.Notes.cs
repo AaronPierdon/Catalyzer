@@ -103,9 +103,9 @@ namespace Catalyzer
             if (!_syncOf.TryGetValue(p.Folder, out var st)) return null;
             return st.Kind switch
             {
-                Notes.SyncKind.Unsynced => new BadgeState { Text = "SYNC  \u2191", Tone = Tone.Warn, Pulse = true, Tip = "YOUR NOTES AREN'T ON GITHUB YET  //  CLICK TO PUSH" + (Prefs.Value.NotesAutoSync ? "\n(AUTO-SYNC PUSHES THEM A MINUTE AFTER YOUR LAST EDIT)" : "") },
-                Notes.SyncKind.Incoming => new BadgeState { Text = "SYNC  \u2193", Tone = Tone.Accent, Pulse = true, Tip = "GITHUB HAS NEWER NOTES (PHONE / ANOTHER PC)  //  CLICK TO BRING THEM IN" },
-                Notes.SyncKind.Both => new BadgeState { Text = "SYNC  \u2195", Tone = Tone.Warn, Pulse = true, Tip = "NEW NOTES HERE AND ON GITHUB  //  CLICK TO MERGE AND PUSH" },
+                Notes.SyncKind.Unsynced => new BadgeState { Text = "SYNC  \u2191", Tone = Tone.Warn, Pulse = true, Tip = "YOUR NOTES AREN'T SYNCED YET  //  CLICK TO PUSH" + (Prefs.Value.NotesAutoSync ? "\n(AUTO-SYNC PUSHES THEM A MINUTE AFTER YOUR LAST EDIT)" : "") },
+                Notes.SyncKind.Incoming => new BadgeState { Text = "SYNC  \u2193", Tone = Tone.Accent, Pulse = true, Tip = "NEWER NOTES ELSEWHERE (PHONE / ANOTHER PC)  //  CLICK TO BRING THEM IN" },
+                Notes.SyncKind.Both => new BadgeState { Text = "SYNC  \u2195", Tone = Tone.Warn, Pulse = true, Tip = "NEW NOTES HERE AND ELSEWHERE  //  CLICK TO MERGE AND PUSH" },
                 _ => null,
             };
         }
@@ -177,7 +177,7 @@ namespace Catalyzer
             }
             catch { }
             if (_syncOf.TryGetValue(p.Folder, out var ss) && (ss.Kind == Notes.SyncKind.Unsynced || ss.Kind == Notes.SyncKind.Both) && !_syncBusy.Contains(p.Folder))
-                return new BadgeState { Text = "NOTES " + open + (inbox > 0 ? "  ·  " + inbox + " NEW" : ""), Tone = inbox > 0 ? Tone.Accent : Tone.Dim, Tip = "NOT ON GITHUB YET  //  SEE THE SYNC CHIP" };
+                return new BadgeState { Text = "NOTES " + open + (inbox > 0 ? "  ·  " + inbox + " NEW" : ""), Tone = inbox > 0 ? Tone.Accent : Tone.Dim, Tip = "NOT SYNCED YET  //  SEE THE SYNC CHIP" };
             return inbox > 0
                 ? new BadgeState { Text = "NOTES " + open + "  ·  " + inbox + " NEW", Tone = Tone.Accent, Tip = inbox + " IN THE INBOX, " + open + " OPEN  //  CLICK TO OPEN" }
                 : new BadgeState { Text = "NOTES " + open, Tone = open > 0 ? Tone.Accent : Tone.Dim, Tip = open + " NOTE(S)  //  CLICK TO OPEN" };
@@ -383,11 +383,11 @@ namespace Catalyzer
                 if (_syncOf.TryGetValue(p.Folder, out var ss))
                     line ??= ss.Kind switch
                     {
-                        Notes.SyncKind.Synced => "IN STEP WITH GITHUB",
-                        Notes.SyncKind.Unsynced => Prefs.Value.NotesAutoSync ? "NOT ON GITHUB YET  //  AUTO-SYNC IN A MINUTE" : "NOT ON GITHUB YET  //  PRESS SYNC",
-                        Notes.SyncKind.Incoming => "GITHUB HAS NEWER NOTES  //  PRESS SYNC",
-                        Notes.SyncKind.Both => "NEW NOTES HERE AND ON GITHUB  //  PRESS SYNC",
-                        Notes.SyncKind.NoUpstream => "NOT ON GITHUB (NO UPSTREAM)",
+                        Notes.SyncKind.Synced => "IN STEP",
+                        Notes.SyncKind.Unsynced => Prefs.Value.NotesAutoSync ? "NOT SYNCED YET  //  AUTO-SYNC IN A MINUTE" : "NOT SYNCED YET  //  PRESS SYNC",
+                        Notes.SyncKind.Incoming => "NEWER NOTES ELSEWHERE  //  PRESS SYNC",
+                        Notes.SyncKind.Both => "NEW NOTES HERE AND ELSEWHERE  //  PRESS SYNC",
+                        Notes.SyncKind.NoUpstream => "LOCAL ONLY  //  NOTHING TO SYNC WITH",
                         _ => null,
                     };
                 if (line != null)
@@ -572,7 +572,7 @@ namespace Catalyzer
             PluginHost.I?.UpdateBadges(); if (_notesFor == p && NotesOpen) NotesRefresh(false);
             string arrived = null;
             try { if (!Prefs.Offline) arrived = await new Notes(p.Folder).PullIfSafe(); }
-            catch (Exception ex) { arrived = "COULDN'T CHECK GITHUB  //  " + ex.Message; }
+            catch (Exception ex) { arrived = "COULDN'T CHECK FOR NEW NOTES  //  " + ex.Message; }
             if (arrived != null)
             {
                 _syncBusy.Remove(p.Folder);

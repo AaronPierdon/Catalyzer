@@ -98,9 +98,10 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
    time.
 2. `OpenNotes` loads `Notes` and draws the list. Enter → `Notes.Add` (top of `## Notes`, stamped
    `yyyy-MM-dd HH:mm`).
-3. `Notes.Sync` commits NOTES.md alone, fetches, brings in GitHub's commits only if they touch nothing but NOTES.md
-   (fast-forward or merge; a conflict is aborted and reported), and pushes only if every unpushed commit is
-   notes-only. Triggered by the SYNC chip, the drawer, and auto-sync 60 s after the last edit.
+3. `Notes.Sync` commits NOTES.md alone, then runs the repo's one sync (`Repo.SyncNow`, below): a Lab repo brings
+   in OneDrive and GitHub's extras and saves to OneDrive, then GitHub; a GitHub repo pulls and pushes; a local repo
+   just commits. `PullIfSafe` (opening the notes) is the same sync without sending. Triggered by the SYNC chip, the
+   drawer, and auto-sync 60 s after the last edit.
 4. **WIPE + SYNC:** confirm → `PullIfSafe` → backup → `Notes.Wipe` (keeps the intro, empties the notes) → `Sync`.
 5. A `FileSystemWatcher` per `docs\` folder refreshes the chip and drawer when anything changes the file, and
    `NotesCache.Snapshot` saves the new version.
@@ -132,10 +133,15 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
    else), its starter folders, `_Catalyzer\catalyzer.json` and a README.
 2. `Vault.AdoptBundle`: the `vault` remote points at `_Catalyzer\<Name>.bundle`, `BackupTo` writes it (with doc
    copies), `fetch vault`, and the branch's upstream becomes `vault/<branch>`. GitHub (`origin`) stays.
-3. `Repo.Read` sees the vault like any remote; `Repo.Push` on a vault upstream calls `Vault.Push` (a new bundle, then
-   `git fetch vault`), then pushes the branch to every other remote (GitHub).
-4. `AutoSync` runs after each read of a Lab repo: commits ahead and nothing behind → push; behind, clean and nothing
-   ahead → fast-forward pull; anything else waits on the chip. One try per repo per 5 minutes.
+3. `Repo.Read`: a repo with a `vault` remote is a Lab repo whatever its branch tracks; ahead / behind are measured
+   against `vault/<branch>`, and `MirrorBehind` counts what GitHub (any other remote) has on top.
+   **`Repo.SyncNow` is the one sync (2.10.0):** fetch all; bring in OneDrive (or GitHub for a GitHub-only repo),
+   then on a Lab repo GitHub's extras: fast-forward, or a clean merge; the same lines changed on both sides aborts the
+   merge and stops with nothing touched. Then send: a Lab repo `Vault.Push` (its stale-PC guard still refuses to drop
+   anything), then each GitHub remote that lacks it (a branch GitHub never had only on PUSH); a GitHub repo `git
+   push`. PULL, PUSH, the chip and COMMIT + PUSH all go through it.
+4. `AutoSync` runs after each read of **every** repo with a remote: anything new on either side → `SyncNow`. Never
+   while git or a chat (the link) is busy; one try per repo per 5 minutes.
 5. Another PC: `LabV2Source` lists a code project whose repo isn't in the source folder as a Lab card; GET =
    `Vault.Get` (clone the bundle, rename `origin` to `vault`, track it).
 
@@ -177,9 +183,10 @@ Where each store lives is in [SUMMARY → Where its data lives](SUMMARY.md#where
   is left for the project's chat.
 - **Nothing runs from a cloned repo until Aaron says so.** A helper's `auto` works only after a first manual start
   (`trusted.json`).
-- **Git: only the safe one-click cases.** Fast-forward pulls, non-forced pushes, commits of chosen files. Anything
-  that needs judgment (conflicts, merges, rebases, branches, history) goes to Visual Studio's Git window. Aaron uses
-  Visual Studio Community, not VS Code, so that's the hand-off.
+- **Git: one sync, nothing to think about** (Aaron, 2026-12-05). Local only = commit; GitHub only = pull + push; in
+  The Lab = OneDrive is the source of truth and GitHub mirrors (whatever lands on GitHub first is folded in). Clean
+  merges happen by themselves; never a force, never rewritten history. Only the same lines changed on both sides, a
+  merge or rebase in progress, a detached HEAD or a deleted branch stop it (Visual Studio's Git window or a chat).
 - **Every git action re-reads first.** The chip can be minutes old; `Pull` and `Push` fetch and re-check before they
   touch anything, so a stale button can't do something unsafe.
 - **Updates build before they close.** A broken build never takes Catalyzer (or any app) away. The same install
