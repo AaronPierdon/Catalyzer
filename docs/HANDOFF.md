@@ -3,7 +3,18 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-12-03: Life in The Lab, the desktop sort (Catalyzer 2.9.0, principles 9.6.0)
+## Last session — 2026-12-05: one sync (Catalyzer 2.10.0 – 2.10.1, principles 9.7.0)
+- Aaron: "I don't wanna think about git again." **One rule:** local only = commit; GitHub only = pull + push; in The
+  Lab = OneDrive is the truth, GitHub a mirror, whatever reaches GitHub first folded in. `Repo.SyncNow` does it all
+  (clean merges, the same lines changed on both sides stops with nothing touched, never forces); PULL / PUSH / chip /
+  COMMIT + PUSH / AutoSync (now every repo with a remote) / notes SYNC all use it. A `vault` remote makes it a Lab repo
+  whatever the branch tracks. R54: `Vault.Follow` re-points a repo whose Lab folder moved, on every Lab scan. 117 tests.
+- **Fixed on the PC:** MAWP's vault remote still pointed at `[+] Me\The Lab\Projects\…` (renamed): re-pointed, its
+  bundle verified identical. Nexus (already in The Lab) reconnected; both synced through `SyncNow`: in step. Nexus
+  CLAUDE.md now says fetch first, `git push Nexus HEAD`.
+- **Not installed** (installing restarts Catalyzer): Aaron clicks UPDATE.
+
+## Earlier — 2026-12-03: Life in The Lab, the desktop sort (Catalyzer 2.9.0, principles 9.6.0)
 - **Code:** a **Life** project type (one per person: NEW PROJECT offers it only while there's none, `LabV2.NewProject`
   refuses a second; starter folder Journal). The Lab's top folders may wear a mark (Aaron renamed them `▤ Projects`,
   `⌬ Catalyzer`, `⌬ Scrapped`): `LabV2.Top` / `ProjectsDir` / `ScrappedDir` use the marked one, and `Ensure` no longer
