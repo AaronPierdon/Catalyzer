@@ -255,16 +255,25 @@ namespace Catalyzer.Lab
         {
             var (hc, _) = await GitHub.Git(repoFolder, "rev-parse -q --verify HEAD", 15000);
             if (hc != 0) return (false, "NO COMMITS YET: COMMIT ONCE, THEN ADD IT");
+            // another PC already put this project in The Lab and this copy is behind it (the laptop's old clone): connect
+            // it anyway; the sync brings OneDrive's work in (never the other way round: OneDrive is the truth)
+            bool behind = File.Exists(bundle) && await Missing(repoFolder, bundle) != null;
             var (ok, say) = await AttachBundle(repoFolder, bundle);
             if (!ok) return (ok, say);
-            var b = await BackupTo(repoFolder, Path.GetDirectoryName(bundle), Path.GetFileNameWithoutExtension(bundle));
-            if (!b.Ok) return (false, b.Say);
+            if (!behind)
+            {
+                var b = await BackupTo(repoFolder, Path.GetDirectoryName(bundle), Path.GetFileNameWithoutExtension(bundle));
+                if (!b.Ok) return (false, b.Say);
+            }
             var (fc, fo) = await GitHub.Git(repoFolder, "fetch --quiet " + Remote, 300000);
             if (fc != 0) return (false, "COULDN'T READ THE BUNDLE: " + GitHub.First(fo));
             var (bc, branch) = await GitHub.Git(repoFolder, "symbolic-ref -q --short HEAD", 15000);
             if (bc != 0) return (false, "NOT ON A BRANCH");
+            var (vc, _) = await GitHub.Git(repoFolder, "rev-parse -q --verify refs/remotes/" + Remote + "/" + branch.Trim(), 15000);
+            if (vc != 0) return (true, "CONNECTED  //  ONEDRIVE HASN'T GOT BRANCH " + branch.Trim().ToUpperInvariant() + " YET: THE SYNC SAVES IT");
             var (sc, so) = await GitHub.Git(repoFolder, "branch --set-upstream-to " + Remote + "/" + branch.Trim() + " " + branch.Trim(), 15000);
-            return sc == 0 ? (true, "ONEDRIVE FIRST: PUSHES SAVE TO ONEDRIVE, THEN GITHUB") : (false, GitHub.First(so));
+            if (sc != 0) return (false, GitHub.First(so));
+            return (true, behind ? "CONNECTED  //  ONEDRIVE HAS NEWER WORK: THE SYNC BRINGS IT IN" : "ONEDRIVE FIRST: PUSHES SAVE TO ONEDRIVE, THEN GITHUB");
         }
 
         /// <summary>The current branch tracks vault/&lt;branch&gt; when the vault has it and nothing else is tracked.</summary>

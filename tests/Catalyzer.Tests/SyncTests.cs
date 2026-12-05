@@ -201,6 +201,36 @@ namespace Catalyzer.Tests
         }
 
         [Fact]
+        public async Task ALaptopsOldCloneJoinsTheLabAndCatchesUp()
+        {
+            // REACTOR put the repo in The Lab and kept working; the laptop still has an old clone from GitHub
+            var lab = Path.Combine(_tmp, "OneDrive", "Me", "The Lab");
+            Directory.CreateDirectory(lab); LabV2.Ensure(lab);
+            var pc = WithGitHub(NewRepo("PC"));
+            var lap = await Clone("Laptop", fromVault: false);                    // the old clone
+            Assert.True((await LabV2.AddRepo(pc, lab)).Ok);
+            Write(pc, "newer.txt", "n"); Commit(pc, "newer on the PC");
+            Assert.True((await new GitRepo(pc).Sync()).ok);                        // OneDrive (and GitHub) have it
+            var reactor = Head(pc);
+
+            // on the laptop: Add to The Lab finds the project by its repo name and connects the old clone
+            var r = await LabV2.AddRepo(lap, lab);
+            Assert.True(r.Ok, r.Say);
+            Assert.Contains("CONNECTED", r.Say);
+            Assert.Contains(reactor, Git(lap, "bundle list-heads \"" + r.Item.Bundle + "\""));   // OneDrive untouched
+            var (ok, say) = await new GitRepo(lap).Sync();
+            Assert.True(ok, say);
+            Assert.Equal(reactor, Head(lap));                                       // caught up from OneDrive
+
+            // then the laptop works: OneDrive first, and the PC gets it
+            Write(lap, "lap.txt", "l"); Commit(lap, "laptop work");
+            Assert.True((await new GitRepo(lap).Sync()).ok);
+            Assert.True((await new GitRepo(pc).Sync()).ok);
+            Assert.Equal(Head(lap), Head(pc));
+            Assert.Equal(Head(pc), Git(Hub, "rev-parse main"));                    // and REACTOR mirrored it to GitHub
+        }
+
+        [Fact]
         public async Task ANewLabBranchIsSavedToOneDrive()
         {
             var pc = NewRepo("PC");

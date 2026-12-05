@@ -3,7 +3,18 @@
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-12-05: one sync (Catalyzer 2.10.0 – 2.10.1, principles 9.7.0)
+## Last session — 2026-12-05 (2): updates in the tray, the laptop (Catalyzer 2.11.0 – 2.11.1)
+- **Tray** (`HubWindow.UpdateTray`): a dot + notice when Catalyzer or an installed app has a newer repo version; click
+  = UPDATE ALL (apps, then Catalyzer) or one. **Old clones join The Lab**: `Vault.AdoptBundle` connects a copy that's
+  behind OneDrive (it used to refuse) and the sync catches it up. **Catalyzer is in The Lab** now (push with
+  `git push origin HEAD`). Nexus 1.1.0 follows the install contract (its repo's commit). 118 tests, incl. a whole
+  laptop run (old clone joins, catches up, works, REACTOR mirrors to GitHub).
+- **The laptop, once** (then hands-off): OneDrive signed in, The Lab and the File Cabinet "Always keep on this
+  device"; Catalyzer's UPDATE (its old copy still pulls its repo from GitHub) → 2.11.1; Settings → The Lab →
+  `▤ Me\▤ The Lab`; right-click the Catalyzer, Nexus and MAWP cards → Add to The Lab (says CONNECTED); the tray then
+  offers UPDATE ALL. Needs git + the .NET 10 SDK (it builds). Not done yet: it needs Aaron at the laptop.
+
+## Earlier — 2026-12-05: one sync (Catalyzer 2.10.0 – 2.10.1, principles 9.7.0)
 - Aaron: "I don't wanna think about git again." **One rule:** local only = commit; GitHub only = pull + push; in The
   Lab = OneDrive is the truth, GitHub a mirror, whatever reaches GitHub first folded in. `Repo.SyncNow` does it all
   (clean merges, the same lines changed on both sides stops with nothing touched, never forces); PULL / PUSH / chip /
