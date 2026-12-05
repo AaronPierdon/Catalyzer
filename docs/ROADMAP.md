@@ -24,8 +24,6 @@ the local repo is where work happens, GitHub is only for publishing. Nothing ent
   - Size: M
 - **R53 Scrap**: moves a project's whole folder to `_Scrapped\<category>` (summary first); deleting stays Aaron's,
   from Explorer with the folder selected and a "backed up?" warning. Size: S
-- **R54 Follow a moved Lab folder**: re-point a repo's `vault` remote when its project folder moves (today it has to
-  be added again). Needed before nesting families. Size: S
 - **R55 Family links**: a Business linked to its Hardware and Software projects, the MAWP family grouped on the board;
   metadata only, nothing moves. Size: S
 - **R56 Distinct cards per type**: circuit traces for code, typing characters and pencils for literature, waveforms

@@ -37,6 +37,13 @@ namespace Catalyzer
                 var items = root != null && Directory.Exists(root) ? LabV2.Scan(root) : new List<LabV2.Item>();
                 lock (_labLock) _labItems = items;
                 var src = _w.SourceRootNow;
+                // R54: a project folder that moved (renamed, marked) takes its repo's OneDrive link along
+                if (src != null)
+                    foreach (var i in items.Where(i => i.IsCode))
+                    {
+                        var rf = Path.Combine(src, i.Repo);
+                        if (Directory.Exists(rf)) { var b = i.Bundle; _ = Task.Run(() => Vault.Follow(rf, b)); }
+                    }
                 return items.Where(i => !i.IsCode || src == null || !Directory.Exists(Path.Combine(src, i.Repo))).Select(i => i.Folder).ToList();
             }
         }

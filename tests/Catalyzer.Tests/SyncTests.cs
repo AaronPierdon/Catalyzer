@@ -179,6 +179,28 @@ namespace Catalyzer.Tests
         }
 
         [Fact]
+        public async Task ARepoFollowsItsRenamedLabFolder()
+        {
+            // what happened to MAWP: added to The Lab, then Aaron marked the folders ([+] Me -> ▤ Me, Projects -> ▤ Projects)
+            var lab = Path.Combine(_tmp, "OneDrive", "Me", "The Lab");
+            Directory.CreateDirectory(lab); LabV2.Ensure(lab);
+            var pc = NewRepo("PC");
+            Assert.True((await LabV2.AddRepo(pc, lab)).Ok);
+            var old = Git(pc, "remote get-url vault");
+            Directory.Move(Path.Combine(lab, "Projects"), Path.Combine(lab, "▤ Projects"));
+            Assert.False(File.Exists(old));
+            var it = LabV2.Scan(lab).Single();
+            Assert.True(File.Exists(it.Bundle));
+            Assert.True(await Vault.Follow(pc, it.Bundle));
+            Assert.Equal(it.Bundle, Git(pc, "remote get-url vault"));
+            Assert.False(await Vault.Follow(pc, it.Bundle));                       // nothing to do the second time
+            Write(pc, "after.txt", "a"); Commit(pc, "after the move");
+            var (ok, say) = await new GitRepo(pc).Sync();
+            Assert.True(ok, say);
+            Assert.Contains(Head(pc), Git(pc, "bundle list-heads \"" + it.Bundle + "\""));
+        }
+
+        [Fact]
         public async Task ANewLabBranchIsSavedToOneDrive()
         {
             var pc = NewRepo("PC");

@@ -178,6 +178,29 @@ namespace Catalyzer.Lab
 
         public const string Remote = "vault";
 
+        /// <summary>
+        /// R54, follow a moved Lab folder: a project's folder was moved or renamed (by hand, or The Lab's folders got a
+        /// mark), so its repo's <c>vault</c> remote points at a file that isn't there any more and nothing syncs. Point it
+        /// at the bundle where the project is now. Only a repo that already has a vault remote, only when the old URL is
+        /// gone and the new bundle is there; upstreams untouched. True when it re-pointed.
+        /// </summary>
+        public static async Task<bool> Follow(string repoFolder, string bundle)
+        {
+            try
+            {
+                if (bundle == null || !File.Exists(bundle) || !Directory.Exists(Path.Combine(repoFolder, ".git"))) return false;
+                var (c, url) = await GitHub.Git(repoFolder, "remote get-url " + Remote, 15000);
+                url = url.Trim();
+                if (c != 0 || url == "" || string.Equals(url, bundle, StringComparison.OrdinalIgnoreCase) || File.Exists(url)) return false;
+                var (s, so) = await GitHub.Git(repoFolder, "remote set-url " + Remote + " \"" + bundle + "\"", 15000);
+                if (s != 0) { Log.Write("lab follow " + repoFolder + ": " + GitHub.First(so)); return false; }
+                Log.Write("lab: " + Path.GetFileName(repoFolder) + " followed its moved Lab folder (" + bundle + ")");
+                await GitHub.Git(repoFolder, "fetch --quiet " + Remote, 300000);
+                return true;
+            }
+            catch (Exception ex) { Log.Write("lab follow " + repoFolder + ": " + ex.Message); return false; }
+        }
+
         /// <summary>The first bundle head this repo doesn't have (as "branch abc1234"), or null when the repo holds
         /// everything in the bundle. Missing objects count as missing.</summary>
         public static async Task<string> Missing(string repoFolder, string bundle)

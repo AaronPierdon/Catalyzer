@@ -107,8 +107,6 @@ the lists true. History is in git, not here.
 ## Bugs
 
 ## Known gaps
-- A Lab code project's folder moved or renamed by hand breaks its `vault` remote (the URL is this PC's path): add it
-  to The Lab again, or wait for R54.
 - A branch deleted on purpose still sits in the bundle, so the stale-PC guard refuses later pushes ("pull first").
   Re-bundle by hand for now (a FORGET BRANCH button is a small follow-up).
 - OneDrive may still be downloading the other PC's newest bundle when you push: the push is refused until it lands
