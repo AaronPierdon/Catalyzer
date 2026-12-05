@@ -138,6 +138,7 @@ namespace Catalyzer
                     _appOf.Remove(p.Folder);
                     Log.Write(p.Name + (run.Code == 0 ? ": installed" : ": install failed (exit " + run.Code + "), see " + log), show: true);
                     PluginHost.I?.UpdateBadges();
+                    AfterInstall();   // UPDATE ALL: Catalyzer's own turn when the apps are done
                 }));
                 run.Proc = pr;
                 _installs[p.Folder] = run;

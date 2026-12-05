@@ -70,6 +70,10 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
   GitHub only = pull + push; in The Lab = OneDrive is the truth (in from OneDrive and anything GitHub got first, out
   to OneDrive, then GitHub). Two PCs that both moved are merged cleanly; only the same lines changed on both sides
   stops, with nothing touched. A stale PC never overwrites.
+- **Updates in the tray** (2.11.0): when Catalyzer or an installed app (its repo has `tools\install.ps1`, or
+  `catalyzer.json` → `app`) has a newer version in its repo than the one installed, the tray icon shows with a dot and
+  a notice. Click it: UPDATE ALL or one app (each builds, closes, installs, restarts; Catalyzer itself goes last). On a
+  second PC the repos arrive from OneDrive by themselves, so a change made on one PC becomes an update offer on the other.
 - **Break the GitHub link** (the LAB chip's menu): a zip into `_Catalyzer\backups`, then the remote goes; GitHub's
   copy is left as it is.
 - **New Lab project** (not code): its folder under `Projects\<category>`, starter folders, README / ROADMAP / NOTES.

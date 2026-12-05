@@ -97,6 +97,7 @@ namespace Catalyzer
             InitNotes();
             InitGit();
             InitApps();
+            InitUpdateTray();
             InitGitHub();
             InitDevSpace();
             InitLab();

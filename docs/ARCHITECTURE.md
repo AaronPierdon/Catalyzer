@@ -78,6 +78,7 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 | `LocalAi` | `Cabinet/LocalAi.cs` | Ollama on 127.0.0.1 as an `IChatClient` (thinking off), `Check`, `SetUp` (winget install, start, pull with progress) |
 | `HubWindow.Cabinet` | `HubWindow.Cabinet.cs` | the FILE CABINET and WAREHOUSE panes, NEW IDEA / NOTE, FROM GOOGLE TASKS, Settings → locations and Google Tasks |
 | `HubWindow.Lab` | `HubWindow.Lab.cs` | OneDrive sign-in, choosing the Lab folder, the LAB button, Settings → The Lab's setup, the welcome's step 3 |
+| `HubWindow.UpdateTray` | `HubWindow.UpdateTray.cs` | updates in the tray: `PendingUpdates` (installed apps whose repo version is newer, then Catalyzer), the dot icon, the notice, UPDATE ALL (apps, then Catalyzer via `AfterInstall`) |
 | `HubWindow.LabV2` | `HubWindow.LabV2.cs` | the LAB / CODE tabs and filter, the LAB chip and menu, Add to The Lab, Break the GitHub link, GET, New Lab project, `AutoSync` |
 | `PluginHost` | `Plugins.cs` | loads plugins, implements `ICatalyzerHost` |
 | `ThemeService`, `Cz` | `Theme.cs`, `Controls.cs` | theme roles as `Cz*` resources; the drawn controls (Glass, CzButton, Chip, CzMenu…) |

@@ -80,7 +80,11 @@ namespace Catalyzer
             if (_tray != null) _tray.Text = Tip();
         }
 
-        private string Tip() { var t = "Catalyzer" + (Running > 0 ? "  -  " + WorkText().ToLowerInvariant() + " running" : ""); return t.Length > 63 ? t.Substring(0, 63) : t; }
+        private string Tip()
+        {
+            var t = "Catalyzer" + (_pendingUpdates > 0 ? "  -  " + _pendingUpdates + " update" + (_pendingUpdates == 1 ? "" : "s") + " ready" : "") + (Running > 0 ? "  -  " + WorkText().ToLowerInvariant() + " running" : "");
+            return t.Length > 63 ? t.Substring(0, 63) : t;
+        }
 
         /// <summary>Everything running, each with its own stop, then STOP ALL (header chip and tray).</summary>
         private List<CzMenu.Item> WorkItems(bool tray)
@@ -181,25 +185,33 @@ namespace Catalyzer
 
         // ================================================================== the tray
 
+        /// <summary>The tray icon (made once; shown when Catalyzer is in the tray or an update is ready).</summary>
+        private void EnsureTray()
+        {
+            if (_tray != null) return;
+            _tray = new System.Windows.Forms.NotifyIcon();
+            try
+            {
+                var s = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/catalyzer.ico"))?.Stream;
+                if (s != null) using (s) _trayPlain = new System.Drawing.Icon(s, System.Windows.Forms.SystemInformation.SmallIconSize);
+                _tray.Icon = _trayPlain;
+            }
+            catch (Exception ex) { Log.Write("tray icon: " + ex.Message); }
+            _tray.MouseUp += (s, e) =>
+            {
+                // updates ready: a click is "update" (the menu), else it opens Catalyzer
+                if (e.Button == System.Windows.Forms.MouseButtons.Left) { if (_pendingUpdates > 0) TrayMenu(); else FromTray(); }
+                else if (e.Button == System.Windows.Forms.MouseButtons.Right) TrayMenu();
+            };
+            _tray.BalloonTipClicked += (s, e) => { if (_pendingUpdates > 0) TrayMenu(); else FromTray(); };
+        }
+
         private void ToTray()
         {
-            if (_tray == null)
-            {
-                _tray = new System.Windows.Forms.NotifyIcon();
-                try
-                {
-                    var s = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/catalyzer.ico"))?.Stream;
-                    if (s != null) using (s) _tray.Icon = new System.Drawing.Icon(s, System.Windows.Forms.SystemInformation.SmallIconSize);
-                }
-                catch (Exception ex) { Log.Write("tray icon: " + ex.Message); }
-                _tray.MouseUp += (s, e) =>
-                {
-                    if (e.Button == System.Windows.Forms.MouseButtons.Left) FromTray();
-                    else if (e.Button == System.Windows.Forms.MouseButtons.Right) TrayMenu();
-                };
-            }
+            EnsureTray();
             _tray.Text = Tip();
             _tray.Visible = true;
+            _trayForUpdates = false;
             Hide();
             if (!Prefs.Value.TrayHintShown)
             {
@@ -215,7 +227,8 @@ namespace Catalyzer
         /// <summary>Back from the tray (tray click, or Catalyzer started again).</summary>
         internal void FromTray()
         {
-            if (_tray != null) _tray.Visible = false;
+            if (_tray != null) _tray.Visible = _pendingUpdates > 0;   // an update waiting keeps its icon
+            _trayForUpdates = _pendingUpdates > 0;
             if (!IsVisible) Show();
             if (WindowState == WindowState.Minimized) WindowState = Prefs.Value.Maximized ? WindowState.Maximized : WindowState.Normal;
             Activate();
@@ -234,7 +247,7 @@ namespace Catalyzer
             anchor.Show(); anchor.Activate();
             var m = new CzMenu();
             m.Closed += () => Dispatcher.BeginInvoke(new Action(anchor.Close));
-            m.Show(anchor, "CATALYZER", WorkItems(true));
+            m.Show(anchor, _pendingUpdates > 0 ? "CATALYZER  //  UPDATES READY" : "CATALYZER", UpdateItems().Concat(WorkItems(true)).ToList());
         }
     }
 }
