@@ -48,7 +48,8 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 | `Board` | `Board.cs` | the project list, rescans, the folder watcher |
 | `Projects` | `Projects.cs` | finding projects, reading `catalyzer.json`, reading git |
 | `ProjectCard` | `ProjectCard.cs` | one card: header, git line, activity, badges, buttons |
-| `HubWindow` (partial: `.Settings` `.Work` `.Feed` `.Notes` `.GitHub` `.NewProject` `.Welcome` `.DevSpace` `.Dialog` `.Lab` `.LabV2` `.Cabinet`) | `HubWindow*.cs` | the window and everything on it |
+| `HubWindow` (partial: `.Settings` `.Work` `.Feed` `.Notes` `.GitHub` `.NewProject` `.Welcome` `.DevSpace` `.Dialog` `.Lab` `.LabV2` `.Cabinet` `.Atlas`) | `HubWindow*.cs` | the window and everything on it |
+| `AtlasIndex` | `Atlas/AtlasIndex.cs` | Atlas home: scan every home (never opens cloud-only files), find by name and note text, storage health, possible duplicates (size + first/last 64 KB) |
 | `Notes` | `Notes.cs` | reading and editing `docs/NOTES.md`, and syncing it (NOTES.md only) |
 | `NotesCache` | `NotesCache.cs` | the notes backups: snapshot each new version, cap the size, purge projects that left |
 | `Repo` | `Repo.cs` | whole-repo git: where it stands (`State`, `Kind`, block reasons), and safe `Pull` / `Push` / `CommitFiles` |
@@ -218,6 +219,7 @@ Where each store lives is in [SUMMARY → Where its data lives](SUMMARY.md#where
 - **No colour literals.** UI asks for roles (`CzAccentBrush`, `Tone.Ok`); themes fill them.
 
 ## Where to change things
+- **Atlas home** (find, browse, storage health): `HubWindow.Atlas.cs`; the homes it covers are `AtlasHomes()`.
 - **The look:** themes in `Theme.cs`, drawn controls in `Controls.cs`.
 - **A setting:** `Prefs.cs` (data) + `HubWindow.Settings.cs` (its row).
 - **A card button:** a project's own go in its `catalyzer.json`; global ones in a plugin's `AddAction`.

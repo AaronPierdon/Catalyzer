@@ -3,6 +3,10 @@
 What Catalyzer does for Aaron, in plain words. How it's built is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Direction
+**Atlas** (2.12.0) is the front end to everything of Aaron's: the app opens as Atlas with four tabs, ATLAS (find
+anything, browse, storage health), CODEX (ideas, notes, lists; was The File Cabinet), CATALYZER (The Lab, plus
+Codifier: every repo, was Catalyzer Code) and WAREHOUSE. The exe and folders are still called Catalyzer.
+
 Catalyzer takes Aaron's work from **idea to project to product** (spec: `docs/design/LAB.md`). **Catalyzer Lab** is
 one of three homes: **The File Cabinet** (ideas, notes, lists), **The Lab** (every project) and **The Warehouse**
 (finished things). **Catalyzer Code** is the code toolkit: every repo as a card, git, the link, notes, helpers,

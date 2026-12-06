@@ -56,7 +56,7 @@ namespace Catalyzer
         /// <summary>Another Azure app (client) id for OneDrive sign-in; null = The Lab's own registration.</summary>
         public string OneDriveClientId { get; set; }
         /// <summary>2.0.0: the board's tab, "lab" or "code", and the code tab's filter ("all", "in", "out").</summary>
-        public string Tab { get; set; } = "lab";
+        public string Tab { get; set; } = "atlas";
         public string CodeFilter { get; set; } = "all";
         /// <summary>2.1.0: the sub-tab under each main tab (File Cabinet: ideas / notes / lists; Lab: all or a type id;
         /// Warehouse: a category folder's name).</summary>

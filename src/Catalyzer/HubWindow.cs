@@ -33,7 +33,7 @@ namespace Catalyzer
         public HubWindow(Board board)
         {
             _board = board;
-            Title = "Catalyzer";
+            Title = "Atlas";   // Atlas is the front end (2026-12-06); the exe, its folders and settings keep the Catalyzer name
             WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.CanResize;
             var pv = Prefs.Value;
             Width = Math.Max(1000, pv.Width); Height = Math.Max(640, pv.Height); MinWidth = 900; MinHeight = 560;
@@ -151,8 +151,8 @@ namespace Catalyzer
             title = Cz.Head("", 30, "CzTextBrush");
             title.Typography.Capitals = FontCapitals.Normal;
             names.Children.Add(title);
-            Decode.Play(title, "CATALYZER", 0.15, 0.7);
-            var sub = Cz.Mono("//  PROJECT COMMAND CENTER", 10.5, "CzAccentBrush"); sub.Margin = new Thickness(2, -2, 0, 0);
+            Decode.Play(title, "ATLAS", 0.15, 0.7);
+            var sub = Cz.Mono("//  CODEX  ·  CATALYZER  ·  WAREHOUSE", 10.5, "CzAccentBrush"); sub.Margin = new Thickness(2, -2, 0, 0);
             names.Children.Add(sub);
             brand.Children.Add(names);
             g.Children.Add(brand);

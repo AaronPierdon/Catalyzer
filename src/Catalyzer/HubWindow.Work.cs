@@ -82,7 +82,7 @@ namespace Catalyzer
 
         private string Tip()
         {
-            var t = "Catalyzer" + (_pendingUpdates > 0 ? "  -  " + _pendingUpdates + " update" + (_pendingUpdates == 1 ? "" : "s") + " ready" : "") + (Running > 0 ? "  -  " + WorkText().ToLowerInvariant() + " running" : "");
+            var t = "Atlas" + (_pendingUpdates > 0 ? "  -  " + _pendingUpdates + " update" + (_pendingUpdates == 1 ? "" : "s") + " ready" : "") + (Running > 0 ? "  -  " + WorkText().ToLowerInvariant() + " running" : "");
             return t.Length > 63 ? t.Substring(0, 63) : t;
         }
 
@@ -90,13 +90,13 @@ namespace Catalyzer
         private List<CzMenu.Item> WorkItems(bool tray)
         {
             var items = new List<CzMenu.Item>();
-            if (tray) { items.Add(new CzMenu.Item { Text = "Open Catalyzer", Glyph = "", Click = FromTray }); items.Add(new CzMenu.Item { Separator = true }); }
+            if (tray) { items.Add(new CzMenu.Item { Text = "Open Atlas", Glyph = "", Click = FromTray }); items.Add(new CzMenu.Item { Separator = true }); }
             foreach (var w in Work)
             {
                 try { if (w.Running > 0) items.AddRange(CzMenu.From(w.Items(), w.Name)); } catch (Exception ex) { Log.Write("work " + w.Name + ": " + ex.Message); }
             }
             if (Running > 0) items.Add(new CzMenu.Item { Text = "Stop all", Glyph = "", Hint = WorkText().ToLowerInvariant(), Danger = true, Click = () => { PluginHost.I?.StopAllWork(); Say("STOPPED ALL"); } });
-            if (tray) { items.Add(new CzMenu.Item { Separator = true }); items.Add(new CzMenu.Item { Text = "Exit Catalyzer", Glyph = "", Hint = Running > 0 ? "stops everything" : null, Click = Exit }); }
+            if (tray) { items.Add(new CzMenu.Item { Separator = true }); items.Add(new CzMenu.Item { Text = "Exit Atlas", Glyph = "", Hint = Running > 0 ? "stops everything" : null, Click = Exit }); }
             return items;
         }
 
@@ -247,7 +247,7 @@ namespace Catalyzer
             anchor.Show(); anchor.Activate();
             var m = new CzMenu();
             m.Closed += () => Dispatcher.BeginInvoke(new Action(anchor.Close));
-            m.Show(anchor, _pendingUpdates > 0 ? "CATALYZER  //  UPDATES READY" : "CATALYZER", UpdateItems().Concat(WorkItems(true)).ToList());
+            m.Show(anchor, _pendingUpdates > 0 ? "ATLAS  //  UPDATES READY" : "ATLAS", UpdateItems().Concat(WorkItems(true)).ToList());
         }
     }
 }

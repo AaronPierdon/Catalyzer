@@ -84,7 +84,7 @@ namespace Catalyzer
         // ------------------------------------------------------------------ tabs + filter
 
         /// <summary>The main tab (2.1.0): "cabinet" | "lab" | "warehouse" (the old "code" tab is the Lab's Software sub-tab).</summary>
-        private string Tab => Prefs.Value.Tab is "cabinet" or "warehouse" ? Prefs.Value.Tab : "lab";
+        private string Tab => Prefs.Value.Tab is "atlas" or "cabinet" or "warehouse" ? Prefs.Value.Tab : "lab";
         private string LabSub => string.IsNullOrEmpty(Prefs.Value.LabSub) ? "all" : Prefs.Value.LabSub;
         private string CodeFilter => Prefs.Value.CodeFilter is "in" or "out" ? Prefs.Value.CodeFilter : "all";
 
@@ -103,11 +103,14 @@ namespace Catalyzer
             void Main(string id, string label, string glyph, string tip) => _tabBar.Children.Add(new CzButton(label, () => { Prefs.Save(x => x.Tab = id); BuildTabBar(); RebuildButtons(); Filter(); }, glyph, primary: Tab == id, height: 30, tip: tip) { Margin = new Thickness(0, 0, 8, 6) });
             void Sep() => _tabBar.Children.Add(Cz.Mono("  │  ", 12, "CzTextFaintBrush").Also(t => { t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(4, 0, 4, 6); }));
             void Sub(string label, bool on, Action pick, string glyph = null) => _tabBar.Children.Add(new CzButton(label, () => { pick(); BuildTabBar(); RebuildButtons(); Filter(); }, glyph, primary: on, height: 26) { Margin = new Thickness(0, 2, 6, 6) });
-            Main("cabinet", "FILE CABINET", "\uE8F1", "IDEAS, NOTES, LISTS");
-            Main("lab", "LAB", "\uE8B7", "PROJECTS: EVERY TYPE, AND EVERY REPO UNDER SOFTWARE");
+            // Atlas, the front end to Me (2026-12-06): ATLAS · CODEX · CATALYZER (its LAB, with CODIFIER for code) · WAREHOUSE
+            Main("atlas", "ATLAS", "\uE909", "FIND ANYTHING  ·  BROWSE  ·  STORAGE HEALTH");
+            Main("cabinet", "CODEX", "\uE8F1", "IDEAS, NOTES, LISTS (THE FILE CABINET)");
+            Main("lab", "CATALYZER", "\uE8B7", "THE LAB: PROJECTS OF EVERY TYPE  //  CODIFIER: EVERY REPO");
             Main("warehouse", "WAREHOUSE", "\uE7B8", "FINISHED WORK AND RELEASES");
             Sep();
-            if (Tab == "cabinet")
+            if (Tab == "atlas") { }
+            else if (Tab == "cabinet")
             {
                 var cs = Prefs.Value.CabinetSub ?? "ideas";
                 Sub("IDEAS", cs == "ideas", () => Prefs.Save(x => x.CabinetSub = "ideas"), "\uE82F");
@@ -123,7 +126,7 @@ namespace Catalyzer
             else
             {
                 Sub("ALL", LabSub == "all", () => Prefs.Save(x => x.LabSub = "all"));
-                foreach (var t in LabSubTypes()) { var tt = t; Sub(t.Label.ToUpperInvariant(), LabSub == t.Id, () => Prefs.Save(x => x.LabSub = tt.Id), t.Glyph); }
+                foreach (var t in LabSubTypes()) { var tt = t; Sub(t.Id == "software" ? "CODIFIER" : t.Label.ToUpperInvariant(), LabSub == t.Id, () => Prefs.Save(x => x.LabSub = tt.Id), t.Id == "software" ? "\uE943" : t.Glyph); }
                 Sep();
                 if (LabSub == "software")
                 {

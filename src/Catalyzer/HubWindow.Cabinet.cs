@@ -162,6 +162,7 @@ namespace Catalyzer
         private void BuildPane()
         {
             _pane.Children.Clear();
+            if (Tab == "atlas") { AtlasPane(); return; }
             if (Tab == "cabinet")
             {
                 var sub = Prefs.Value.CabinetSub ?? "ideas";

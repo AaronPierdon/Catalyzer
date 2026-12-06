@@ -101,10 +101,10 @@ namespace Catalyzer
             w.GitForSnapshot();
             await System.Threading.Tasks.Task.Delay(1000);
             Save(w, Path.Combine(dir, "catalyzer-git.png"));
-            foreach (var (tab, sub, file) in new[] { ("cabinet", "ideas", "cabinet-ideas"), ("cabinet", "notes", "cabinet-notes"), ("warehouse", null, "warehouse"), ("lab", "all", "lab-all"), ("lab", "software", "lab-software") })
+            foreach (var (tab, sub, file) in new[] { ("atlas", null, "atlas"), ("cabinet", "ideas", "cabinet-ideas"), ("cabinet", "notes", "cabinet-notes"), ("warehouse", null, "warehouse"), ("lab", "all", "lab-all"), ("lab", "software", "lab-software") })
             {
                 w.TabForSnapshot(tab, sub);
-                await System.Threading.Tasks.Task.Delay(900);
+                await System.Threading.Tasks.Task.Delay(tab == "atlas" ? 25000 : 900);   // Atlas indexes every home first
                 Save(w, Path.Combine(dir, "catalyzer-" + file + ".png"));
             }
             foreach (var (open, file) in new[] { ((string)null, "lists"), ("Shopping.md", "lists-shopping"), ("My Movies.csv", "lists-movies") })
@@ -139,7 +139,8 @@ namespace Catalyzer
 
         private static void Forward()
         {
-            var h = FindWindow(null, "Catalyzer");
+            var h = FindWindow(null, "Atlas");
+            if (h == IntPtr.Zero) h = FindWindow(null, "Catalyzer");   // a copy from before the rename
             if (h == IntPtr.Zero) return;
             ShowWindow(h, IsIconic(h) ? 9 : 5);   // restore : show
             SetForegroundWindow(h);

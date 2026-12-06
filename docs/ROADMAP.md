@@ -62,7 +62,12 @@ the local repo is where work happens, GitHub is only for publishing. Nothing ent
 - Later still: lists to a standard data format (My Media.xlsx retires into MAWP's database), type templates (R11),
   the phone app (R19), agents (chunk L), the story writer.
 
-### Q — The names, and how the pieces split (Aaron, 2026-12-01): TABLED, next after the cleanup
+### Q — The names, and how the pieces split (Aaron, 2026-12-01; cut over in 2.12.0, 2026-12-06)
+Shape (Aaron, 2026-12-06): **Atlas(Codex, Catalyzer(Codifier), Warehouse)**, "the ultimate front end to ME". The app
+opens as Atlas: ATLAS · CODEX · CATALYZER (The Lab + Codifier) · WAREHOUSE. Atlas home: find anything (names, plus
+the text of notes and lists; cloud-only files are never opened), browse every home, storage health (size, local vs
+cloud-only, last backup, possible duplicates, never deleted). The exe, repo, install and settings folders keep the
+Catalyzer name until Aaron says.
 Nexus stays Nexus (bespoke, not a product; a public release would need another name: Winstep Nexus is an established
 Windows dock). The rest:
 - **Catalyzer**: the synergiser of thought into form, idea → project → product (The Lab).
@@ -71,7 +76,7 @@ Windows dock). The rest:
 - **Codex**: the File Cabinet (ideas, notes, lists; `Cabinet/`, `Data/`).
 - **Atlas**: the asset manager over all of it (Codex, The Warehouse, media); a module of the Nexus world.
 - **The Warehouse**: a manual place for now.
-- **R74 Rename in the app and the docs** (labels, Settings, principles 01), the folders on disk unchanged. Size: S
+- ~~R74 Rename in the app~~ done in 2.12.0 (window, tabs, tray, brand); the folders on disk unchanged.
 - **R75 Codex as its own module, then maybe its own app**: already separate in code (`Cabinet/`, `Data/`); it uses
   Glyph's editor from the kit for notes (Nexus R28) instead of building one here, so R42 moves to Nexus (R29–R30).
   Size: M
