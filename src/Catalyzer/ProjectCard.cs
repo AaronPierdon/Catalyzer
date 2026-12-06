@@ -95,8 +95,12 @@ namespace Catalyzer
             rule.Children.Add(_ruleLine);
             _ruleDia = new Rectangle { Width = 5, Height = 5, HorizontalAlignment = HorizontalAlignment.Left, RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = new RotateTransform(45) };
             rule.Children.Add(_ruleDia);
-            _badges.HorizontalAlignment = HorizontalAlignment.Right; _badges.VerticalAlignment = VerticalAlignment.Center;
-            rule.Children.Add(_badges);
+            _badges.VerticalAlignment = VerticalAlignment.Center;
+            // too many chips for the card: they scroll sideways with the mouse wheel instead of spilling out (Aaron, 2026-12-06)
+            var chips = new ScrollViewer { Content = _badges, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0), Focusable = false };
+            chips.PreviewMouseWheel += (s, e) => { if (chips.ScrollableWidth <= 0) return; chips.ScrollToHorizontalOffset(chips.HorizontalOffset - e.Delta / 2.0); e.Handled = true; };
+            rule.Children.Add(chips);
             Grid.SetRow(rule, 2); body.Children.Add(rule);
 
             // ---- git

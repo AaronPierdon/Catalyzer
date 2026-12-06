@@ -86,7 +86,11 @@ namespace Catalyzer
         /// <summary>The main tab (2.1.0): "cabinet" | "lab" | "warehouse" (the old "code" tab is the Lab's Software sub-tab).</summary>
         private string Tab => Prefs.Value.Tab is "atlas" or "cabinet" or "warehouse" ? Prefs.Value.Tab : "lab";
         private string LabSub => string.IsNullOrEmpty(Prefs.Value.LabSub) ? "all" : Prefs.Value.LabSub;
-        private string CodeFilter => Prefs.Value.CodeFilter is "in" or "out" ? Prefs.Value.CodeFilter : "all";
+        private string CodeFilter => Prefs.Value.CodeFilter is "in" or "out" or "both" ? Prefs.Value.CodeFilter : "none";
+        // IN THE LAB and NOT IN THE LAB toggle on their own (Aaron, 2026-12-06); none or both on = every repo
+        private bool ShowIn => CodeFilter != "out";
+        private bool ShowOut => CodeFilter != "in";
+        private static string CodeFilterOf(bool inOn, bool outOn) => inOn ? (outOn ? "both" : "in") : (outOn ? "out" : "none");
 
         /// <summary>The Lab's sub-tabs: ALL, SOFTWARE, then every type whose category folder exists or that has a project.</summary>
         private IEnumerable<LabType> LabSubTypes()
@@ -108,7 +112,10 @@ namespace Catalyzer
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             Grid.SetColumn(subs, 1); row.Children.Add(head); row.Children.Add(subs);
-            _tabBar.Children.Add(row);
+            // CATALYZER's own tools sit on a second line under the main tabs, on the left
+            var tools = new WrapPanel();
+            var stack = new StackPanel(); stack.Children.Add(row); stack.Children.Add(tools);
+            _tabBar.Children.Add(stack);
             void Main(string id, string label, string glyph, string tip) => head.Children.Add(new CzButton(label, () => { Prefs.Save(x => x.Tab = id); BuildTabBar(); RebuildButtons(); Filter(); }, glyph, primary: Tab == id, height: 30, tip: tip) { Margin = new Thickness(0, 0, 8, 6) });
             void Sep(Panel to = null) => (to ?? subs).Children.Add(Cz.Mono("  │  ", 12, "CzTextFaintBrush").Also(t => { t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(4, 0, 4, 6); }));
             void Sub(string label, bool on, Action pick, string glyph = null) => subs.Children.Add(new CzButton(label, () => { pick(); BuildTabBar(); RebuildButtons(); Filter(); }, glyph, primary: on, height: 26) { Margin = new Thickness(0, 2, 6, 6) });
@@ -136,14 +143,15 @@ namespace Catalyzer
             {
                 Sub("ALL", LabSub == "all", () => Prefs.Save(x => x.LabSub = "all"));
                 foreach (var t in LabSubTypes()) { var tt = t; Sub(t.Id == "software" ? "CODIFIER" : t.Label.ToUpperInvariant(), LabSub == t.Id, () => Prefs.Save(x => x.LabSub = tt.Id), t.Id == "software" ? "\uE943" : t.Glyph); }
-                Sep();
+                void T(string label, bool on, Action pick) => tools.Children.Add(new CzButton(label, () => { pick(); BuildTabBar(); RebuildButtons(); Filter(); }, primary: on, height: 26) { Margin = new Thickness(0, 2, 6, 6) });
                 if (LabSub == "software")
                 {
-                    void F(string id, string label) => Sub(label, CodeFilter == id, () => Prefs.Save(x => x.CodeFilter = id));
-                    F("all", "EVERY REPO"); F("in", "IN THE LAB"); F("out", "NOT IN THE LAB");
+                    bool inOn = CodeFilter is "in" or "both", outOn = CodeFilter is "out" or "both";
+                    T("IN THE LAB", inOn, () => Prefs.Save(x => x.CodeFilter = CodeFilterOf(!inOn, outOn)));
+                    T("NOT IN THE LAB", outOn, () => Prefs.Save(x => x.CodeFilter = CodeFilterOf(inOn, !outOn)));
                 }
-                subs.Children.Add(new CzButton("NEW LAB PROJECT", NewLabProject, "\uE710", height: 26, tip: "A FOLDER + ITS DOCS IN THE LAB  //  NOT CODE") { Margin = new Thickness(0, 2, 6, 6) });
-                if (LabNow.Local() is string lr && Directory.Exists(lr)) subs.Children.Add(new CzButton("OPEN THE LAB", () => PluginHost.I?.OpenFolder(lr), "\uE838", height: 26) { Margin = new Thickness(0, 2, 6, 6) });
+                tools.Children.Add(new CzButton("NEW LAB PROJECT", NewLabProject, "\uE710", height: 26, tip: "A FOLDER + ITS DOCS IN THE LAB  //  NOT CODE") { Margin = new Thickness(0, 2, 6, 6) });
+                if (LabNow.Local() is string lr && Directory.Exists(lr)) tools.Children.Add(new CzButton("OPEN THE LAB", () => PluginHost.I?.OpenFolder(lr), "\uE838", height: 26) { Margin = new Thickness(0, 2, 6, 6) });
             }
             ShowTab();
         }
@@ -158,8 +166,8 @@ namespace Catalyzer
             if (LabSub == "all") return it != null;
             if (LabSub == "software")
             {
-                if (p.Origin == "lab") return it != null && it.IsCode && CodeFilter != "out";   // in The Lab, not on this PC (GET)
-                return CodeFilter == "all" || (CodeFilter == "in") == (it != null);
+                if (p.Origin == "lab") return it != null && it.IsCode && ShowIn;   // in The Lab, not on this PC (GET)
+                return it != null ? ShowIn : ShowOut;
             }
             return it != null && string.Equals(it.Type, LabSub, StringComparison.OrdinalIgnoreCase);
         }
@@ -169,7 +177,7 @@ namespace Catalyzer
             if (_tabEmpty.Parent is Panel old) old.Children.Remove(_tabEmpty);
             if (shown > 0 || Tab != "lab") return;
             _tabEmpty.Text = !LabNow.IsSet ? "Choose the Lab folder first: Settings → The Lab → CHOOSE."
-                : LabSub == "software" ? (CodeFilter == "in" ? "No repo is in The Lab yet: right-click a card under EVERY REPO → Add to The Lab." : CodeFilter == "out" ? "Every repo here is in The Lab." : "No repos in " + ProjectsRoot + ".")
+                : LabSub == "software" ? (CodeFilter == "in" ? "No repo is in The Lab yet: turn off IN THE LAB, then right-click a card → Add to The Lab." : CodeFilter == "out" ? "Every repo here is in The Lab." : "No repos in " + ProjectsRoot + ".")
                 : LabSub == "all" ? "Nothing in The Lab yet. Add a repo under SOFTWARE (right-click → Add to The Lab), or make a NEW LAB PROJECT."
                 : "No " + (LabTypes.LabelOf(LabSub) ?? LabSub).ToLowerInvariant() + " projects yet: NEW LAB PROJECT.";
             _cards.Children.Add(_tabEmpty);
