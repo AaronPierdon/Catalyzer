@@ -49,8 +49,8 @@ namespace Catalyzer
                 Prefs.Save(x => x.CodeFilter = filter);
                 BuildTabBar(); RebuildButtons(); Filter();   // the toggles up top light to match
             }, glyph, primary: filter == "both", height: 32, tip: tip) { Margin = new Thickness(5, 0, 5, 0) });
-            B("LAB PROJECTS", "", "in", "SOFTWARE PROJECTS IN THE LAB  //  SAME AS IN THE LAB UP TOP");
-            B("LOCAL PROJECTS", "", "out", "SOFTWARE PROJECTS ONLY ON THIS PC  //  SAME AS NOT IN THE LAB UP TOP");
+            B("LAB PROJECTS", "", "in", "SOFTWARE PROJECTS IN THE LAB  //  SAME AS THE LAB PROJECTS BUTTON UP TOP");
+            B("LOCAL PROJECTS", "", "out", "SOFTWARE PROJECTS ONLY ON THIS PC  //  SAME AS THE LOCAL PROJECTS BUTTON UP TOP");
             B("ALL PROJECTS", "", "both", "EVERY SOFTWARE PROJECT  //  BOTH UP TOP");
             sp.Children.Add(row);
             _pick.Children.Add(sp);

@@ -148,8 +148,8 @@ namespace Catalyzer
                 if (LabSub == "software")
                 {
                     bool inOn = CodeFilter is "in" or "both", outOn = CodeFilter is "out" or "both";
-                    T("IN THE LAB", inOn, () => Prefs.Save(x => x.CodeFilter = CodeFilterOf(!inOn, outOn)));
-                    T("NOT IN THE LAB", outOn, () => Prefs.Save(x => x.CodeFilter = CodeFilterOf(inOn, !outOn)));
+                    T("LAB PROJECTS", inOn, () => Prefs.Save(x => x.CodeFilter = CodeFilterOf(!inOn, outOn)));
+                    T("LOCAL PROJECTS", outOn, () => Prefs.Save(x => x.CodeFilter = CodeFilterOf(inOn, !outOn)));
                 }
                 tools.Children.Add(new CzButton("NEW LAB PROJECT", NewLabProject, "\uE710", height: 26, tip: "A FOLDER + ITS DOCS IN THE LAB  //  NOT CODE") { Margin = new Thickness(0, 2, 6, 6) });
                 if (LabNow.Local() is string lr && Directory.Exists(lr)) tools.Children.Add(new CzButton("OPEN THE LAB", () => PluginHost.I?.OpenFolder(lr), "\uE838", height: 26) { Margin = new Thickness(0, 2, 6, 6) });
@@ -180,7 +180,7 @@ namespace Catalyzer
             ShowPick(pick);
             if (shown > 0 || Tab != "lab" || pick) return;
             _tabEmpty.Text = !LabNow.IsSet ? "Choose the Lab folder first: Settings → The Lab → CHOOSE."
-                : LabSub == "software" ? (CodeFilter == "in" ? "No software project is in The Lab yet: turn on NOT IN THE LAB, then right-click a card → Add to The Lab." : CodeFilter == "out" ? "Every software project on this PC is in The Lab." : "No software projects in " + ProjectsRoot + ".")
+                : LabSub == "software" ? (CodeFilter == "in" ? "No software project is in The Lab yet: turn on LOCAL PROJECTS, then right-click a card → Add to The Lab." : CodeFilter == "out" ? "Every software project on this PC is in The Lab." : "No software projects in " + ProjectsRoot + ".")
                 : LabSub == "all" ? "Nothing in The Lab yet. Add a software project under CODIFIER (right-click → Add to The Lab), or make a NEW LAB PROJECT."
                 : "No " + (LabTypes.LabelOf(LabSub) ?? LabSub).ToLowerInvariant() + " projects yet: NEW LAB PROJECT.";
             _cards.Children.Add(_tabEmpty);
