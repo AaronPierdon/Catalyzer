@@ -107,6 +107,10 @@ namespace Catalyzer
                 await System.Threading.Tasks.Task.Delay(tab == "atlas" ? 25000 : 900);   // Atlas indexes every home first
                 Save(w, Path.Combine(dir, "catalyzer-" + file + ".png"));
             }
+            w.Width = 1000; w.TabForSnapshot("lab", "software");   // a narrow window: the filters wrap under the first filter
+            await System.Threading.Tasks.Task.Delay(900);
+            Save(w, Path.Combine(dir, "catalyzer-lab-narrow.png"));
+            w.Width = 1600;
             foreach (var (open, file) in new[] { ((string)null, "lists"), ("Shopping.md", "lists-shopping"), ("My Movies.csv", "lists-movies") })
             {
                 w.ListsForSnapshot(open);

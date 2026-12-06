@@ -327,7 +327,8 @@ namespace Catalyzer
             Click = click; _primary = primary; Height = height; Cursor = Cursors.Hand; ToolTip = tip; Background = Brushes.Transparent;
             Children.Add(Cz.Under(_bg));
             var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(label == null ? 7 : 10, 0, label == null ? 7 : 11, 0), VerticalAlignment = VerticalAlignment.Center };
-            if (glyph != null) { _glyph = Cz.Icon(glyph, 11.5, primary ? "CzSelectBrush" : "CzAccentBrush"); sp.Children.Add(_glyph); }
+            if (label == null) { sp.HorizontalAlignment = HorizontalAlignment.Center; Width = height; }   // icon only: a square
+            if (glyph != null) { _glyph = Cz.Icon(glyph, label == null && height >= 30 ? 14 : 11.5, primary ? "CzSelectBrush" : "CzAccentBrush"); sp.Children.Add(_glyph); }
             if (label != null) { _label = Cz.Text(label, 11.5, primary ? "CzSelectBrush" : "CzTextBrush", "CzFontHead", FontWeights.SemiBold); _label.Margin = new Thickness(glyph != null ? 7 : 0, 0, 0, 0); sp.Children.Add(_label); }
             Children.Add(sp);
             SizeChanged += (s, e) => Look();

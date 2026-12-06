@@ -100,15 +100,24 @@ namespace Catalyzer
         private void BuildTabBar()
         {
             _tabBar.Children.Clear();
-            void Main(string id, string label, string glyph, string tip) => _tabBar.Children.Add(new CzButton(label, () => { Prefs.Save(x => x.Tab = id); BuildTabBar(); RebuildButtons(); Filter(); }, glyph, primary: Tab == id, height: 30, tip: tip) { Margin = new Thickness(0, 0, 8, 6) });
-            void Sep() => _tabBar.Children.Add(Cz.Mono("  │  ", 12, "CzTextFaintBrush").Also(t => { t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(4, 0, 4, 6); }));
-            void Sub(string label, bool on, Action pick, string glyph = null) => _tabBar.Children.Add(new CzButton(label, () => { pick(); BuildTabBar(); RebuildButtons(); Filter(); }, glyph, primary: on, height: 26) { Margin = new Thickness(0, 2, 6, 6) });
+            // the main tabs on the left; the filters wrap in their own column, so a narrow window puts the overflow
+            // under the first filter, not under the HOME button (Aaron, 2026-12-06)
+            var head = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
+            var subs = new WrapPanel { VerticalAlignment = VerticalAlignment.Top };
+            var row = new Grid();
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            Grid.SetColumn(subs, 1); row.Children.Add(head); row.Children.Add(subs);
+            _tabBar.Children.Add(row);
+            void Main(string id, string label, string glyph, string tip) => head.Children.Add(new CzButton(label, () => { Prefs.Save(x => x.Tab = id); BuildTabBar(); RebuildButtons(); Filter(); }, glyph, primary: Tab == id, height: 30, tip: tip) { Margin = new Thickness(0, 0, 8, 6) });
+            void Sep(Panel to = null) => (to ?? subs).Children.Add(Cz.Mono("  │  ", 12, "CzTextFaintBrush").Also(t => { t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(4, 0, 4, 6); }));
+            void Sub(string label, bool on, Action pick, string glyph = null) => subs.Children.Add(new CzButton(label, () => { pick(); BuildTabBar(); RebuildButtons(); Filter(); }, glyph, primary: on, height: 26) { Margin = new Thickness(0, 2, 6, 6) });
             // Atlas, the front end to Me (2026-12-06): ATLAS · CODEX · CATALYZER (its LAB, with CODIFIER for code) · WAREHOUSE
-            Main("atlas", "ATLAS", "\uE909", "FIND ANYTHING  ·  BROWSE  ·  STORAGE HEALTH");
+            Main("atlas", null, "\uE909", "HOME  //  FIND ANYTHING  ·  BROWSE  ·  STORAGE HEALTH");   // icon only: the home button
             Main("cabinet", "CODEX", "\uE8F1", "IDEAS, NOTES, LISTS (THE FILE CABINET)");
             Main("lab", "CATALYZER", "\uE8B7", "THE LAB: PROJECTS OF EVERY TYPE  //  CODIFIER: EVERY REPO");
             Main("warehouse", "WAREHOUSE", "\uE7B8", "FINISHED WORK AND RELEASES");
-            Sep();
+            Sep(head);
             if (Tab == "atlas") { }
             else if (Tab == "cabinet")
             {
@@ -133,8 +142,8 @@ namespace Catalyzer
                     void F(string id, string label) => Sub(label, CodeFilter == id, () => Prefs.Save(x => x.CodeFilter = id));
                     F("all", "EVERY REPO"); F("in", "IN THE LAB"); F("out", "NOT IN THE LAB");
                 }
-                _tabBar.Children.Add(new CzButton("NEW LAB PROJECT", NewLabProject, "\uE710", height: 26, tip: "A FOLDER + ITS DOCS IN THE LAB  //  NOT CODE") { Margin = new Thickness(0, 2, 6, 6) });
-                if (LabNow.Local() is string lr && Directory.Exists(lr)) _tabBar.Children.Add(new CzButton("OPEN THE LAB", () => PluginHost.I?.OpenFolder(lr), "\uE838", height: 26) { Margin = new Thickness(0, 2, 6, 6) });
+                subs.Children.Add(new CzButton("NEW LAB PROJECT", NewLabProject, "\uE710", height: 26, tip: "A FOLDER + ITS DOCS IN THE LAB  //  NOT CODE") { Margin = new Thickness(0, 2, 6, 6) });
+                if (LabNow.Local() is string lr && Directory.Exists(lr)) subs.Children.Add(new CzButton("OPEN THE LAB", () => PluginHost.I?.OpenFolder(lr), "\uE838", height: 26) { Margin = new Thickness(0, 2, 6, 6) });
             }
             ShowTab();
         }
