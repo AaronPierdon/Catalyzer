@@ -98,6 +98,16 @@ namespace Catalyzer
             Launch.Shell("explorer.exe", "\"" + path + "\"");
         }
 
+        private readonly List<DocEditorProvider> _editors = new List<DocEditorProvider>();
+        public void AddDocEditor(ICatalyzerPlugin p, DocEditorProvider e) { if (e?.Handles != null && e.Create != null) { e.Name ??= p?.Name ?? "plugin"; _editors.Add(e); } }
+        /// <summary>The editor that opens this file inside Atlas (the newest that handles it), or null: it opens outside.</summary>
+        public DocEditorProvider EditorFor(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            for (int i = _editors.Count - 1; i >= 0; i--) { try { if (_editors[i].Handles(path)) return _editors[i]; } catch { } }
+            return null;
+        }
+
         /// <summary>A plugin asked for its feed drawer (UI thread).</summary>
         public event Action<IFeed> FeedRequested;
         public void ShowFeed(IFeed f) { if (f != null) Application.Current?.Dispatcher.BeginInvoke(new Action(() => FeedRequested?.Invoke(f))); }

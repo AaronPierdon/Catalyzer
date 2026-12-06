@@ -19,8 +19,10 @@ namespace Catalyzer.Sdk
         /// 5 = folder openers (<see cref="ICatalyzerHost.AddFolderOpener"/>): the LAB button opens a folder in your file
         ///     manager of choice.
         /// 6 = <see cref="GitState.OnVault"/>: the repo keeps its history in the OneDrive vault (GitHub is optional).
+        /// 7 = document editors (<see cref="ICatalyzerHost.AddDocEditor"/>, <see cref="IDocEditor"/>): Atlas opens notes,
+        ///     text and PDFs inside itself with a plugin's editor (the Nexus plugin's Glyph).
         /// </summary>
-        public const int Version = 6;
+        public const int Version = 7;
     }
 
     /// <summary>
@@ -94,6 +96,49 @@ namespace Catalyzer.Sdk
         /// returns true if it opened it; the most recently added opener is asked first, File Explorer is the fallback.
         /// Check <see cref="ApiVersion"/> &gt;= 5 before calling (from a separate method, so older hosts never JIT it).</summary>
         void AddFolderOpener(ICatalyzerPlugin plugin, string name, Func<string, bool> open);
+
+        // ---------------------------------------------------------------- API 7
+
+        /// <summary>API 7. Offer an editor or viewer for some files: Atlas opens them inside itself with it (the newest
+        /// provider that handles a file wins; with none, files open in their Windows app). Check
+        /// <see cref="ApiVersion"/> &gt;= 7 before calling (from a separate method, so older hosts never JIT it).</summary>
+        void AddDocEditor(ICatalyzerPlugin plugin, DocEditorProvider provider);
+    }
+
+    /// <summary>API 7. Who can open which files inside Atlas.</summary>
+    public sealed class DocEditorProvider
+    {
+        /// <summary>Shown to the user ("Glyph").</summary>
+        public string Name { get; set; }
+        /// <summary>True for a file path this editor opens (by extension; never read the file here).</summary>
+        public Func<string, bool> Handles { get; set; }
+        /// <summary>True for a file it opens read only (PDFs).</summary>
+        public Func<string, bool> ReadOnly { get; set; } = _ => false;
+        /// <summary>A new editor (called on the UI thread, once per opened file).</summary>
+        public Func<IDocEditor> Create { get; set; }
+    }
+
+    /// <summary>API 7. One open document inside Atlas.</summary>
+    public interface IDocEditor
+    {
+        FrameworkElement View { get; }
+        /// <summary>Open the file (throw on failure).</summary>
+        void Load(string path);
+        /// <summary>Write it back (throw on failure; read-only documents do nothing).</summary>
+        void Save();
+        bool IsDirty { get; }
+        bool IsReadOnly { get; }
+        /// <summary>What it's showing, for a chip: PAGE, TEXT, PDF.</summary>
+        string Mode { get; }
+        /// <summary>Dirty or mode changed.</summary>
+        event Action Changed;
+        /// <summary>A message for a toast.</summary>
+        event Action<string> Notice;
+        /// <summary>Colours from Catalyzer's theme, read when drawn.</summary>
+        void SetLook(Func<Color> ink, Func<Color> accent, Func<Color> select, Func<Color> faint);
+        void FocusIn();
+        /// <summary>Closed: let go of the file.</summary>
+        void Close();
     }
 
     /// <summary>API 3. An on / off option a plugin shows in Settings.</summary>

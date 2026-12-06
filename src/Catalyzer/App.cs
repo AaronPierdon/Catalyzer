@@ -101,12 +101,19 @@ namespace Catalyzer
             w.GitForSnapshot();
             await System.Threading.Tasks.Task.Delay(1000);
             Save(w, Path.Combine(dir, "catalyzer-git.png"));
-            foreach (var (tab, sub, file) in new[] { ("atlas", null, "atlas"), ("cabinet", "ideas", "cabinet-ideas"), ("cabinet", "notes", "cabinet-notes"), ("warehouse", null, "warehouse"), ("lab", "all", "lab-all"), ("lab", "software", "lab-software") })
+            foreach (var (tab, sub, file) in new[] { ("atlas", null, "atlas"), ("cabinet", "ideas", "cabinet-ideas"), ("cabinet", "notes", "cabinet-notes"), ("cabinet", "files", "codex-files"), ("warehouse", null, "warehouse"), ("lab", "all", "lab-all"), ("lab", "software", "lab-software") })
             {
                 w.TabForSnapshot(tab, sub);
                 await System.Threading.Tasks.Task.Delay(tab == "atlas" ? 25000 : 900);   // Atlas indexes every home first
                 Save(w, Path.Combine(dir, "catalyzer-" + file + ".png"));
             }
+            foreach (var kind in new[] { "md", "pdf" })   // a document open inside Atlas (Glyph, from the Nexus plugin)
+            {
+                w.DocForSnapshot(dir, kind);
+                await System.Threading.Tasks.Task.Delay(1800);
+                Save(w, Path.Combine(dir, "catalyzer-doc-" + kind + ".png"));
+            }
+            w.CloseDoc();
             var cf = Prefs.Value.CodeFilter; Prefs.Save(x => x.CodeFilter = "none");   // both filters off: the question in the middle
             w.TabForSnapshot("lab", "software");
             await System.Threading.Tasks.Task.Delay(1400);

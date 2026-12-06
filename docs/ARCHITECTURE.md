@@ -220,6 +220,9 @@ Where each store lives is in [SUMMARY → Where its data lives](SUMMARY.md#where
 
 ## Where to change things
 - **Atlas home** (find, browse, storage health): `HubWindow.Atlas.cs`; the homes it covers are `AtlasHomes()`.
+- **A document open inside Atlas:** `HubWindow.Doc.cs` (`OpenDoc`, the ATLAS / OUTSIDE chip); the editor comes from a
+  plugin through SDK API 7 (`AddDocEditor`, `IDocEditor`; the Nexus plugin's `GlyphDoc`). CODEX → FILES:
+  `HubWindow.CodexFiles.cs`.
 - **The look:** themes in `Theme.cs`, drawn controls in `Controls.cs`.
 - **A setting:** `Prefs.cs` (data) + `HubWindow.Settings.cs` (its row).
 - **A card button:** a project's own go in its `catalyzer.json`; global ones in a plugin's `AddAction`.

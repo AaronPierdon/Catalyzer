@@ -117,9 +117,9 @@ namespace Catalyzer
             var tools = new WrapPanel();
             var stack = new StackPanel(); stack.Children.Add(row); stack.Children.Add(tools);
             _tabBar.Children.Add(stack);
-            void Main(string id, string label, string glyph, string tip) => head.Children.Add(new CzButton(label, () => { Prefs.Save(x => x.Tab = id); BuildTabBar(); RebuildButtons(); Filter(); }, glyph, primary: Tab == id, height: 30, tip: tip) { Margin = new Thickness(0, 0, 8, 6) });
+            void Main(string id, string label, string glyph, string tip) => head.Children.Add(new CzButton(label, () => { if (!CloseDoc()) return; Prefs.Save(x => x.Tab = id); BuildTabBar(); RebuildButtons(); Filter(); }, glyph, primary: Tab == id, height: 30, tip: tip) { Margin = new Thickness(0, 0, 8, 6) });
             void Sep(Panel to = null) => (to ?? subs).Children.Add(Cz.Mono("  │  ", 12, "CzTextFaintBrush").Also(t => { t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(4, 0, 4, 6); }));
-            void Sub(string label, bool on, Action pick, string glyph = null) => subs.Children.Add(new CzButton(label, () => { pick(); BuildTabBar(); RebuildButtons(); Filter(); }, glyph, primary: on, height: 26) { Margin = new Thickness(0, 2, 6, 6) });
+            void Sub(string label, bool on, Action pick, string glyph = null) => subs.Children.Add(new CzButton(label, () => { if (!CloseDoc()) return; pick(); BuildTabBar(); RebuildButtons(); Filter(); }, glyph, primary: on, height: 26) { Margin = new Thickness(0, 2, 6, 6) });
             // Atlas, the front end to Me (2026-12-06): ATLAS · CODEX · CATALYZER (its LAB, with CODIFIER for code) · WAREHOUSE
             Main("atlas", null, "\uE909", "HOME  //  FIND ANYTHING  ·  BROWSE  ·  STORAGE HEALTH");   // icon only: the home button
             Main("cabinet", "CODEX", "\uE8F1", "IDEAS, NOTES, LISTS (THE FILE CABINET)");
@@ -133,6 +133,7 @@ namespace Catalyzer
                 Sub("IDEAS", cs == "ideas", () => Prefs.Save(x => x.CabinetSub = "ideas"), "\uE82F");
                 Sub("NOTES", cs == "notes", () => Prefs.Save(x => x.CabinetSub = "notes"), "\uE70B");
                 Sub("LISTS", cs == "lists", () => Prefs.Save(x => x.CabinetSub = "lists"), "\uE8FD");
+                Sub("FILES", cs == "files", () => { Prefs.Save(x => x.CabinetSub = "files"); _codexDir = null; }, "\uEC50");   // every file and folder, and where each opens
             }
             else if (Tab == "warehouse")
             {

@@ -136,14 +136,17 @@ namespace Catalyzer
             mid.Children.Add(Cz.Text(sub, 11, h.Snippet != null ? "CzTextDimBrush" : "CzTextFaintBrush").Also(t => t.TextTrimming = TextTrimming.CharacterEllipsis));
             Grid.SetColumn(mid, 1); g.Children.Add(mid);
             var meta = Cz.Mono((f.CloudOnly ? "CLOUD  ·  " : "") + AtlasIndex.Size(f.Size) + "  ·  " + f.Modified.ToString("yyyy-MM-dd"), 9.5, "CzTextFaintBrush");
-            meta.VerticalAlignment = VerticalAlignment.Center; meta.Margin = new Thickness(14, 0, 4, 0); Grid.SetColumn(meta, 2); g.Children.Add(meta);
+            meta.VerticalAlignment = VerticalAlignment.Center; meta.Margin = new Thickness(10, 0, 4, 0);
+            var right = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(14, 0, 0, 0) }; right.Children.Add(OpensChip(f.Path)); right.Children.Add(meta);
+            Grid.SetColumn(right, 2); g.Children.Add(right);
             var line = new System.Windows.Shapes.Rectangle { Height = 1, VerticalAlignment = VerticalAlignment.Bottom, Opacity = 0.45 };
             line.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "CzLineBrush"); Grid.SetColumnSpan(line, 3); g.Children.Add(line);
             g.ToolTip = f.Path;
-            g.MouseLeftButtonUp += (s, a) => Launch.Shell(f.Path, null);
+            g.MouseLeftButtonUp += (s, a) => OpenDoc(f.Path);
             g.MouseRightButtonUp += (s, a) => new CzMenu().Show(g, f.Name.ToUpperInvariant(), new List<CzMenu.Item>
             {
-                new CzMenu.Item { Text = "Open", Click = () => Launch.Shell(f.Path, null) },
+                new CzMenu.Item { Text = OpensInside(f.Path) ? "Open in Atlas" : "Open", Click = () => OpenDoc(f.Path) },
+                new CzMenu.Item { Text = "Open in its Windows app", Click = () => Launch.Shell(f.Path, null) },
                 new CzMenu.Item { Text = "Show in Explorer", Click = () => Launch.Shell("explorer.exe", "/select,\"" + f.Path + "\"") },
                 new CzMenu.Item { Text = "Copy path", Click = () => { try { Clipboard.SetText(f.Path); } catch { } } },
             });

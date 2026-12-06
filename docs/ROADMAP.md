@@ -77,7 +77,8 @@ Windows dock). The rest:
 - **Atlas**: the asset manager over all of it (Codex, The Warehouse, media); a module of the Nexus world.
 - **The Warehouse**: a manual place for now.
 - ~~R74 Rename in the app~~ done in 2.12.0 (window, tabs, tray, brand); the folders on disk unchanged.
-- **R75 Codex as its own module, then maybe its own app**: already separate in code (`Cabinet/`, `Data/`); it uses
+- **R75 Codex as its own module, then maybe its own app** (2.13.0: Codex notes open inside Atlas in Glyph's page
+  mode through the Nexus plugin, SDK API 7; CODEX → FILES browses it all): already separate in code (`Cabinet/`, `Data/`); it uses
   Glyph's editor from the kit for notes (Nexus R28) instead of building one here, so R42 moves to Nexus (R29–R30).
   Size: M
 

@@ -167,6 +167,7 @@ namespace Catalyzer
             {
                 var sub = Prefs.Value.CabinetSub ?? "ideas";
                 if (sub == "notes") CabinetList(Locations.Place.Notes, "notes");
+                else if (sub == "files") CodexFiles();
                 else if (sub == "lists") ListsPane();
                 else CabinetList(Locations.Place.Ideas, "ideas");
             }
@@ -222,17 +223,19 @@ namespace Catalyzer
             if (preview != "") left.Children.Add(Cz.Text(preview.Length > 160 ? preview.Substring(0, 160) + "…" : preview, 11.5, "CzTextFaintBrush").Also(t => t.TextTrimming = TextTrimming.CharacterEllipsis));
             g.Children.Add(left);
             var meta = string.Join("  ·  ", new[] { e.Created.ToString("yyyy-MM-dd"), e.Category, e.Status, e.Source == "google-tasks" ? "TASKS" : null, e.IsMd ? null : Path.GetExtension(e.Path).TrimStart('.').ToUpperInvariant() }.Where(x => !string.IsNullOrEmpty(x))).ToUpperInvariant();
-            var m = Cz.Mono(meta, 9.5, "CzTextFaintBrush"); m.VerticalAlignment = VerticalAlignment.Center; m.Margin = new Thickness(16, 0, 4, 0);
-            Grid.SetColumn(m, 1); g.Children.Add(m);
+            var m = Cz.Mono(meta, 9.5, "CzTextFaintBrush"); m.VerticalAlignment = VerticalAlignment.Center; m.Margin = new Thickness(10, 0, 4, 0);
+            var right = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }; right.Children.Add(OpensChip(e.Path)); right.Children.Add(m);
+            Grid.SetColumn(right, 1); g.Children.Add(right);
             var line = new System.Windows.Shapes.Rectangle { Height = 1, VerticalAlignment = VerticalAlignment.Bottom, Opacity = 0.5 };
             line.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "CzLineBrush"); Grid.SetColumnSpan(line, 2); g.Children.Add(line);
             g.ToolTip = e.Path;
-            g.MouseLeftButtonUp += (s, a) => Launch.Shell(e.Path, null);
+            g.MouseLeftButtonUp += (s, a) => OpenDoc(e.Path);
             g.MouseRightButtonUp += (s, a) =>
             {
                 var items = new List<CzMenu.Item>
                 {
-                    new CzMenu.Item { Text = "Open", Click = () => Launch.Shell(e.Path, null) },
+                    new CzMenu.Item { Text = OpensInside(e.Path) ? "Open in Atlas" : "Open", Click = () => OpenDoc(e.Path) },
+                    new CzMenu.Item { Text = "Open in its Windows app", Click = () => Launch.Shell(e.Path, null) },
                     new CzMenu.Item { Text = "Show in Explorer", Click = () => Launch.Shell("explorer.exe", "/select,\"" + e.Path + "\"") },
                 };
                 if (e.IsMd && (place == Locations.Place.Ideas || place == Locations.Place.Notes))
@@ -519,11 +522,12 @@ namespace Catalyzer
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) }); g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 g.Children.Add(Cz.Icon(f is DirectoryInfo ? "" : "", 13, f is DirectoryInfo ? "CzAccentBrush" : "CzTextDimBrush").Also(i => i.VerticalAlignment = VerticalAlignment.Center));
                 var n = Cz.Text(f.Name, 14, "CzTextBrush"); n.VerticalAlignment = VerticalAlignment.Center; n.TextTrimming = TextTrimming.CharacterEllipsis; Grid.SetColumn(n, 1); g.Children.Add(n);
-                var w = Cz.Mono(f.LastWriteTime.ToString("yyyy-MM-dd") + (f is FileInfo fi ? "  ·  " + Vault.Size(fi.Length) : ""), 9.5, "CzTextFaintBrush"); w.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(w, 2); g.Children.Add(w);
+                var w = Cz.Mono(f.LastWriteTime.ToString("yyyy-MM-dd") + (f is FileInfo fi ? "  ·  " + Vault.Size(fi.Length) : ""), 9.5, "CzTextFaintBrush"); w.VerticalAlignment = VerticalAlignment.Center; w.Margin = new Thickness(10, 0, 0, 0);
+                var wr = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center }; wr.Children.Add(OpensChip(f.FullName, f is DirectoryInfo)); wr.Children.Add(w); Grid.SetColumn(wr, 2); g.Children.Add(wr);
                 var line = new System.Windows.Shapes.Rectangle { Height = 1, VerticalAlignment = VerticalAlignment.Bottom, Opacity = 0.5 };
                 line.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "CzLineBrush"); Grid.SetColumnSpan(line, 3); g.Children.Add(line);
                 var path = f.FullName; bool isDir = f is DirectoryInfo;
-                g.MouseLeftButtonUp += (s, a) => { if (isDir) PluginHost.I?.OpenFolder(path); else Launch.Shell(path, null); };
+                g.MouseLeftButtonUp += (s, a) => { if (isDir) PluginHost.I?.OpenFolder(path); else OpenDoc(path); };
                 _pane.Children.Add(g);
             }
         }

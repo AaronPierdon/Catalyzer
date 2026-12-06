@@ -3,6 +3,10 @@
 What Catalyzer does for Aaron, in plain words. How it's built is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Direction
+**Documents open inside Atlas** (2.13.0): notes as editable pages (lists, check lists, tables, pictures), other text,
+and PDFs read only, with Glyph from the Nexus plugin; anything else opens in its Windows app. **CODEX → FILES** browses
+every file and folder of the Codex, and each file shows a chip: ATLAS (opens inside) or OUTSIDE (its Windows app).
+
 **Atlas** (2.12.0) is the front end to everything of Aaron's: the app opens as Atlas with four tabs, ATLAS (find
 anything, browse, storage health), CODEX (ideas, notes, lists; was The File Cabinet), CATALYZER (The Lab, plus
 Codifier: every repo, was Catalyzer Code) and WAREHOUSE. The exe and folders are still called Catalyzer.

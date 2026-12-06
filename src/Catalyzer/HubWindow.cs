@@ -57,7 +57,8 @@ namespace Catalyzer
             _scroll.ScrollChanged += (s, e) => { if (e.ViewportWidthChange != 0) Fit(); };   // the scroll bar arriving narrows the row
             Grid.SetRow(_tabBar, 1); body.Children.Add(_tabBar);
             Grid.SetRow(_scroll, 2); body.Children.Add(_scroll); var pick = BuildPick(); Grid.SetRow(pick, 2); body.Children.Add(pick);   // CODIFIER with no filter on
-            Grid.SetRow(_paneScroll, 2); body.Children.Add(_paneScroll);   // the File Cabinet and The Warehouse
+            Grid.SetRow(_paneScroll, 2); body.Children.Add(_paneScroll);
+            var docLayer = MakeDocLayer(); Grid.SetRow(docLayer, 2); body.Children.Add(docLayer);   // a document open inside Atlas   // the File Cabinet and The Warehouse
             body.Children.Add(Footer());
             _root.Children.Add(body);
             _root.Children.Add(Rim());
@@ -87,6 +88,7 @@ namespace Catalyzer
             };
             StateChanged += (s, e) => { Visuals.SetMinimized(WindowState == WindowState.Minimized); _maxBtn?.InvalidateVisual(); _root.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0); };
             Activated += (s, e) => { if ((DateTime.Now - _board.LastScan).TotalSeconds > 20 && !_board.Scanning) _board.RefreshGit(); };
+            Closing += (s, e) => CloseDoc();   // unsaved edits in an open document are saved
             Closing += (s, e) => Prefs.Save(p => { p.Maximized = WindowState == WindowState.Maximized; if (WindowState == WindowState.Normal) { p.Width = ActualWidth; p.Height = ActualHeight; } });
             if (pv.Maximized) Loaded += (s, e) => WindowState = WindowState.Maximized;
             var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
