@@ -169,7 +169,7 @@ namespace Catalyzer
             Card("CODEX", "LISTS " + Count("LISTS", ".md", ".csv", ".xlsx"), "lists (.md) and tables (.csv, .xlsx)", "", () => Go("cabinet", x => x.CabinetSub = "lists"));
             var items = LabItems;
             Card("CATALYZER", "THE LAB " + items.Count, "every project, every type", "", () => Go("lab", x => x.LabSub = "all"));
-            Card("CODIFIER", "CODE " + items.Count(i => i.IsCode) + " IN THE LAB", "repos: git, the link, helpers, installs", "", () => Go("lab", x => x.LabSub = "software"));
+            Card("CODIFIER", "CODE " + items.Count(i => i.IsCode) + " IN THE LAB", "software projects: git, the link, helpers, installs", "", () => Go("lab", x => x.LabSub = "software"));
             var wh = WarehousePath;
             Card("WAREHOUSE", "FINISHED WORK", wh != null && Directory.Exists(wh) ? string.Join(", ", Categories(wh)) : "not chosen yet", "", () => Go("warehouse"));
             _pane.Children.Add(row);

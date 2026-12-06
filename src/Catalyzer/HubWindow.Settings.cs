@@ -127,9 +127,9 @@ namespace Catalyzer
             // ---------------- THE LAB
             b.Children.Add(Section("The Lab", OneDriveOn ? "ONEDRIVE  //  SIGNED IN" : "ONEDRIVE  //  NOT SIGNED IN"));
             b.Children.Add(LabSetup(() => { if (_drawerOpen) BuildSettings(); }));
-            b.Children.Add(Cz.Mono("SOURCE FOLDER (REPOS)", 10, "CzTextDimBrush").Also(t => t.Margin = new Thickness(0, 10, 0, 6)));
+            b.Children.Add(Cz.Mono("SOURCE FOLDER (SOFTWARE PROJECTS)", 10, "CzTextDimBrush").Also(t => t.Margin = new Thickness(0, 10, 0, 6)));
             b.Children.Add(Cz.Mono(ProjectsRoot.ToUpperInvariant(), 11.5, "CzTextBrush").Also(t => { t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 0, 0, 4); }));
-            b.Children.Add(Note("Where code lives: every git repo here is a card on the CODE tab. Never inside OneDrive."));
+            b.Children.Add(Note("Where code lives: every software project here is a card under CODIFIER. Never inside OneDrive."));
             b.Children.Add(LabV2Settings());
 
             // ---------------- LOCATIONS (2.1.0)
@@ -176,7 +176,7 @@ namespace Catalyzer
 
             // ---------------- FOLDERS
             b.Children.Add(Section("Project folders", Prefs.Value.Roots.Count + Prefs.Value.Extra.Count + " FOLDERS"));
-            b.Children.Add(Note("Every git repo (or folder with a catalyzer.json) inside these shows as a card. 'archives' is never scanned."));
+            b.Children.Add(Note("Every software project (a git folder, or one with a catalyzer.json) inside these shows as a card. 'archives' is never scanned."));
             foreach (var r in Prefs.Value.Roots.ToList()) b.Children.Add(PathRow(r, "SCAN", () => { Prefs.Save(p => p.Roots.Remove(r)); _board.Rescan(); BuildSettings(); }));
             foreach (var r in Prefs.Value.Extra.ToList()) b.Children.Add(PathRow(r, "PROJECT", () => { Prefs.Save(p => p.Extra.Remove(r)); _board.Rescan(); BuildSettings(); }));
             var addRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };

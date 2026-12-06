@@ -101,7 +101,7 @@ namespace Catalyzer
 
         private BadgeState GitBadge(Project p)
         {
-            if (_repoBusy.Contains(p.Folder)) return new BadgeState { Text = "GIT  ·  WORKING", Tone = Tone.Select, Pulse = true, Card = CardMood.Working, Tip = "GIT IS RUNNING FOR THIS REPO" };
+            if (_repoBusy.Contains(p.Folder)) return new BadgeState { Text = "GIT  ·  WORKING", Tone = Tone.Select, Pulse = true, Card = CardMood.Working, Tip = "GIT IS RUNNING FOR THIS PROJECT" };
             if (!_repoOf.TryGetValue(p.Folder, out var s) || s.Kind == Repo.Kind.NotRepo) return null;
             string checkedAt = "\nCHECKED " + s.Where + " " + Since(s.Fetched);
             BadgeState B(string text, Tone tone, bool pulse, string click) => new BadgeState { Text = text, Tone = tone, Pulse = pulse, Tip = s.Why + checkedAt + "\nCLICK: " + click + "  //  RIGHT-CLICK: MORE" };
@@ -348,8 +348,8 @@ namespace Catalyzer
             var p = _gitFor; if (p == null) return;
             _gitBody.Children.Clear();
             bool busy = _repoBusy.Contains(p.Folder);
-            if (!_repoOf.TryGetValue(p.Folder, out var s)) { _gitBody.Children.Add(Cz.Mono("READING THE REPO...", 10.5, "CzTextFaintBrush")); return; }
-            if (s.Kind == Repo.Kind.NotRepo) { _gitBody.Children.Add(Cz.Text("This folder isn't a git repo.", 13.5, "CzTextDimBrush")); return; }
+            if (!_repoOf.TryGetValue(p.Folder, out var s)) { _gitBody.Children.Add(Cz.Mono("READING ITS HISTORY...", 10.5, "CzTextFaintBrush")); return; }
+            if (s.Kind == Repo.Kind.NotRepo) { _gitBody.Children.Add(Cz.Text("This folder has no git history yet.", 13.5, "CzTextDimBrush")); return; }
 
             // where it stands
             var where = (s.Branch ?? "(NO BRANCH)").ToUpperInvariant() + (s.Upstream != null ? "  →  " + (s.OnVault ? "ONEDRIVE (" + s.Upstream.ToUpperInvariant() + ")" : s.Upstream.ToUpperInvariant()) : s.HasOrigin ? "  →  NOT IN " + s.Where + " YET" : "  //  NOT IN ONEDRIVE YET") + (s.OnVault && s.Others.Count > 0 ? "  +  PUBLISHED ON GITHUB" : "") + "   //   CHECKED " + s.Where + " " + Since(s.Fetched);

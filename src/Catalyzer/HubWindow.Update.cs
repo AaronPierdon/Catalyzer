@@ -54,7 +54,7 @@ namespace Catalyzer
             _updateChip.Click = c => RunUpdate();
             _updateChip.RightClick = null;
             _updateChip.Set("UPDATE  " + V3(have) + " → " + V3(repo), Tone.Select, true,
-                "THE CATALYZER REPO HAS " + V3(repo) + " (RUNNING " + V3(have) + ")\nCLICK: BUILD, CLOSE, INSTALL ON TOP, RESTART  //  ABOUT A MINUTE\nSETTINGS, LINKS AND NOTES BACKUPS STAY");
+                "THE CATALYZER PROJECT HAS " + V3(repo) + " (RUNNING " + V3(have) + ")\nCLICK: BUILD, CLOSE, INSTALL ON TOP, RESTART  //  ABOUT A MINUTE\nSETTINGS, LINKS AND NOTES BACKUPS STAY");
             _updateChip.Tag = null;
             if (_updateChip.Visibility != Visibility.Visible) { _updateChip.Visibility = Visibility.Visible; Say("CATALYZER " + V3(repo) + " IS READY  //  UPDATE IN THE HEADER"); }
         }

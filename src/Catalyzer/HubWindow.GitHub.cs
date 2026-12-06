@@ -195,7 +195,7 @@ namespace Catalyzer
             row.ColumnDefinitions.Add(new ColumnDefinition()); row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var left = new StackPanel();
             left.Children.Add(Cz.Text(p.Name, 15, "CzTextBrush", "CzFontHead"));
-            left.Children.Add(Cz.Mono(p.Git.IsRepo ? (p.Git.Remote == null ? (p.Git.OnVault ? "ONEDRIVE ONLY (THE VAULT)" : "GIT, NO REMOTE") : "REMOTE ISN'T GITHUB: " + p.Git.Remote) : "NOT A GIT REPO", 9.5, "CzTextFaintBrush"));
+            left.Children.Add(Cz.Mono(p.Git.IsRepo ? (p.Git.Remote == null ? (p.Git.OnVault ? "ONEDRIVE ONLY (THE VAULT)" : "GIT, NO REMOTE") : "REMOTE ISN'T GITHUB: " + p.Git.Remote) : "NO GIT HISTORY", 9.5, "CzTextFaintBrush"));
             row.Children.Add(left);
             if (p.Git.IsRepo && p.Git.Remote == null)
             {
@@ -248,7 +248,7 @@ namespace Catalyzer
             {
                 var n = name.Text.Trim();
                 if (!Regex.IsMatch(n, @"^[A-Za-z0-9._-]{1,100}$")) { st.Visibility = Visibility.Visible; set("USE LETTERS, DIGITS, . _ - ONLY", Tone.Warn, false); return; }
-                if ((await GitHub.Git(p.Folder, "rev-parse --verify HEAD")).code != 0) { st.Visibility = Visibility.Visible; set("THIS REPO HAS NO COMMITS YET: COMMIT ONCE, THEN PUBLISH", Tone.Warn, false); return; }
+                if ((await GitHub.Git(p.Folder, "rev-parse --verify HEAD")).code != 0) { st.Visibility = Visibility.Visible; set("THIS PROJECT HAS NO COMMITS YET: COMMIT ONCE, THEN PUBLISH", Tone.Warn, false); return; }
                 go.IsEnabled = false; st.Visibility = Visibility.Visible; set("CREATING " + n.ToUpperInvariant() + " ON GITHUB...", Tone.Select, true);
                 try
                 {

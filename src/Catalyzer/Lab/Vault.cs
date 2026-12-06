@@ -51,7 +51,7 @@ namespace Catalyzer.Lab
 
                 // what the refs are now; nothing to do if they match the last bundle
                 var (rc, refs) = await GitHub.Git(repoFolder, "for-each-ref --format=\"%(objectname) %(refname)\" refs/heads refs/tags", 60000);
-                if (rc != 0) { r.Say = "NOT A GIT REPO: " + GitHub.First(refs); return r; }
+                if (rc != 0) { r.Say = "NO GIT HISTORY: " + GitHub.First(refs); return r; }
                 if (string.IsNullOrWhiteSpace(refs)) { r.Ok = true; r.Skipped = true; r.Say = "NO COMMITS YET"; return r; }
                 // two PCs share one bundle: never replace it with a history that's missing the other PC's work
                 if (File.Exists(final) && await Missing(repoFolder, final) is string missing)
@@ -223,7 +223,7 @@ namespace Catalyzer.Lab
         /// <summary>Point the repo's "vault" remote at its bundle (this PC's path; set again whenever it differs) and, when the repo has no other remote, make the vault its upstream; the first bundle is written if there isn't one. Groups (a .git pointer file) are refused.</summary>
         public static async Task<(bool ok, string say)> AttachBundle(string repoFolder, string bundle)
         {
-            if (!Directory.Exists(Path.Combine(repoFolder, ".git"))) return (false, "NOT A PLAIN REPO");
+            if (!Directory.Exists(Path.Combine(repoFolder, ".git"))) return (false, "NOT A PLAIN GIT FOLDER");
             var (_, remotes) = await GitHub.Git(repoFolder, "remote", 15000);
             var list = remotes.Replace("\r", "").Split('\n').Select(x => x.Trim()).Where(x => x != "").ToList();
             if (list.Contains(Remote))

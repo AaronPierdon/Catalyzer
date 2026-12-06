@@ -37,13 +37,13 @@ namespace Catalyzer
         private void NewProject()
         {
             var d = Dialog("New code project", 680, onEsc: null);
-            d.Body.Children.Add(Para("A repo in the source folder, made from the principles' templates, with a kickoff for a chat. Add it to The Lab to keep its history in OneDrive. For anything that isn't code, use New Lab project.", 13.5));
+            d.Body.Children.Add(Para("A software project in the source folder, made from the principles' templates, with a kickoff for a chat. Add it to The Lab to keep its history in OneDrive. For anything that isn't code, use New Lab project.", 13.5));
             var lab = LabNow;
             bool labHere = lab.IsSet && lab.Local() is string ll && Directory.Exists(ll);
             var plan = new LabCreate.Plan { Type = "software", Code = true, Private = true, GitHub = LabSettings.Current.GitHubDefault("software") };
             bool addToLab = labHere;
 
-            d.Body.Children.Add(Caption("name (the repo's folder)"));
+            d.Body.Children.Add(Caption("name (its folder)"));
             var (nameRow, name) = Field("e.g. MOSS Controller");
             d.Body.Children.Add(nameRow);
             d.Body.Children.Add(Caption("what it's for (one line)"));
@@ -62,7 +62,7 @@ namespace Catalyzer
                 toggles.Children.Add(new CzToggle(plan.GitHub, v => { plan.GitHub = v; Refresh(); }, "Also on GitHub") { Margin = new Thickness(0, 0, 24, 8), ToolTip = "ONLY TO PUBLISH IT  //  YOU CAN PUBLISH LATER FROM ITS GIT WINDOW" });
                 if (plan.GitHub) toggles.Children.Add(new CzToggle(plan.Private, v => plan.Private = v, "Private") { Margin = new Thickness(0, 0, 24, 8) });
                 var n = string.IsNullOrWhiteSpace(name.Text) ? "<NAME>" : name.Text.Trim();
-                where.Text = "REPO  " + Path.Combine(ProjectsRoot, n).ToUpperInvariant() +
+                where.Text = "HERE  " + Path.Combine(ProjectsRoot, n).ToUpperInvariant() +
                     "\nLAB   " + (addToLab && labHere ? "THE LAB \\ PROJECTS \\ " + LabV2.CategoryPath("software").ToUpperInvariant() + " \\ " + n.ToUpperInvariant() + "  (ITS HISTORY IN ONEDRIVE)" : labHere ? "NOT IN THE LAB (ADD IT LATER FROM ITS CARD)" : "NOT IN THE LAB  //  SETTINGS → THE LAB SETS ONE UP");
             }
             name.TextChanged += (s, e) => Refresh();

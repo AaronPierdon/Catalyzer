@@ -56,7 +56,7 @@ namespace Catalyzer
             _scroll.SizeChanged += (s, e) => Fit();
             _scroll.ScrollChanged += (s, e) => { if (e.ViewportWidthChange != 0) Fit(); };   // the scroll bar arriving narrows the row
             Grid.SetRow(_tabBar, 1); body.Children.Add(_tabBar);
-            Grid.SetRow(_scroll, 2); body.Children.Add(_scroll);
+            Grid.SetRow(_scroll, 2); body.Children.Add(_scroll); var pick = BuildPick(); Grid.SetRow(pick, 2); body.Children.Add(pick);   // CODIFIER with no filter on
             Grid.SetRow(_paneScroll, 2); body.Children.Add(_paneScroll);   // the File Cabinet and The Warehouse
             body.Children.Add(Footer());
             _root.Children.Add(body);
@@ -180,7 +180,7 @@ namespace Catalyzer
             plus = new CzIconButton("\uE710", () => new CzMenu { Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom }.Show(plus, "NEW", new List<CzMenu.Item>
             {
                 new CzMenu.Item { Text = "New Lab project", Glyph = "\uE8F1", Hint = "a folder + docs in The Lab (not code)", Click = NewLabProject },
-                new CzMenu.Item { Text = "New code project", Glyph = "\uE710", Hint = "a repo + kickoff", Click = NewProject },
+                new CzMenu.Item { Text = "New code project", Glyph = "\uE710", Hint = "a software project + kickoff", Click = NewProject },
                 new CzMenu.Item { Text = "Clone from GitHub", Glyph = "\uE896", Hint = "the GitHub panel", Click = OpenGitHub },
                 new CzMenu.Item { Text = "Add an existing folder", Glyph = "\uE8DA", Click = AddFolder },
             }), "NEW PROJECT  ·  CLONE  ·  ADD A FOLDER");
@@ -236,7 +236,7 @@ namespace Catalyzer
             {
                 var empty = new StackPanel { Margin = new Thickness(40), HorizontalAlignment = HorizontalAlignment.Left };
                 empty.Children.Add(Cz.Head("No projects found", 18, "CzTextDimBrush"));
-                empty.Children.Add(Cz.Text("Catalyzer shows every git repo in " + string.Join(", ", Prefs.Value.Roots) + ". Add a folder with + or in settings.", 13, "CzTextFaintBrush"));
+                empty.Children.Add(Cz.Text("Atlas shows every software project in " + string.Join(", ", Prefs.Value.Roots) + ". Add a folder with + or in settings.", 13, "CzTextFaintBrush"));
                 _cards.Children.Add(empty);
             }
             Fit(); Filter(); Stats(); FooterRight();

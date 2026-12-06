@@ -166,7 +166,7 @@ namespace Catalyzer
             var n = new Notes(p.Folder);
             if (!n.Exists)
                 return n.Legacy
-                    ? new BadgeState { Text = "NOTES  ·  BACKLOG", Tone = Tone.Warn, Tip = "THIS REPO STILL USES BACKLOG.MD (PRINCIPLES < 2.0.0)\nASK ITS CHAT: UPDATE TO THE LATEST PRINCIPLES" }
+                    ? new BadgeState { Text = "NOTES  ·  BACKLOG", Tone = Tone.Warn, Tip = "THIS PROJECT STILL USES BACKLOG.MD (PRINCIPLES < 2.0.0)\nASK ITS CHAT: UPDATE TO THE LATEST PRINCIPLES" }
                     : new BadgeState { Text = "NOTES  +", Tone = Tone.Faint, Tip = "NO DOCS\\NOTES.MD YET  //  CLICK TO START YOUR NOTES" };
             int open = 0, inbox = 0;
             try
@@ -407,8 +407,8 @@ namespace Catalyzer
             if (!n.Exists)
             {
                 var msg = Cz.Text(n.Legacy
-                    ? "This repo still keeps its list in docs\\BACKLOG.md. The Catalyzer Development Principles (2.0.0 and later) merge it into docs\\NOTES.md. Ask the project's chat to \"update to the latest principles\", or start a fresh NOTES.md here (BACKLOG.md stays as it is)."
-                    : "No docs\\NOTES.md in this repo yet. Start one: your own notepad for this project. Every note is stamped with the time; chats read it when you ask and never edit it.", 13.5, "CzTextDimBrush");
+                    ? "This project still keeps its list in docs\\BACKLOG.md. The Catalyzer Development Principles (2.0.0 and later) merge it into docs\\NOTES.md. Ask the project's chat to \"update to the latest principles\", or start a fresh NOTES.md here (BACKLOG.md stays as it is)."
+                    : "No docs\\NOTES.md in this project yet. Start one: your own notepad for this project. Every note is stamped with the time; chats read it when you ask and never edit it.", 13.5, "CzTextDimBrush");
                 msg.TextWrapping = TextWrapping.Wrap; msg.TextTrimming = TextTrimming.None; msg.Margin = new Thickness(0, 6, 0, 16);
                 _notesList.Children.Add(msg);
                 _notesList.Children.Add(new CzButton("START NOTES.MD", () => { try { n.Create(p.Name); NotesRefresh(true); PluginHost.I?.UpdateBadges(); _noteInput.Focus(); } catch (Exception ex) { Log.Write("notes: " + ex.Message, show: true); } }, "", primary: true, height: 32) { HorizontalAlignment = HorizontalAlignment.Left });

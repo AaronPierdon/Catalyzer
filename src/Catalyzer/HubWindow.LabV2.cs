@@ -86,10 +86,11 @@ namespace Catalyzer
         /// <summary>The main tab (2.1.0): "cabinet" | "lab" | "warehouse" (the old "code" tab is the Lab's Software sub-tab).</summary>
         private string Tab => Prefs.Value.Tab is "atlas" or "cabinet" or "warehouse" ? Prefs.Value.Tab : "lab";
         private string LabSub => string.IsNullOrEmpty(Prefs.Value.LabSub) ? "all" : Prefs.Value.LabSub;
-        private string CodeFilter => Prefs.Value.CodeFilter is "in" or "out" or "both" ? Prefs.Value.CodeFilter : "none";
-        // IN THE LAB and NOT IN THE LAB toggle on their own (Aaron, 2026-12-06); none or both on = every repo
-        private bool ShowIn => CodeFilter != "out";
-        private bool ShowOut => CodeFilter != "in";
+        private string CodeFilter => Prefs.Value.CodeFilter is "in" or "out" or "both" or "none" ? Prefs.Value.CodeFilter : "both";
+        // IN THE LAB and NOT IN THE LAB toggle on their own (Aaron, 2026-12-06): both on = every software project,
+        // both off = none, and a question in the middle (HubWindow.Pick.cs)
+        private bool ShowIn => CodeFilter is "in" or "both";
+        private bool ShowOut => CodeFilter is "out" or "both";
         private static string CodeFilterOf(bool inOn, bool outOn) => inOn ? (outOn ? "both" : "in") : (outOn ? "out" : "none");
 
         /// <summary>The Lab's sub-tabs: ALL, SOFTWARE, then every type whose category folder exists or that has a project.</summary>
@@ -122,7 +123,7 @@ namespace Catalyzer
             // Atlas, the front end to Me (2026-12-06): ATLAS · CODEX · CATALYZER (its LAB, with CODIFIER for code) · WAREHOUSE
             Main("atlas", null, "\uE909", "HOME  //  FIND ANYTHING  ·  BROWSE  ·  STORAGE HEALTH");   // icon only: the home button
             Main("cabinet", "CODEX", "\uE8F1", "IDEAS, NOTES, LISTS (THE FILE CABINET)");
-            Main("lab", "CATALYZER", "\uE8B7", "THE LAB: PROJECTS OF EVERY TYPE  //  CODIFIER: EVERY REPO");
+            Main("lab", "CATALYZER", "\uE8B7", "THE LAB: PROJECTS OF EVERY TYPE  //  CODIFIER: EVERY SOFTWARE PROJECT");
             Main("warehouse", "WAREHOUSE", "\uE7B8", "FINISHED WORK AND RELEASES");
             Sep(head);
             if (Tab == "atlas") { }
@@ -175,10 +176,12 @@ namespace Catalyzer
         private void TabEmpty(int shown)
         {
             if (_tabEmpty.Parent is Panel old) old.Children.Remove(_tabEmpty);
-            if (shown > 0 || Tab != "lab") return;
+            var pick = Tab == "lab" && LabSub == "software" && CodeFilter == "none";
+            ShowPick(pick);
+            if (shown > 0 || Tab != "lab" || pick) return;
             _tabEmpty.Text = !LabNow.IsSet ? "Choose the Lab folder first: Settings → The Lab → CHOOSE."
-                : LabSub == "software" ? (CodeFilter == "in" ? "No repo is in The Lab yet: turn off IN THE LAB, then right-click a card → Add to The Lab." : CodeFilter == "out" ? "Every repo here is in The Lab." : "No repos in " + ProjectsRoot + ".")
-                : LabSub == "all" ? "Nothing in The Lab yet. Add a repo under SOFTWARE (right-click → Add to The Lab), or make a NEW LAB PROJECT."
+                : LabSub == "software" ? (CodeFilter == "in" ? "No software project is in The Lab yet: turn on NOT IN THE LAB, then right-click a card → Add to The Lab." : CodeFilter == "out" ? "Every software project on this PC is in The Lab." : "No software projects in " + ProjectsRoot + ".")
+                : LabSub == "all" ? "Nothing in The Lab yet. Add a software project under CODIFIER (right-click → Add to The Lab), or make a NEW LAB PROJECT."
                 : "No " + (LabTypes.LabelOf(LabSub) ?? LabSub).ToLowerInvariant() + " projects yet: NEW LAB PROJECT.";
             _cards.Children.Add(_tabEmpty);
         }
@@ -227,7 +230,7 @@ namespace Catalyzer
             var name = Path.GetFileName(p.Folder.TrimEnd('\\'));
             var dest = Path.Combine(LabV2.ProjectsDir(root), LabV2.CategoryPath("software"), Vault.SafeName(name));
             var d = Dialog("Add " + p.Name + " to The Lab", 620, onEsc: null);
-            d.Body.Children.Add(Para("Its folder goes in The Lab, and its whole git history is saved there as one file. From then on each push saves to OneDrive first" + (p.Git.Remote != null ? ", then GitHub (the link stays)." : ".") + " Nothing in the repo's files changes.", 13.5));
+            d.Body.Children.Add(Para("Its folder goes in The Lab, and its whole git history is saved there as one file. From then on each push saves to OneDrive first" + (p.Git.Remote != null ? ", then GitHub (the link stays)." : ".") + " Nothing in the project's files changes.", 13.5));
             d.Body.Children.Add(Cz.Mono("FOLDER   " + LabV2.RelTo(root, dest).ToUpperInvariant() + "\nHISTORY  _CATALYZER\\" + Vault.SafeName(name).ToUpperInvariant() + ".BUNDLE\nREPO     " + p.Folder.ToUpperInvariant() + "  (GETS A \"VAULT\" REMOTE, UPSTREAM)" + (p.Git.Remote != null ? "\nGITHUB   KEPT: PUSHED AFTER ONEDRIVE" : ""), 10.5, "CzTextFaintBrush").Also(t => { t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 8, 0, 10); }));
             var (st, set) = Step(""); st.Visibility = Visibility.Collapsed; d.Body.Children.Add(st);
             d.Buttons.Children.Add(Btn("CANCEL", d.Close));
@@ -257,9 +260,9 @@ namespace Catalyzer
         private void BreakGitHubDialog(Project p, LabV2.Item it)
         {
             var d = Dialog("Break " + p.Name + "'s GitHub link", 600, onEsc: null);
-            d.Body.Children.Add(Para("This PC's repo stops pushing to GitHub: OneDrive and this PC only. The repo on GitHub is left exactly as it is; retire or delete it there yourself when you're ready.", 13.5));
+            d.Body.Children.Add(Para("This PC's copy stops pushing to GitHub: OneDrive and this PC only. The repo on GitHub is left exactly as it is; retire or delete it there yourself when you're ready.", 13.5));
             bool zip = true;
-            d.Body.Children.Add(new CzToggle(true, v => zip = v, "Zip the whole repo into _Catalyzer\\backups first") { Margin = new Thickness(0, 6, 0, 8) });
+            d.Body.Children.Add(new CzToggle(true, v => zip = v, "Zip the whole project into _Catalyzer\\backups first") { Margin = new Thickness(0, 6, 0, 8) });
             var (st, set) = Step(""); st.Visibility = Visibility.Collapsed; d.Body.Children.Add(st);
             d.Buttons.Children.Add(Btn("CANCEL", d.Close));
             var go = Btn("BREAK THE LINK", null, "", primary: true);
@@ -356,7 +359,7 @@ namespace Catalyzer
         private FrameworkElement LabV2Settings()
         {
             var box = new StackPanel();
-            box.Children.Add(Note("The Lab holds Projects (a folder per category), _Catalyzer and _Scrapped. Nothing goes in on its own: add a repo from its card (right-click → Add to The Lab), or make a New Lab project. Each project keeps its history, its marker and its doc copies in its own _Catalyzer folder."));
+            box.Children.Add(Note("The Lab holds Projects (a folder per category), _Catalyzer and _Scrapped. Nothing goes in on its own: add a software project from its card (right-click → Add to The Lab), or make a New Lab project. Each project keeps its history, its marker and its doc copies in its own _Catalyzer folder."));
             var root = LabNow.Local();
             if (root != null && Directory.Exists(root))
             {

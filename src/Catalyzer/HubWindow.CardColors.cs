@@ -23,7 +23,7 @@ namespace Catalyzer
             var cur = Prefs.ColorsFor(p.Folder);
             string primary = cur?.Primary, secondary = cur?.Secondary;
             var d = Dialog("Card colours  //  " + p.Name, 600, onEsc: null);
-            d.Body.Children.Add(Para("Two colours for this card. At rest the card runs gently from the first to the second; while the link or git works on the repo, they shift through each other. Kept in Catalyzer's settings, not in the repo."));
+            d.Body.Children.Add(Para("Two colours for this card. At rest the card runs gently from the first to the second; while the link or git works on the project, they shift through each other. Kept in Catalyzer's settings, not in the repo."));
 
             // a live preview: resting on the left, working on the right
             var prev = new Grid { Height = 64, Margin = new Thickness(0, 0, 0, 14) };

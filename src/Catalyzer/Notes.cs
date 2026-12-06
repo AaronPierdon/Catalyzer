@@ -326,10 +326,10 @@ namespace Catalyzer
         /// </summary>
         public Task<(bool ok, string say)> Sync(string what, bool auto) => Task.Run(() =>
         {
-            if (Git("rev-parse --is-inside-work-tree").code != 0) return (false, "NOT A GIT REPO  //  NOTES ARE SAVED ON DISK ONLY");
+            if (Git("rev-parse --is-inside-work-tree").code != 0) return (false, "NO GIT HISTORY  //  NOTES ARE SAVED ON DISK ONLY");
             foreach (var busy in new[] { "MERGE_HEAD", "rebase-merge", "rebase-apply" })
                 if (Git("rev-parse --git-path " + busy).output.Trim() is string gp && gp != "" && (File.Exists(System.IO.Path.Combine(Folder, gp)) || Directory.Exists(System.IO.Path.Combine(Folder, gp))))
-                    return (false, "THE REPO IS IN THE MIDDLE OF A MERGE OR REBASE  //  NOTES WAIT");
+                    return (false, "THE PROJECT IS IN THE MIDDLE OF A MERGE OR REBASE  //  NOTES WAIT");
             bool committed = false;
             if (Git("status --porcelain -- \"" + GitPath + "\"").output.Trim() != "")
             {

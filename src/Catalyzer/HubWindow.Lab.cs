@@ -159,7 +159,7 @@ namespace Catalyzer
             if (rel == null) { Say("PICK A FOLDER INSIDE ONEDRIVE  //  " + root.ToUpperInvariant()); return; }
             if (rel == "") { Say("PICK (OR MAKE) A FOLDER INSIDE ONEDRIVE, NOT ONEDRIVE ITSELF"); return; }
             if (_board.Items.Any(x => dlg.FolderName.StartsWith(x.Folder + "\\", StringComparison.OrdinalIgnoreCase) || string.Equals(dlg.FolderName, x.Folder, StringComparison.OrdinalIgnoreCase)))
-            { Say("THAT'S INSIDE A PROJECT'S REPO  //  THE LAB FOLDER MUST NOT BE IN A GIT REPO"); return; }
+            { Say("THAT'S INSIDE A SOFTWARE PROJECT  //  THE LAB FOLDER MUST NOT BE INSIDE ONE"); return; }
             Prefs.Save(x => x.LabPath = rel);
             EnsureLabRoot();
             Say("LAB FOLDER  //  ONEDRIVE / " + rel.ToUpperInvariant());

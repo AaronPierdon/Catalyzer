@@ -199,7 +199,7 @@ namespace Catalyzer.Lab
         {
             var r = new Result();
             if (labRoot == null || !Directory.Exists(labRoot)) { r.Say = "SET THE LAB FOLDER FIRST  //  SETTINGS → THE LAB"; return r; }
-            if (!Directory.Exists(Path.Combine(repoFolder, ".git"))) { r.Say = "NOT A PLAIN GIT REPO"; return r; }
+            if (!Directory.Exists(Path.Combine(repoFolder, ".git"))) { r.Say = "NOT A PLAIN GIT FOLDER"; return r; }
             var repo = Path.GetFileName(repoFolder.TrimEnd('\\', '/'));
             var existing = Scan(labRoot).FirstOrDefault(x => string.Equals(x.Repo, repo, StringComparison.OrdinalIgnoreCase));
             var it = existing ?? new Item
@@ -209,7 +209,7 @@ namespace Catalyzer.Lab
                 Folder = Path.Combine(ProjectsDir(labRoot), CategoryPath("software"), Vault.SafeName(repo)),
             };
             if (existing == null && Directory.Exists(it.Folder) && Directory.EnumerateFileSystemEntries(it.Folder).Any())
-            { r.Say = "THE LAB ALREADY HAS A FOLDER CALLED " + Path.GetFileName(it.Folder).ToUpperInvariant() + " THAT ISN'T THIS REPO  //  RENAME ONE FIRST"; return r; }
+            { r.Say = "THE LAB ALREADY HAS A FOLDER CALLED " + Path.GetFileName(it.Folder).ToUpperInvariant() + " THAT ISN'T THIS PROJECT  //  RENAME ONE FIRST"; return r; }
             foreach (var d in new[] { "", Meta }.Concat((LabTypes.Find("software")?.LabFolders ?? Array.Empty<string>()).Where(x => x != "Backups")))
             {
                 var p = Path.Combine(it.Folder, d);
@@ -258,7 +258,7 @@ namespace Catalyzer.Lab
             if (File.Exists(f)) return;
             var t = LabTypes.LabelOf(it.Type) ?? it.Type;
             File.WriteAllText(f, "# " + it.Name + "\n\n" + (it.Description != "" ? it.Description + "\n\n" : "") +
-                "A " + t.ToLowerInvariant() + " project in The Lab." + (it.IsCode ? " Its code is the repo `" + it.Repo + "` in the source folder; its whole history is `" + Meta + "\\" + Path.GetFileName(it.Bundle) + "` (restore anywhere: `git clone`). The docs in `" + Meta + "\\docs` are copies: edit the real ones in the repo." : "") + "\n",
+                "A " + t.ToLowerInvariant() + " project in The Lab." + (it.IsCode ? " Its code is the software project `" + it.Repo + "` in the source folder; its whole history is `" + Meta + "\\" + Path.GetFileName(it.Bundle) + "` (restore anywhere: `git clone`). The docs in `" + Meta + "\\docs` are copies: edit the real ones in the project." : "") + "\n",
                 new UTF8Encoding(false));
         }
 
@@ -299,7 +299,7 @@ namespace Catalyzer.Lab
         public static async Task<(bool ok, string say)> BreakGitHub(string repoFolder, Item it, bool zipFirst = true)
         {
             var (_, up) = await GitHub.Git(repoFolder, "rev-parse --abbrev-ref --symbolic-full-name @{u}", 15000);
-            if (!up.Trim().StartsWith(Vault.Remote + "/")) return (false, "ONEDRIVE ISN'T THIS REPO'S UPSTREAM YET  //  ADD IT TO THE LAB FIRST");
+            if (!up.Trim().StartsWith(Vault.Remote + "/")) return (false, "ONEDRIVE ISN'T THIS PROJECT'S UPSTREAM YET  //  ADD IT TO THE LAB FIRST");
             string said = "";
             if (zipFirst) { var z = Zip(repoFolder, it); if (!z.ok) return (false, z.say); said = z.say + "  //  "; }
             var (_, remotes) = await GitHub.Git(repoFolder, "remote", 15000);

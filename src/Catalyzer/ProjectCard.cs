@@ -270,7 +270,7 @@ namespace Catalyzer
             if (!g.Loaded) { _branch.Text = "..."; _commit.Text = ""; _state.Text = "READING"; _led.Color = T.TextFaint; _led.Pulse = true; _led.InvalidateVisual(); return; }
             if (!g.IsRepo)
             {
-                _branch.Text = "NOT A GIT REPO"; _commit.Text = ""; _when.Text = ""; _state.Text = "LOCAL"; _led.Color = T.TextDim; _led.Pulse = false; _bars.Set(Array.Empty<int>()); _activity.Text = "";
+                _branch.Text = "NO GIT HISTORY"; _commit.Text = ""; _when.Text = ""; _state.Text = "LOCAL"; _led.Color = T.TextDim; _led.Pulse = false; _bars.Set(Array.Empty<int>()); _activity.Text = "";
                 _led.InvalidateVisual(); return;
             }
             var parts = new List<string> { (g.Branch ?? "?").ToUpperInvariant() };

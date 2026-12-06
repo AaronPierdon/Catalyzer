@@ -97,10 +97,10 @@ namespace Catalyzer
         public State Read(bool fetch, string lockedBy = null)
         {
             var s = new State { LockedBy = lockedBy ?? LinkBusy() };
-            if (Git("rev-parse --is-inside-work-tree").output.Trim() != "true") { s.Kind = Kind.NotRepo; s.Why = "NOT A GIT REPO"; return s; }
+            if (Git("rev-parse --is-inside-work-tree").output.Trim() != "true") { s.Kind = Kind.NotRepo; s.Why = "NO GIT HISTORY"; return s; }
             var remotes = Git("remote").output.Split('\n').Select(r => r.Trim()).Where(r => r != "").ToList();
             s.HasOrigin = remotes.Count > 0;
-            if (File.Exists(GitPath("index.lock"))) { s.Kind = Kind.Busy; s.Why = "GIT IS BUSY (INDEX.LOCK)  //  SOMETHING ELSE IS USING THIS REPO"; return Finish(s); }
+            if (File.Exists(GitPath("index.lock"))) { s.Kind = Kind.Busy; s.Why = "GIT IS BUSY (INDEX.LOCK)  //  SOMETHING ELSE IS USING THIS PROJECT"; return Finish(s); }
             Exclude();
             if (fetch && s.HasOrigin) Git("fetch --quiet --all", 45000);
             var fh = GitPath("FETCH_HEAD"); if (File.Exists(fh)) s.Fetched = File.GetLastWriteTime(fh);

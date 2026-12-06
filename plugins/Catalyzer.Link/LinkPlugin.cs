@@ -14,7 +14,7 @@ using Catalyzer.Sdk;
 namespace Catalyzer.Link
 {
     /// <summary>
-    /// LINK: one click on a project's card gives that repo a hidden Windows terminal for Claude (or any tool that can see
+    /// LINK: one click on a project's card gives that project a hidden Windows terminal for Claude (or any tool that can see
     /// the repo folder). Nothing listens on the network: the channel is a mailbox folder inside the repo,
     /// <c>&lt;repo&gt;\.catalyzer\link\</c> (git-ignored), with a README and a small client (run.sh) so a new chat finds
     /// out by itself how to use it. Requests run hidden in the repo root, one at a time, inside a kill-on-close job;
@@ -26,7 +26,7 @@ namespace Catalyzer.Link
         public string Name => "Link";
         public string Version => "1.1.0";
         public string Author => "Aaron Pierdon";
-        public string Description => "LINK on a card gives that repo a hidden Windows terminal for Claude: commands run in the repo, no windows, every one shown in the feed.";
+        public string Description => "LINK on a card gives that project a hidden Windows terminal for Claude: commands run in the project, no windows, every one shown in the feed.";
         public int MinApi => 4;   // the card mood (BadgeState.Card)
 
         internal ICatalyzerHost Host;
@@ -154,7 +154,7 @@ namespace Catalyzer.Link
         {
             var l = Of(p);
             bool on = l?.Active ?? (Host.IsSnapshot && _remember.Contains(p.Folder));
-            if (!on) return new BadgeState { Text = "LINK", Tone = Tone.Dim, Tip = "CLICK: A HIDDEN WINDOWS TERMINAL FOR CLAUDE IN THIS REPO\nRIGHT-CLICK: FEED · MAILBOX" };
+            if (!on) return new BadgeState { Text = "LINK", Tone = Tone.Dim, Tip = "CLICK: A HIDDEN WINDOWS TERMINAL FOR CLAUDE IN THIS PROJECT\nRIGHT-CLICK: FEED · MAILBOX" };
             int busy = l?.Busy ?? 0;
             return busy > 0
                 ? new BadgeState { Text = "LINKED  ·  RUNNING", Tone = Tone.Select, Pulse = true, Card = CardMood.Working, Tip = l.Now + "\nCLICK: UNLINK  //  RIGHT-CLICK: SHOW THE FEED" }

@@ -107,6 +107,11 @@ namespace Catalyzer
                 await System.Threading.Tasks.Task.Delay(tab == "atlas" ? 25000 : 900);   // Atlas indexes every home first
                 Save(w, Path.Combine(dir, "catalyzer-" + file + ".png"));
             }
+            var cf = Prefs.Value.CodeFilter; Prefs.Save(x => x.CodeFilter = "none");   // both filters off: the question in the middle
+            w.TabForSnapshot("lab", "software");
+            await System.Threading.Tasks.Task.Delay(1400);
+            Save(w, Path.Combine(dir, "catalyzer-lab-pick.png"));
+            Prefs.Save(x => x.CodeFilter = cf);
             w.Width = 1000; w.TabForSnapshot("lab", "software");   // a narrow window: the filters wrap under the first filter
             await System.Threading.Tasks.Task.Delay(900);
             Save(w, Path.Combine(dir, "catalyzer-lab-narrow.png"));
