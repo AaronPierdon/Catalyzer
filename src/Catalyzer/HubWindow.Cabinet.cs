@@ -153,7 +153,7 @@ namespace Catalyzer
         /// <summary>The Lab tab shows cards; the File Cabinet and The Warehouse show their lists.</summary>
         private void ShowTab()
         {
-            bool cards = Tab == "lab";
+            bool cards = Tab == "lab" && LabSub is not "groups" and not "remote";
             _scroll.Visibility = cards ? Visibility.Visible : Visibility.Collapsed;
             _paneScroll.Visibility = cards ? Visibility.Collapsed : Visibility.Visible;
             if (!cards) BuildPane();
@@ -163,6 +163,7 @@ namespace Catalyzer
         {
             _pane.Children.Clear();
             if (Tab == "atlas") { AtlasPane(); return; }
+            if (Tab == "lab") { if (LabSub == "groups") GroupsPane(); else if (LabSub == "remote") RemotePane(); return; }
             if (Tab == "cabinet")
             {
                 var sub = Prefs.Value.CabinetSub ?? "ideas";

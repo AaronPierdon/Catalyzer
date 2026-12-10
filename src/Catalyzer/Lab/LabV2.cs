@@ -32,6 +32,8 @@ namespace Catalyzer.Lab
             /// <summary>Code projects: the repo's folder name in the source folder (the same on every PC).</summary>
             public string Repo;
             public bool Git;
+            /// <summary>The id of the group it's in (LabGroups), or null.</summary>
+            public string Group;
             public string MetaDir => Path.Combine(Folder, Meta);
             public string MarkerPath => Path.Combine(MetaDir, Marker);
             public string Bundle => Path.Combine(MetaDir, Vault.SafeName(Name) + ".bundle");
@@ -127,6 +129,7 @@ namespace Catalyzer.Lab
                     Folder = projectFolder, Id = S("id") ?? "", Name = S("name") ?? Path.GetFileName(projectFolder),
                     Type = LabTypes.Find(S("type"))?.Id ?? "software", Description = S("description") ?? "", Created = S("created") ?? "",
                     Repo = string.IsNullOrWhiteSpace(S("repo")) ? null : S("repo"), Git = B("git"),
+                    Group = string.IsNullOrWhiteSpace(S("group")) ? null : S("group"),
                 };
                 return it.Id == "" ? null : it;
             }
@@ -147,6 +150,7 @@ namespace Catalyzer.Lab
                 ["git"] = it.Git || it.IsCode,
             };
             if (it.IsCode) o["repo"] = it.Repo;
+            if (!string.IsNullOrWhiteSpace(it.Group)) o["group"] = it.Group;
             LabManifest.WriteAtomic(it.MarkerPath, o.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");
         }
 
@@ -195,8 +199,9 @@ namespace Catalyzer.Lab
         /// whole history as _Catalyzer\&lt;Name&gt;.bundle, read-only doc copies, and the repo's "vault" remote pointing at
         /// the bundle as its upstream. GitHub stays: each push saves to OneDrive, then GitHub. Nothing tracked in the
         /// repo changes (only .git/config gets the remote).</summary>
-        public static async Task<Result> AddRepo(string repoFolder, string labRoot, string description = "")
+        public static async Task<Result> AddRepo(string repoFolder, string labRoot, string description = "", string type = "software", string groupId = null)
         {
+            type = LabTypes.Find(type)?.Id ?? "software";
             var r = new Result();
             if (labRoot == null || !Directory.Exists(labRoot)) { r.Say = "SET THE LAB FOLDER FIRST  //  SETTINGS → THE LAB"; return r; }
             if (!Directory.Exists(Path.Combine(repoFolder, ".git"))) { r.Say = "NOT A PLAIN GIT FOLDER"; return r; }
@@ -204,13 +209,13 @@ namespace Catalyzer.Lab
             var existing = Scan(labRoot).FirstOrDefault(x => string.Equals(x.Repo, repo, StringComparison.OrdinalIgnoreCase));
             var it = existing ?? new Item
             {
-                Id = NewId(repo), Name = repo, Type = "software", Description = description ?? "", Repo = repo, Git = true,
+                Id = NewId(repo), Name = repo, Type = type, Description = description ?? "", Repo = repo, Git = true, Group = groupId,
                 Created = DateTimeOffset.Now.ToString("yyyy-MM-ddTHH:mm:sszzz"),
-                Folder = Path.Combine(ProjectsDir(labRoot), CategoryPath("software"), Vault.SafeName(repo)),
+                Folder = Path.Combine(ProjectsDir(labRoot), CategoryPath(type), Vault.SafeName(repo)),
             };
             if (existing == null && Directory.Exists(it.Folder) && Directory.EnumerateFileSystemEntries(it.Folder).Any())
             { r.Say = "THE LAB ALREADY HAS A FOLDER CALLED " + Path.GetFileName(it.Folder).ToUpperInvariant() + " THAT ISN'T THIS PROJECT  //  RENAME ONE FIRST"; return r; }
-            foreach (var d in new[] { "", Meta }.Concat((LabTypes.Find("software")?.LabFolders ?? Array.Empty<string>()).Where(x => x != "Backups")))
+            foreach (var d in new[] { "", Meta }.Concat((LabTypes.Find(it.Type)?.LabFolders ?? Array.Empty<string>()).Where(x => x != "Backups")))
             {
                 var p = Path.Combine(it.Folder, d);
                 if (!Directory.Exists(p)) { Directory.CreateDirectory(p); r.Made.Add(d == "" ? Path.GetFileName(it.Folder) : d); }
@@ -229,7 +234,7 @@ namespace Catalyzer.Lab
 
         /// <summary>NEW PROJECT for anything that isn't code: its folder under Projects\&lt;category&gt;, the marker, the type's
         /// starter folders and docs (README, ROADMAP, NOTES). Git is off.</summary>
-        public static Result NewProject(string labRoot, string name, string type, string description, string parentFolder = null)
+        public static Result NewProject(string labRoot, string name, string type, string description, string parentFolder = null, string groupId = null)
         {
             var r = new Result();
             name = (name ?? "").Trim();
@@ -238,7 +243,7 @@ namespace Catalyzer.Lab
             var t = LabTypes.Find(type) ?? LabTypes.Find("business");
             if (t.OnePerLab && Scan(labRoot).FirstOrDefault(i => i.Type == t.Id) is Item have) { r.Say = "THERE'S ALREADY A " + t.Label.ToUpperInvariant() + " PROJECT (" + have.Name.ToUpperInvariant() + "): ONE PER PERSON"; return r; }
             var parent = parentFolder ?? Path.Combine(ProjectsDir(labRoot), CategoryPath(t.Id));
-            var it = new Item { Id = NewId(name), Name = name, Type = t.Id, Description = description ?? "", Folder = Path.Combine(parent, name), Created = DateTimeOffset.Now.ToString("yyyy-MM-ddTHH:mm:sszzz") };
+            var it = new Item { Id = NewId(name), Name = name, Type = t.Id, Description = description ?? "", Group = groupId, Folder = Path.Combine(parent, name), Created = DateTimeOffset.Now.ToString("yyyy-MM-ddTHH:mm:sszzz") };
             if (Directory.Exists(it.Folder) && Directory.EnumerateFileSystemEntries(it.Folder).Any()) { r.Say = "THERE'S ALREADY A FOLDER CALLED " + name.ToUpperInvariant() + " THERE"; return r; }
             Directory.CreateDirectory(it.Folder);
             foreach (var d in t.LabFolders ?? Array.Empty<string>()) { Directory.CreateDirectory(Path.Combine(it.Folder, d)); r.Made.Add(d); }

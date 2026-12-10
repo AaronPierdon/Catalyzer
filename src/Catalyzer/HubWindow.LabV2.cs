@@ -144,6 +144,8 @@ namespace Catalyzer
             else
             {
                 Sub("ALL", LabSub == "all", () => Prefs.Save(x => x.LabSub = "all"));
+                Sub("GROUPS", LabSub == "groups", () => Prefs.Save(x => x.LabSub = "groups"), "\uE8F1");
+                Sub("REMOTE INBOX" + (InboxNew > 0 ? "  ·  " + InboxNew : ""), LabSub == "remote", () => { Prefs.Save(x => x.LabSub = "remote"); _ = CheckInbox(); }, "\uE896");   // projects started away from this PC   // groups of projects, with their own notes and roadmap
                 foreach (var t in LabSubTypes()) { var tt = t; Sub(t.Id == "software" ? "CODIFIER" : t.Label.ToUpperInvariant(), LabSub == t.Id, () => Prefs.Save(x => x.LabSub = tt.Id), t.Id == "software" ? "\uE943" : t.Glyph); }
                 void T(string label, bool on, Action pick) => tools.Children.Add(new CzButton(label, () => { pick(); BuildTabBar(); RebuildButtons(); Filter(); }, primary: on, height: 26) { Margin = new Thickness(0, 2, 6, 6) });
                 if (LabSub == "software")
@@ -177,6 +179,7 @@ namespace Catalyzer
         private void TabEmpty(int shown)
         {
             if (_tabEmpty.Parent is Panel old) old.Children.Remove(_tabEmpty);
+            if (Tab == "lab" && LabSub is "groups" or "remote") { ShowPick(false); return; }
             var pick = Tab == "lab" && LabSub == "software" && CodeFilter == "none";
             ShowPick(pick);
             if (shown > 0 || Tab != "lab" || pick) return;
@@ -194,6 +197,8 @@ namespace Catalyzer
             if (LabItemOf(p) is not LabV2.Item it) return null;
             var t = (LabTypes.LabelOf(it.Type) ?? it.Type).ToUpperInvariant();
             if (it.IsCode && !IsRepo(p)) return new BadgeState { Text = "NOT ON THIS PC  ·  GET", Tone = Tone.Accent, Tip = "THE CODE IS IN ITS LAB FOLDER'S HISTORY FILE  //  CLICK: CLONE IT INTO " + Path.Combine(ProjectsRoot, it.Repo).ToUpperInvariant() };
+            var gname = GroupName(it.Group);
+            if (gname != null) t += "  ·  " + gname.ToUpperInvariant();
             return new BadgeState { Text = "LAB  ·  " + t, Tone = Tone.Accent, Tip = "IN THE LAB  //  " + LabV2.RelTo(LabNow.Local() ?? it.Folder, it.Folder).ToUpperInvariant() + "  //  CLICK: OPEN ITS FOLDER  //  RIGHT-CLICK: MORE" };
         }
 
@@ -202,6 +207,7 @@ namespace Catalyzer
             var list = new List<MenuEntry>();
             if (LabItemOf(p) is not LabV2.Item it) return list;
             list.Add(new MenuEntry { Text = "Open its Lab folder", Glyph = "", Run = () => OpenLabFolder(it) });
+            list.Add(new MenuEntry { Text = "Group…", Glyph = "\uE8F1", Hint = it.Group != null ? "in " + (GroupName(it.Group) ?? "a group") : "in no group", Run = () => GroupMenu(this, it.Group, id => SetProjectGroup(it, id)) });
             if (it.IsCode && IsRepo(p))
             {
                 list.Add(new MenuEntry { Text = "Zip backup now", Glyph = "", Hint = "into _Catalyzer\\backups", Run = () => _ = ZipNow(p, it) });
@@ -301,6 +307,7 @@ namespace Catalyzer
             d.Body.Children.Add(Para("A folder in The Lab with its starter folders and docs (README, ROADMAP, NOTES). No git. For code, make a New code project instead, then add it to The Lab.", 13.5));
             string type = "business";
             LabV2.Item parent = null;
+            string groupId = null;
             d.Body.Children.Add(Caption("what it is"));
             var typeRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
             d.Body.Children.Add(typeRow);
@@ -313,6 +320,8 @@ namespace Catalyzer
             d.Body.Children.Add(Caption("inside"));
             var parentBtn = new CzButton("", null, "", height: 30) { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
             d.Body.Children.Add(parentBtn);
+            d.Body.Children.Add(Caption("group"));
+            d.Body.Children.Add(GroupPickButton(() => groupId, id => groupId = id));
             var where = Cz.Mono("", 10, "CzTextFaintBrush"); where.TextWrapping = TextWrapping.Wrap; where.Margin = new Thickness(0, 4, 0, 8);
             d.Body.Children.Add(where);
             var (st, set) = Step(""); st.Visibility = Visibility.Collapsed; d.Body.Children.Add(st);
@@ -342,7 +351,7 @@ namespace Catalyzer
             go.Click = () =>
             {
                 st.Visibility = Visibility.Visible;
-                var r = LabV2.NewProject(root, name.Text, type, desc.Text, parent?.Folder);
+                var r = LabV2.NewProject(root, name.Text, type, desc.Text, parent?.Folder, groupId);
                 set(r.Say, r.Ok ? Tone.Ok : Tone.Warn, false);
                 if (!r.Ok) return;
                 Log.Write("new lab project " + r.Item.Name + " at " + r.Item.Folder, show: true);

@@ -223,6 +223,9 @@ Where each store lives is in [SUMMARY → Where its data lives](SUMMARY.md#where
 - **A document open inside Atlas:** `HubWindow.Doc.cs` (`OpenDoc`, the ATLAS / OUTSIDE chip); the editor comes from a
   plugin through SDK API 7 (`AddDocEditor`, `IDocEditor`; the Nexus plugin's `GlyphDoc`). CODEX → FILES:
   `HubWindow.CodexFiles.cs`.
+- **Groups:** `Lab/LabGroups.cs` (folders, ids in each project's marker, zipped removal, retention); UI
+  `HubWindow.Groups.cs`. **Remote Inbox:** `Lab/RemoteInbox.cs` (ls-remote, atomic claim, add, discard/undo, setup);
+  UI `HubWindow.Remote.cs` (checks every 3 min).
 - **The look:** themes in `Theme.cs`, drawn controls in `Controls.cs`.
 - **A setting:** `Prefs.cs` (data) + `HubWindow.Settings.cs` (its row).
 - **A card button:** a project's own go in its `catalyzer.json`; global ones in a plugin's `AddAction`.

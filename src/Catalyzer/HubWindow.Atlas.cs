@@ -79,6 +79,7 @@ namespace Catalyzer
             var meName = MeFolder();
             if (meName != null) bar.Children.Add(new CzButton("OPEN ME", () => PluginHost.I?.OpenFolder(meName), "", height: 30) { Margin = new Thickness(0, 0, 8, 6) });
             _pane.Children.Add(bar);
+            if (InboxBadge() is FrameworkElement ib) _pane.Children.Add(ib);   // projects started remotely, waiting
             var f = _atlasFiles;
             _pane.Children.Add(Cz.Mono(f == null ? "INDEXING EVERY HOME..." : f.Count.ToString("N0") + " FILES  ·  " + AtlasIndex.Size(f.Sum(x => x.Size)) + "  ·  INDEXED " + _atlasAt.ToString("HH:mm") + (_atlasBusy ? "  ·  REFRESHING..." : "") + "  //  TYPE IN SEARCH (CTRL+F) TO FIND ANYTHING", 10, "CzTextFaintBrush").Also(t => t.Margin = new Thickness(0, 0, 0, 14)));
             var q = _search.Text.Trim();

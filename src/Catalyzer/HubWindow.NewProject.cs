@@ -42,6 +42,7 @@ namespace Catalyzer
             bool labHere = lab.IsSet && lab.Local() is string ll && Directory.Exists(ll);
             var plan = new LabCreate.Plan { Type = "software", Code = true, Private = true, GitHub = LabSettings.Current.GitHubDefault("software") };
             bool addToLab = labHere;
+            string groupId = null;
 
             d.Body.Children.Add(Caption("name (its folder)"));
             var (nameRow, name) = Field("e.g. MOSS Controller");
@@ -51,6 +52,7 @@ namespace Catalyzer
             d.Body.Children.Add(descRow);
             var toggles = new WrapPanel { Margin = new Thickness(0, 6, 0, 8) };
             d.Body.Children.Add(toggles);
+            if (labHere) { d.Body.Children.Add(Caption("group (in the lab)")); d.Body.Children.Add(GroupPickButton(() => groupId, id => groupId = id)); }
             var where = Cz.Mono("", 10, "CzTextFaintBrush"); where.TextWrapping = TextWrapping.Wrap; where.Margin = new Thickness(0, 0, 0, 8);
             d.Body.Children.Add(where);
             var steps = new StackPanel(); d.Body.Children.Add(steps);
@@ -110,7 +112,7 @@ namespace Catalyzer
                     if (addToLab && LabNow.Local() is string lroot && Directory.Exists(lroot))
                     {
                         Show("lab", "ADDING IT TO THE LAB...", Tone.Select, true);
-                        var ar = await LabV2.AddRepo(o.Folder, lroot, plan.Description);
+                        var ar = await LabV2.AddRepo(o.Folder, lroot, plan.Description, "software", groupId);
                         Show("lab", ar.Say, ar.Ok ? Tone.Ok : Tone.Warn, false);
                         if (!ar.Ok) o.Warnings.Add("The Lab: " + ar.Say);
                     }

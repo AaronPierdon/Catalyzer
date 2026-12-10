@@ -106,6 +106,7 @@ namespace Catalyzer
             InitCabinet();
             InitBackups();
             InitLabV2();
+            InitRemote();
             Loaded += (s, e) =>
             {
                 if (Prefs.Offline) return;

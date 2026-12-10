@@ -3,6 +3,12 @@
 What Catalyzer does for Aaron, in plain words. How it's built is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Direction
+**Groups and the Remote Inbox** (2.14.0): CATALYZER → GROUPS ties separate Lab projects together (any category, on
+GitHub or not); each group has its own folder with NOTES and ROADMAP, and removing one zips it first (kept 5 years / 5 GB).
+CATALYZER → REMOTE INBOX: projects started away from the PC (Atlas Remote, a cloud chat) arrive as branches of one private
+GitHub repo, atlas-remote-inbox; ADD TO LAB makes them Lab projects (OneDrive first, a GitHub repo only if ticked) and
+clears the branch. Design: the Catalyzer project's lab-inbox-design.md.
+
 **Documents open inside Atlas** (2.13.0): notes as editable pages (lists, check lists, tables, pictures), other text,
 and PDFs read only, with Glyph from the Nexus plugin; anything else opens in its Windows app. **CODEX → FILES** browses
 every file and folder of the Codex, and each file shows a chip: ATLAS (opens inside) or OUTSIDE (its Windows app).
