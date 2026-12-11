@@ -21,8 +21,11 @@ namespace Catalyzer.Sdk
         /// 6 = <see cref="GitState.OnVault"/>: the repo keeps its history in the OneDrive vault (GitHub is optional).
         /// 7 = document editors (<see cref="ICatalyzerHost.AddDocEditor"/>, <see cref="IDocEditor"/>): Atlas opens notes,
         ///     text and PDFs inside itself with a plugin's editor (the Nexus plugin's Glyph).
+        /// 8 = file browsers (<see cref="ICatalyzerHost.AddFileBrowser"/>, <see cref="IFileBrowser"/>): Codex → DOCUMENTS
+        ///     shows a plugin's browser (Nexus Explorer's); <see cref="DocEditorProvider.PopOut"/> opens a file in the
+        ///     editor's own window.
         /// </summary>
-        public const int Version = 7;
+        public const int Version = 8;
     }
 
     /// <summary>
@@ -103,6 +106,41 @@ namespace Catalyzer.Sdk
         /// provider that handles a file wins; with none, files open in their Windows app). Check
         /// <see cref="ApiVersion"/> &gt;= 7 before calling (from a separate method, so older hosts never JIT it).</summary>
         void AddDocEditor(ICatalyzerPlugin plugin, DocEditorProvider provider);
+
+        // ---------------------------------------------------------------- API 8
+
+        /// <summary>API 8. Offer a file browser: Codex → DOCUMENTS shows it (the newest wins; with none, Atlas's own
+        /// list). Check <see cref="ApiVersion"/> &gt;= 8 before calling (from a separate method).</summary>
+        void AddFileBrowser(ICatalyzerPlugin plugin, FileBrowserProvider provider);
+    }
+
+    /// <summary>API 8. Who supplies the file browser.</summary>
+    public sealed class FileBrowserProvider
+    {
+        public string Name { get; set; }
+        /// <summary>A new browser (UI thread).</summary>
+        public Func<IFileBrowser> Create { get; set; }
+    }
+
+    /// <summary>API 8. A folder browser Atlas embeds (Codex → DOCUMENTS).</summary>
+    public interface IFileBrowser
+    {
+        FrameworkElement View { get; }
+        /// <summary>The folder shown (null before the first Navigate).</summary>
+        string Current { get; }
+        void Navigate(string folder);
+        /// <summary>The host's own places, first on the rail: (name, folder, Segoe glyph).</summary>
+        void SetPlaces(IEnumerable<(string name, string path, string glyph)> places);
+        /// <summary>A chip per file: (text, lit), or null for none.</summary>
+        Func<string, (string text, bool lit)?> Opens { set; }
+        /// <summary>Extra right-click entries for a path.</summary>
+        Func<string, IEnumerable<(string label, Action run)>> Menu { set; }
+        /// <summary>A file was opened (double-click / Enter).</summary>
+        event Action<string> Opened;
+        event Action<string> Navigated;
+        event Action<string> Notice;
+        void SetLook(Func<Color> ink, Func<Color> accent, Func<Color> select, Func<Color> faint, Func<Color> warn);
+        void FocusIn();
     }
 
     /// <summary>API 7. Who can open which files inside Atlas.</summary>
@@ -116,6 +154,8 @@ namespace Catalyzer.Sdk
         public Func<string, bool> ReadOnly { get; set; } = _ => false;
         /// <summary>A new editor (called on the UI thread, once per opened file).</summary>
         public Func<IDocEditor> Create { get; set; }
+        /// <summary>API 8, optional: open the file in the editor's own window (Glyph's). Null = no pop-out.</summary>
+        public Action<string> PopOut { get; set; }
     }
 
     /// <summary>API 7. One open document inside Atlas.</summary>

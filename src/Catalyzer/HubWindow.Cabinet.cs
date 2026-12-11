@@ -155,8 +155,9 @@ namespace Catalyzer
         {
             bool cards = Tab == "lab" && LabSub is not "groups" and not "remote";
             _scroll.Visibility = cards ? Visibility.Visible : Visibility.Collapsed;
-            _paneScroll.Visibility = cards ? Visibility.Collapsed : Visibility.Visible;
-            if (!cards) BuildPane();
+            _paneScroll.Visibility = cards || DocsTab ? Visibility.Collapsed : Visibility.Visible;
+            ShowDocuments(DocsTab);
+            if (!cards && !DocsTab) BuildPane();
         }
 
         private void BuildPane()
@@ -167,6 +168,7 @@ namespace Catalyzer
             if (Tab == "cabinet")
             {
                 var sub = Prefs.Value.CabinetSub ?? "ideas";
+                if (sub == "documents") return;   // the browser layer (HubWindow.Documents.cs)
                 if (sub == "notes") CabinetList(Locations.Place.Notes, "notes");
                 else if (sub == "files") CodexFiles();
                 else if (sub == "lists") ListsPane();

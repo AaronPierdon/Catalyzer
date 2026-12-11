@@ -58,6 +58,7 @@ namespace Catalyzer
             Grid.SetRow(_tabBar, 1); body.Children.Add(_tabBar);
             Grid.SetRow(_scroll, 2); body.Children.Add(_scroll); var pick = BuildPick(); Grid.SetRow(pick, 2); body.Children.Add(pick);   // CODIFIER with no filter on
             Grid.SetRow(_paneScroll, 2); body.Children.Add(_paneScroll);
+            var browseLayer = MakeBrowseLayer(); Grid.SetRow(browseLayer, 2); body.Children.Add(browseLayer);   // CODEX → DOCUMENTS
             var docLayer = MakeDocLayer(); Grid.SetRow(docLayer, 2); body.Children.Add(docLayer);   // a document open inside Atlas   // the File Cabinet and The Warehouse
             body.Children.Add(Footer());
             _root.Children.Add(body);

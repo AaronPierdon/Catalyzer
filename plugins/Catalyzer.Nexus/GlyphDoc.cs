@@ -34,6 +34,10 @@ namespace Catalyzer.Nexus
             Create = () => new GlyphDoc(),
         };
 
+        /// <summary>API 8: a Glyph window for the file (only on hosts that know PopOut: its own method, never JITted on older ones).</summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public static void AddPopOut(DocEditorProvider p) => p.PopOut = f => NexusPublicApi.OpenInGlyph(f);
+
         private readonly GlyphEditor _g = new GlyphEditor();
 
         public GlyphDoc()

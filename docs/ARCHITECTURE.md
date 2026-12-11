@@ -238,3 +238,7 @@ Where each store lives is in [SUMMARY → Where its data lives](SUMMARY.md#where
   "The Lab" (a public client id in `OneDrive.DefaultClientId`; Settings can override it as `oneDriveClientId`).
 - **Nexus:** the settings bus and theme, through NexusPlugin only.
 - **Claude chats:** through the repo folder: `.catalyzer\link`, `docs\NOTES.md`, `principles/`.
+
+## File browsers (SDK API 8)
+
+A plugin can add a file browser with `ICatalyzerHost.AddFileBrowser(plugin, FileBrowserProvider)`; `PluginHost.Browser` is the newest. `IFileBrowser` exposes `View`, `Navigate`, `SetPlaces`, `Opens` (label per file), `Menu` (extra right-click items), `SetLook` and the events Opened/Navigated/Notice. The app never references Nexus: the Catalyzer.Nexus plugin wraps Nexus.Kit's `NxFileBrowser` (NexusBrowser.cs). `DocEditorProvider.PopOut` (API 8) opens a file in the editor's own window (Glyph). CODEX → DOCUMENTS (HubWindow.Documents.cs) hosts the browser in a layer under the doc layer, so an opened document covers it.

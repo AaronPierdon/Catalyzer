@@ -101,7 +101,7 @@ namespace Catalyzer
             w.GitForSnapshot();
             await System.Threading.Tasks.Task.Delay(1000);
             Save(w, Path.Combine(dir, "catalyzer-git.png"));
-            foreach (var (tab, sub, file) in new[] { ("atlas", null, "atlas"), ("cabinet", "ideas", "cabinet-ideas"), ("cabinet", "notes", "cabinet-notes"), ("cabinet", "files", "codex-files"), ("lab", "groups", "lab-groups"), ("lab", "remote", "lab-remote"), ("warehouse", null, "warehouse"), ("lab", "all", "lab-all"), ("lab", "software", "lab-software") })
+            foreach (var (tab, sub, file) in new[] { ("atlas", null, "atlas"), ("cabinet", "ideas", "cabinet-ideas"), ("cabinet", "notes", "cabinet-notes"), ("cabinet", "files", "codex-files"), ("cabinet", "documents", "codex-documents"), ("lab", "groups", "lab-groups"), ("lab", "remote", "lab-remote"), ("warehouse", null, "warehouse"), ("lab", "all", "lab-all"), ("lab", "software", "lab-software") })
             {
                 w.TabForSnapshot(tab, sub);
                 await System.Threading.Tasks.Task.Delay(tab == "atlas" ? 25000 : 900);   // Atlas indexes every home first

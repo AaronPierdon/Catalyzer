@@ -60,6 +60,8 @@ namespace Catalyzer
         public string CodeFilter { get; set; } = "all";
         /// <summary>The Remote Inbox repo (atlas-remote-inbox) clone URL, once set up.</summary>
         public string RemoteInbox { get; set; }
+        /// <summary>The folder CODEX → DOCUMENTS showed last.</summary>
+        public string DocsFolder { get; set; }
         /// <summary>2.1.0: the sub-tab under each main tab (File Cabinet: ideas / notes / lists; Lab: all or a type id;
         /// Warehouse: a category folder's name).</summary>
         public string CabinetSub { get; set; } = "ideas";

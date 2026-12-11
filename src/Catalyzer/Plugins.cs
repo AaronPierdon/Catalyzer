@@ -108,6 +108,11 @@ namespace Catalyzer
             return null;
         }
 
+        private readonly List<FileBrowserProvider> _browsers = new List<FileBrowserProvider>();
+        public void AddFileBrowser(ICatalyzerPlugin p, FileBrowserProvider b) { if (b?.Create != null) { b.Name ??= p?.Name ?? "plugin"; _browsers.Add(b); } }
+        /// <summary>The newest file browser a plugin offers, or null (Atlas's own list is used).</summary>
+        public FileBrowserProvider Browser => _browsers.Count > 0 ? _browsers[_browsers.Count - 1] : null;
+
         /// <summary>A plugin asked for its feed drawer (UI thread).</summary>
         public event Action<IFeed> FeedRequested;
         public void ShowFeed(IFeed f) { if (f != null) Application.Current?.Dispatcher.BeginInvoke(new Action(() => FeedRequested?.Invoke(f))); }
