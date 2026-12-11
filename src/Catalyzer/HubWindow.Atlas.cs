@@ -85,6 +85,7 @@ namespace Catalyzer
             var q = _search.Text.Trim();
             if (q != "") { AtlasFind(q); return; }
             AtlasBrowse();
+            MachinesSection();
             AtlasHealth();
         }
 

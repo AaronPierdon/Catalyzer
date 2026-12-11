@@ -15,7 +15,8 @@ namespace Catalyzer
     /// <summary>
     /// The Atlas agent (2.17): <c>Catalyzer.exe --agent</c>. Catalyzer with no window, started when you sign in to Windows
     /// (a Run key, never a Windows service: a service runs before you sign in and can't see your OneDrive, your GitHub
-    /// sign-in or your screen). Every 3 minutes it reads the settings again and looks at the Remote Inbox:
+    /// sign-in or your screen). Every 3 minutes it reads the settings again, writes this computer's status file
+    /// (AtlasStatus.cs: the mesh) and looks at the Remote Inbox:
     ///   - with "add from Atlas Remote automatically" on, it adds each new project to the Lab with its defaults
     ///     (OneDrive first, GitHub as the Lab's GitHub settings say), exactly as ADD TO LAB does;
     ///   - discarded projects past 30 days are deleted from the inbox.
@@ -64,7 +65,7 @@ namespace Catalyzer
             Prefs.Reload();
             var url = string.IsNullOrWhiteSpace(Prefs.Value.RemoteInbox) ? null : Prefs.Value.RemoteInbox;
             st["autoAdd"] = Prefs.Value.RemoteAutoAdd;
-            if (url == null) { st["waiting"] = 0; st["error"] = null; return; }
+            if (url == null) { st["waiting"] = 0; st["error"] = null; await AtlasStatus.Write(agent: true, 0); return; }
             var list = await RemoteInbox.Look(url);
             var gone = await RemoteInbox.PruneDiscarded(url, list);
             if (gone.Count > 0) Log.Write("agent: deleted " + gone.Count + " discarded project(s) older than 30 days from the inbox");
@@ -84,6 +85,7 @@ namespace Catalyzer
             }
             st["waiting"] = list.Count(e => e.Kind == RemoteInbox.Kind.New);
             st["error"] = null;
+            await AtlasStatus.Write(agent: true, list.Count(e => e.Kind == RemoteInbox.Kind.New));   // this computer's line in the mesh
         }
 
         /// <summary>
