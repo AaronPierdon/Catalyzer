@@ -34,7 +34,9 @@ namespace Catalyzer
 
         private bool _creating;
 
-        private void NewProject()
+        /// <summary>NEW CODE PROJECT. 2.19.1: NEW LAB PROJECT's SOFTWARE hands over here with what was already typed.</summary>
+        private void NewProject() => NewProject(null, null, null);
+        private void NewProject(string startName, string startDesc, string startGroup)
         {
             var d = Dialog("New code project", 680, onEsc: null);
             d.Body.Children.Add(Para("A software project in the source folder, made from the principles' templates, with a kickoff for a chat. Add it to The Lab to keep its history in OneDrive. For anything that isn't code, use New Lab project.", 13.5));
@@ -42,13 +44,13 @@ namespace Catalyzer
             bool labHere = lab.IsSet && lab.Local() is string ll && Directory.Exists(ll);
             var plan = new LabCreate.Plan { Type = "software", Code = true, Private = true, GitHub = LabSettings.Current.GitHubDefault("software") };
             bool addToLab = labHere;
-            string groupId = null;
+            string groupId = startGroup;
 
             d.Body.Children.Add(Caption("name (its folder)"));
-            var (nameRow, name) = Field("e.g. MOSS Controller");
+            var (nameRow, name) = Field("e.g. MOSS Controller", startName ?? "");
             d.Body.Children.Add(nameRow);
             d.Body.Children.Add(Caption("what it's for (one line)"));
-            var (descRow, desc) = Field("e.g. Runs the moss pods: fans, mist, light");
+            var (descRow, desc) = Field("e.g. Runs the moss pods: fans, mist, light", startDesc ?? "");
             d.Body.Children.Add(descRow);
             var toggles = new WrapPanel { Margin = new Thickness(0, 6, 0, 8) };
             d.Body.Children.Add(toggles);

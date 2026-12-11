@@ -306,7 +306,7 @@ namespace Catalyzer
             var root = LabNow.Local();
             if (root == null || !Directory.Exists(root)) { Drawer(true); Say("SET THE LAB FOLDER FIRST  //  SETTINGS → THE LAB"); return; }
             var d = Dialog("New Lab project", 640, onEsc: null);
-            d.Body.Children.Add(Para("A folder in The Lab with its starter folders and docs (README, ROADMAP, NOTES). No git. For code, make a New code project instead, then add it to The Lab.", 13.5));
+            d.Body.Children.Add(Para("A folder in The Lab with its starter folders and docs (README, ROADMAP, NOTES). SOFTWARE makes a code project instead: its repo in your source folder, its history in the Lab, and GitHub as Settings → GitHub says.", 13.5));
             string type = "business";
             LabV2.Item parent = null;
             string groupId = null;
@@ -330,6 +330,9 @@ namespace Catalyzer
             void Refresh()
             {
                 typeRow.Children.Clear();
+                // 2.19.1: SOFTWARE is here too; it hands over to NEW CODE PROJECT (repo + Lab + GitHub) with what's typed so far
+                if (LabTypes.Find("software") is LabType sw)
+                    typeRow.Children.Add(new CzButton("SOFTWARE", () => { var n0 = name.Text.Trim(); var d0 = desc.Text.Trim(); var g0 = groupId; d.Close(); Dispatcher.BeginInvoke(new Action(() => NewProject(n0, d0, g0)), System.Windows.Threading.DispatcherPriority.Background); }, sw.Glyph, height: 30, tip: "A CODE PROJECT: ITS REPO, THE LAB, GITHUB") { Margin = new Thickness(0, 0, 8, 8) });
                 foreach (var lt in LabTypes.All.Where(x => x.Id != "software" && !(x.OnePerLab && LabItems.Any(i => i.Type == x.Id))))
                 {
                     var x = lt;
