@@ -49,6 +49,28 @@ namespace Catalyzer.Tests
         }
 
         [Fact]
+        public async Task BringInTellsSameFromDifferentProjects()
+        {
+            var mine = Path.Combine(_tmp, "mine"); Directory.CreateDirectory(mine);
+            TestGit.Run(mine, "init -q -b main"); File.WriteAllText(Path.Combine(mine, "a.txt"), "1");
+            TestGit.Run(mine, "add -A"); TestGit.Run(mine, "commit -q -m one");
+            var same = Path.Combine(_tmp, "same.git"); Directory.CreateDirectory(same); TestGit.Run(same, "init -q --bare -b main");
+            TestGit.Run(mine, "push -q \"" + same + "\" main");
+            File.WriteAllText(Path.Combine(mine, "a.txt"), "2"); TestGit.Run(mine, "commit -q -am two");   // ahead of GitHub: still the same project
+            var other = Path.Combine(_tmp, "other"); Directory.CreateDirectory(other);
+            TestGit.Run(other, "init -q -b main"); File.WriteAllText(Path.Combine(other, "b.txt"), "x");
+            TestGit.Run(other, "add -A"); TestGit.Run(other, "commit -q -m elsewhere");
+            var diff = Path.Combine(_tmp, "diff.git"); Directory.CreateDirectory(diff); TestGit.Run(diff, "init -q --bare -b main");
+            TestGit.Run(other, "push -q \"" + diff + "\" main");
+            var empty = Path.Combine(_tmp, "empty.git"); Directory.CreateDirectory(empty); TestGit.Run(empty, "init -q --bare -b main");
+
+            Assert.Equal("same", await HubWindow.Compare(mine, same));
+            Assert.Equal("different", await HubWindow.Compare(mine, diff));
+            Assert.Equal("empty", await HubWindow.Compare(mine, empty));
+            Assert.Equal("", TestGit.Run(mine, "for-each-ref refs/cz-probe").Trim());   // nothing left behind
+        }
+
+        [Fact]
         public void GitHubSettingsRoundTrip()
         {
             var s = new LabSettings { SoftwareOnGitHub = true, PhoneOnGitHub = false, PrivateRepos = false, OnDecommission = "delete", GitHubSetupDone = true };

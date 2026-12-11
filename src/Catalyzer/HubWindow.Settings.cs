@@ -184,12 +184,19 @@ namespace Catalyzer
             b.Children.Add(Note("Remote Desktop draws Catalyzer on the CPU, so every animated frame and glow costs heat there. FULL: everything. BALANCED: ambient motion slowed, fewer sparks. ECO: nothing moves on its own and no glow; hovers, drawers and status lights still respond. STATIC: nothing moves. Whatever the level, ambient motion stops while Catalyzer is minimized, in the tray, locked or its remote session is disconnected."));
 
             // ---------------- FOLDERS
-            b.Children.Add(Section("Project folders", Prefs.Value.Roots.Count + Prefs.Value.Extra.Count + " FOLDERS"));
-            b.Children.Add(Note("Every software project (a git folder, or one with a catalyzer.json) inside these shows as a card. 'archives' is never scanned."));
-            foreach (var r in Prefs.Value.Roots.ToList()) b.Children.Add(PathRow(r, "SCAN", () => { Prefs.Save(p => p.Roots.Remove(r)); _board.Rescan(); BuildSettings(); }));
+            b.Children.Add(Section("Source folders", Prefs.Value.Roots.Count + Prefs.Value.Extra.Count + " FOLDERS"));
+            b.Children.Add(Note("Where your code lives, like Documents for files: every software project (a git folder, or one with a catalyzer.json) in these is a card under CODIFIER. The first is where new code projects go. 'archives' is never scanned."));
+            var rootsNow = Prefs.Value.Roots.ToList();
+            for (int ri = 0; ri < rootsNow.Count; ri++)
+            {
+                var r = rootsNow[ri];
+                b.Children.Add(PathRow(r, ri == 0 ? "NEW" : "SCAN", () => { Prefs.Save(p => p.Roots.Remove(r)); _board.Rescan(); BuildSettings(); }));
+                if (ri > 0) b.Children.Add(new CzButton("NEW CODE PROJECTS GO HERE", () => { Prefs.Save(p => { p.Roots.Remove(r); p.Roots.Insert(0, r); }); _board.Rescan(); BuildSettings(); }, "\uE8FB", height: 24) { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(64, 0, 0, 6) });
+            }
             foreach (var r in Prefs.Value.Extra.ToList()) b.Children.Add(PathRow(r, "PROJECT", () => { Prefs.Save(p => p.Extra.Remove(r)); _board.Rescan(); BuildSettings(); }));
             var addRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
             addRow.Children.Add(new CzButton("ADD FOLDER", () => { AddFolder(); BuildSettings(); }, "") { Margin = new Thickness(0, 0, 8, 0) });
+            addRow.Children.Add(new CzButton("BRING THEM ALL IN…", BringThemIn, "\uE896", tip: "EVERY SOFTWARE PROJECT HERE: INTO THE LAB AND ONTO GITHUB, LOOKED OVER FIRST (HubWindow.BringIn.cs)") { Margin = new Thickness(0, 0, 8, 0) });
             if (Prefs.Value.Hidden.Count > 0)
                 addRow.Children.Add(new CzButton("SHOW " + Prefs.Value.Hidden.Count + " HIDDEN", () => { Prefs.Save(p => p.Hidden.Clear()); _board.Rescan(); BuildSettings(); }, ""));
             b.Children.Add(addRow);
