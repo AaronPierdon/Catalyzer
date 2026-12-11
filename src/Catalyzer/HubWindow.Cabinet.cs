@@ -145,6 +145,7 @@ namespace Catalyzer
             Say(p.ToString().ToUpperInvariant() + "  //  " + dlg.FolderName.ToUpperInvariant());
             _cabCache.Clear();
             if (_drawerOpen) BuildSettings();
+            RefreshAtlasRail();
             ShowTab();
         }
 
@@ -155,9 +156,10 @@ namespace Catalyzer
         {
             bool cards = Tab == "lab" && LabSub is not "groups" and not "remote";
             _scroll.Visibility = cards ? Visibility.Visible : Visibility.Collapsed;
-            _paneScroll.Visibility = cards || DocsTab ? Visibility.Collapsed : Visibility.Visible;
-            ShowDocuments(DocsTab);
-            if (!cards && !DocsTab) BuildPane();
+            bool browse = FilesBrowserTab;
+            _paneScroll.Visibility = cards || browse ? Visibility.Collapsed : Visibility.Visible;
+            ShowDocuments(browse);
+            if (!cards && !browse) BuildPane();
         }
 
         private void BuildPane()
@@ -168,7 +170,7 @@ namespace Catalyzer
             if (Tab == "cabinet")
             {
                 var sub = Prefs.Value.CabinetSub ?? "ideas";
-                if (sub == "documents") return;   // the browser layer (HubWindow.Documents.cs)
+                if (sub == "files" && BrowserOn && _browser != null) return;   // the browser layer (HubWindow.Documents.cs)
                 if (sub == "notes") CabinetList(Locations.Place.Notes, "notes");
                 else if (sub == "files") CodexFiles();
                 else if (sub == "lists") ListsPane();

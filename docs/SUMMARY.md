@@ -3,7 +3,7 @@
 What Catalyzer does for Aaron, in plain words. How it's built is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Direction
-**Documents** (2.15.0): CODEX → DOCUMENTS browses your own files with Nexus Explorer's browser (SDK API 8, the Nexus plugin: places Me, Codex, The Lab, The Warehouse, Documents, plus Explorer's quick folders, Nexus pins and drives). A file Atlas can open (Glyph: notes, text, PDFs) opens inside Atlas, right-click offers a Glyph window, anything else opens in its Windows app. The last folder is remembered. Without the plugin it points to CODEX → FILES.
+**Files** (2.15): CODEX → FILES browses your own files with Nexus Explorer's browser (SDK API 8, the Nexus plugin). The rail starts with ATLAS (Me, Ideas, Notes, Lists, The Lab, The Warehouse: the places set in Settings, wherever they really are), then Nexus's quick folders, pins and drives. A file Atlas can open (Glyph: notes, text, PDFs) opens inside Atlas, right-click offers a Glyph window, anything else opens in its Windows app. The last folder is remembered. Without the plugin FILES is Atlas's own list. The mouse's back button closes the top menu, dialog, panel or document, else goes back a folder in FILES; forward goes forward; the side wheel scrolls sideways anywhere.
 
 **Groups and the Remote Inbox** (2.14.0): CATALYZER → GROUPS ties separate Lab projects together (any category, on
 GitHub or not); each group has its own folder with NOTES and ROADMAP, and removing one zips it first (kept 5 years / 5 GB).

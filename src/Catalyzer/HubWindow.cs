@@ -87,6 +87,7 @@ namespace Catalyzer
                 else if (e.Key == Key.F5) { _board.Rescan(); e.Handled = true; }
                 else if (e.Key == Key.Escape) { if (_noteEditCancel != null) _noteEditCancel(); else if (DialogOpen) _dialogEsc?.Invoke(); else if (PromptOpen) ClosePrompt(); else if (GitHubOpen) CloseGitHub(); else if (FeedOpen) CloseFeed(); else if (GitOpen) CloseGit(); else if (NotesOpen) CloseNotes(); else if (_drawerOpen) Drawer(false); else if (_search.Text != "") _search.Text = ""; e.Handled = true; }
             };
+            InitMouse();   // the mouse's back / forward buttons and side wheel (HubWindow.Mouse.cs)
             StateChanged += (s, e) => { Visuals.SetMinimized(WindowState == WindowState.Minimized); _maxBtn?.InvalidateVisual(); _root.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0); };
             Activated += (s, e) => { if ((DateTime.Now - _board.LastScan).TotalSeconds > 20 && !_board.Scanning) _board.RefreshGit(); };
             Closing += (s, e) => CloseDoc();   // unsaved edits in an open document are saved

@@ -129,8 +129,12 @@ namespace Catalyzer.Sdk
         /// <summary>The folder shown (null before the first Navigate).</summary>
         string Current { get; }
         void Navigate(string folder);
-        /// <summary>The host's own places, first on the rail: (name, folder, Segoe glyph).</summary>
-        void SetPlaces(IEnumerable<(string name, string path, string glyph)> places);
+        /// <summary>The host's own places, first on the rail under <paramref name="title"/>: (name, folder, Segoe glyph).</summary>
+        void SetPlaces(IEnumerable<(string name, string path, string glyph)> places, string title = null);
+        /// <summary>Back through the history, or up a folder when there's none (the mouse's back button).</summary>
+        void Back();
+        /// <summary>Forward through the history (the mouse's forward button).</summary>
+        void Forward();
         /// <summary>A chip per file: (text, lit), or null for none.</summary>
         Func<string, (string text, bool lit)?> Opens { set; }
         /// <summary>Extra right-click entries for a path.</summary>

@@ -7,7 +7,7 @@ using Nexus.UI.Wpf;
 
 namespace Catalyzer.Nexus
 {
-    /// <summary>API 8: Nexus Explorer's browser (the kit's NxFileBrowser) inside Atlas, for Codex → DOCUMENTS.</summary>
+    /// <summary>API 8: Nexus Explorer's browser (the kit's NxFileBrowser) inside Atlas, for Codex → FILES.</summary>
     internal sealed class NexusBrowser : IFileBrowser
     {
         public static FileBrowserProvider Provider() => new FileBrowserProvider { Name = "Nexus Explorer", Create = () => new NexusBrowser() };
@@ -24,8 +24,9 @@ namespace Catalyzer.Nexus
         public FrameworkElement View => _b;
         public string Current => _b.Current;
         public void Navigate(string folder) => _b.Navigate(folder);
-        public void SetPlaces(IEnumerable<(string name, string path, string glyph)> places)
+        public void SetPlaces(IEnumerable<(string name, string path, string glyph)> places, string title = null)
         {
+            _b.PlacesTitle = title ?? "PLACES";
             _b.Places.Clear();
             foreach (var p in places) _b.Places.Add(p);
             _b.ApplyLook();
@@ -41,6 +42,9 @@ namespace Catalyzer.Nexus
             _b.Look = new NxFileBrowser.BrowserLook { Ink = ink, Accent = accent, Select = select, Faint = faint, Warn = warn };
             _b.ApplyLook();
         }
+
+        public void Back() => _b.BackOrUp();
+        public void Forward() => _b.Forward();
 
         public void FocusIn() { try { _b.Focus(); } catch { } }
     }

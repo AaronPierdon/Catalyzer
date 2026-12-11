@@ -572,6 +572,14 @@ namespace Catalyzer
     {
         public sealed class Item { public string Text, Glyph, Hint; public Action Click; public bool Separator, Check, Danger; }
         private Popup _pop;
+        private static CzMenu _open;
+        /// <summary>Close the menu that's open, if any (the mouse's back button). False when none was.</summary>
+        public static bool CloseOpen()
+        {
+            var m = _open; _open = null;
+            if (m?._pop == null || !m._pop.IsOpen) return false;
+            m._pop.IsOpen = false; return true;
+        }
         /// <summary>The menu went away (picked, clicked outside, or Esc).</summary>
         public event Action Closed;
         public PlacementMode Placement = PlacementMode.MousePoint;
@@ -610,8 +618,10 @@ namespace Catalyzer
             var shadow = new Border { Child = host, Margin = new Thickness(14) };
             Cz.Glow(host, Cz.T.Accent, 18, 0.35);
             _pop = new Popup { Child = shadow, AllowsTransparency = true, StaysOpen = false, PlacementTarget = anchor, Placement = Placement, PopupAnimation = Cz.Still ? PopupAnimation.None : PopupAnimation.Fade };
-            _pop.Closed += (s, e) => Closed?.Invoke();
+            _pop.Closed += (s, e) => { if (_open == this) _open = null; Closed?.Invoke(); };
+            shadow.PreviewMouseDown += (s, e) => { if (e.ChangedButton is MouseButton.XButton1 or MouseButton.XButton2) { _pop.IsOpen = false; e.Handled = true; } };   // the mouse's side buttons close it
             _pop.IsOpen = true;
+            _open = this;
         }
     }
 }
