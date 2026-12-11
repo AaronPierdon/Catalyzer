@@ -1,4 +1,5 @@
 using System;
+using Catalyzer.Lab;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -131,6 +132,14 @@ namespace Catalyzer
             b.Children.Add(Cz.Mono(ProjectsRoot.ToUpperInvariant(), 11.5, "CzTextBrush").Also(t => { t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 0, 0, 4); }));
             b.Children.Add(Note("Where code lives: every software project here is a card under CODIFIER. Never inside OneDrive."));
             b.Children.Add(LabV2Settings());
+
+            // ---------------- GITHUB (2.17)
+            b.Children.Add(Section("GitHub", LabSettings.Current.SoftwareOnGitHub ? "CODE PROJECTS GO ON GITHUB TOO" : "ONLY WHEN YOU PUBLISH"));
+            b.Children.Add(GitHubSettings());
+
+            // ---------------- THE ATLAS AGENT (2.17)
+            b.Children.Add(Section("Atlas agent", Agent.Alive() ? "RUNNING" : "NOT RUNNING"));
+            b.Children.Add(AgentSettings());
 
             // ---------------- LOCATIONS (2.1.0)
             b.Children.Add(Section("Codex and Warehouse", Prefs.Value.CodexAuto ? "THE CODEX FOLLOWS ITS FOLDER" : "WHERE THEY ARE"));

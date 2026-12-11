@@ -34,6 +34,16 @@ foreach ($proj in Get-ChildItem "$root\plugins" -Recurse -Filter *.csproj) {
 }
 
 # 2. close the running copy (and wait until it has really let go of its files)
+# the Atlas agent (Catalyzer.exe --agent, 2.17) first: asked to stop, it finishes what it's doing (up to ~30 s), then exits
+$agentWas = $false
+try { $ev = [System.Threading.EventWaitHandle]::OpenExisting('Local\Catalyzer.AgentStop'); $agentWas = $true; [void]$ev.Set(); $ev.Dispose() } catch { }
+if ($agentWas) {
+    for ($i = 0; $i -lt 60; $i++) {
+        $m = $null
+        if (-not [System.Threading.Mutex]::TryOpenExisting('Local\Catalyzer.Agent', [ref]$m)) { break }
+        $m.Dispose(); Start-Sleep -Milliseconds 500
+    }
+}
 Get-Process Catalyzer -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }
 Start-Sleep -Milliseconds 800
 Get-Process Catalyzer -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -73,8 +83,13 @@ $size = [int]((Get-ChildItem $dest -Recurse -File | Measure-Object Length -Sum).
    UninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$dest\uninstall.ps1`""; NoModify = 1; NoRepair = 1; EstimatedSize = $size }.GetEnumerator() |
    ForEach-Object { Set-ItemProperty $un -Name $_.Key -Value $_.Value }
 
+# the agent: its Run key points at this copy; it starts again if it was running or is meant to start at sign-in
+$agentAtSignIn = [bool](Get-ItemProperty $run -Name 'Catalyzer.Agent' -ErrorAction SilentlyContinue)
+if ($agentAtSignIn) { Set-ItemProperty $run -Name 'Catalyzer.Agent' -Value "`"$dest\Catalyzer.exe`" --agent" }
+
 Write-Host "Catalyzer $ver installed to $dest"
 if (-not $NoStart) { Start-Process "$dest\Catalyzer.exe" }
+if (-not $NoStart -and ($agentWas -or $agentAtSignIn)) { Start-Process "$dest\Catalyzer.exe" -ArgumentList '--agent' -WindowStyle Hidden }
 }
 catch {
     Write-Host "INSTALL FAILED: $_"

@@ -75,6 +75,10 @@ namespace Catalyzer
         public bool CodexAuto { get; set; }
         /// <summary>2.16: more Codex items, by hand (name, "od:..." or a path).</summary>
         public List<CodexSpot> CodexExtra { get; set; } = new List<CodexSpot>();
+        /// <summary>2.17: projects from Atlas Remote are added to the Lab without asking (by the agent, or this app when no agent runs).</summary>
+        public bool RemoteAutoAdd { get; set; }
+        /// <summary>2.17: the last agent.json "added" count this app has shown.</summary>
+        public int AgentAddedSeen { get; set; }
         /// <summary>2.16: CODEX → FILES's rail as icons.</summary>
         public bool FilesRailSmall { get; set; }
         /// <summary>2.1.0: the sub-tab under each main tab (File Cabinet: ideas / notes / lists; Lab: all or a type id;
@@ -141,6 +145,9 @@ namespace Catalyzer
             }
         }
 
+        /// <summary>Read settings.json again at the next use (the agent: the app may have changed it).</summary>
+        public static void Reload() => _v = null;
+
         public static void Save(Action<PrefsData> edit)
         {
             edit?.Invoke(Value);
@@ -159,8 +166,10 @@ namespace Catalyzer
     /// <summary>%LOCALAPPDATA%\Catalyzer\log.txt (rolls at 1 MB).</summary>
     public static class Log
     {
-        private static readonly string FilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Catalyzer", "log.txt");
+        private static string FilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Catalyzer", "log.txt");
         private static readonly object Gate = new object();
+        /// <summary>Another log file in the same folder (the agent writes agent-log.txt, never the app's).</summary>
+        public static void UseFile(string name) => FilePath = Path.Combine(Path.GetDirectoryName(FilePath), name);
         public static event Action<string> Shown;
         public static void Write(string line, bool show = false)
         {

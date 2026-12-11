@@ -11,7 +11,8 @@ using System.Windows.Threading;
 namespace Catalyzer
 {
     /// <summary>
-    /// Catalyzer.exe [--autostart] [--restart] [--snapshot dir]
+    /// Catalyzer.exe [--autostart] [--restart] [--snapshot dir] [--agent]
+    /// --agent runs the Atlas agent instead (no window; Agent.cs).
     /// One copy runs; starting it again brings that copy forward. --autostart (from the Run key) starts minimized.
     /// --snapshot renders the board in every theme to PNGs and exits (never writes settings).
     /// </summary>
@@ -25,6 +26,7 @@ namespace Catalyzer
         [STAThread]
         public static int Main(string[] args)
         {
+            if (args.Contains("--agent")) return Agent.Run();   // 2.17: the Atlas agent, no window (Agent.cs)
             bool restart = args.Contains("--restart");
             int si = Array.IndexOf(args, "--snapshot");
             string snap = si >= 0 && si + 1 < args.Length ? args[si + 1] : null;
@@ -142,6 +144,12 @@ namespace Catalyzer
             w.SnapshotDialogs(2);
             await System.Threading.Tasks.Task.Delay(900);
             Save(w, Path.Combine(dir, "catalyzer-newproject.png"));
+            w.GitHubSetupForSnapshot();   // 2.17: the GitHub defaults slide-up
+            await System.Threading.Tasks.Task.Delay(1100);
+            Save(w, Path.Combine(dir, "catalyzer-github-setup.png"));
+            w.GitHubSettingsForSnapshot();   // Settings → GitHub and Atlas agent
+            await System.Threading.Tasks.Task.Delay(1200);
+            Save(w, Path.Combine(dir, "catalyzer-settings-github.png"));
             Shutdown();
         }
 

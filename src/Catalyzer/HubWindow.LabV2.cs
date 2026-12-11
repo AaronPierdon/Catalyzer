@@ -214,6 +214,8 @@ namespace Catalyzer
                 if (p.Git.Remote != null) list.Add(new MenuEntry { Text = "Break the GitHub link…", Glyph = "", Hint = "OneDrive and this PC only", Run = () => BreakGitHubDialog(p, it) });
             }
             if (it.IsCode && !IsRepo(p)) list.Add(new MenuEntry { Text = "Get it onto this PC", Glyph = "", Run = () => GetLabProject(it) });
+            list.Add(new MenuEntry { Separator = true });
+            list.Add(new MenuEntry { Text = "Decommission…", Glyph = "\uE7B8", Hint = "to _Scrapped  ·  GitHub archived", Danger = true, Run = () => DecommissionDialog(p, it) });   // HubWindow.Decommission.cs
             return list;
         }
 
@@ -401,7 +403,6 @@ namespace Catalyzer
                 box.Children.Add(Note("Scrapped projects keep their category folders. Catalyzer never deletes them: it suggests a clean-up past 2% of the drive (at least 1 GB), and you delete what you want."));
             }
             var S = LabSettings.Current;
-            box.Children.Add(new CzToggle(S.SoftwareOnGitHub, v => { S.SoftwareOnGitHub = v; SaveLabSettings(); }, "New code projects go on GitHub too") { Margin = new Thickness(0, 8, 0, 4), ToolTip = "OFF BY DEFAULT: ONEDRIVE IS THE TRUTH  //  PUBLISH ANY CODE PROJECT LATER FROM ITS GIT WINDOW" });
             return box;
         }
 

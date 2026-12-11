@@ -73,7 +73,54 @@ namespace Catalyzer
         public static async Task<string> Login()
         {
             using var d = await Call(HttpMethod.Get, "user");
-            return d.RootElement.GetProperty("login").GetString();
+            var login = d.RootElement.GetProperty("login").GetString();
+            try { SignedIn?.Invoke(login); } catch { }
+            return login;
+        }
+
+        /// <summary>2.17: a sign-in worked (any thread). Atlas offers the GitHub defaults the first time.</summary>
+        public static event Action<string> SignedIn;
+
+        /// <summary>2.17: is git signed in to GitHub on this PC? Never shows a sign-in window (GCM_INTERACTIVE=never), 15 s at most.</summary>
+        public static Task<bool> SignedInQuiet() => Task.Run(() =>
+        {
+            try
+            {
+                var psi = new ProcessStartInfo("git", "credential fill") { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
+                psi.Environment["GIT_TERMINAL_PROMPT"] = "0"; psi.Environment["GCM_INTERACTIVE"] = "never";
+                using var p = Process.Start(psi);
+                p.StandardInput.Write("protocol=https\nhost=github.com\n\n"); p.StandardInput.Close();
+                var o = p.StandardOutput.ReadToEndAsync();
+                if (!p.WaitForExit(15000)) { try { p.Kill(true); } catch { } return false; }
+                return o.Result.Split('\n').Any(l => l.Trim().StartsWith("password="));
+            }
+            catch { return false; }
+        });
+
+        /// <summary>2.17: archive a repo (read-only, reversible in its settings). Safe to repeat. Returns its current owner/name.</summary>
+        public static async Task<string> Archive(string fullName)
+        {
+            bool archived;
+            using (var d = await Call(HttpMethod.Get, "repos/" + fullName))
+            {
+                archived = d.RootElement.TryGetProperty("archived", out var a) && a.GetBoolean();
+                fullName = d.RootElement.GetProperty("full_name").GetString();
+            }
+            if (!archived) using (var _ = await Call(new HttpMethod("PATCH"), "repos/" + fullName, new { archived = true })) { }
+            return fullName;
+        }
+
+        /// <summary>2.17: delete a repo with a token that has delete_repo (saved by GitHubKeys), not git's sign-in.</summary>
+        public static async Task DeleteWith(string fullName, string token)
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Delete, "repos/" + fullName);
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            using var res = await Http.SendAsync(req);
+            if (res.IsSuccessStatusCode) return;
+            var text = await res.Content.ReadAsStringAsync();
+            string msg = null;
+            try { using var d = JsonDocument.Parse(text); if (d.RootElement.TryGetProperty("message", out var m)) msg = m.GetString(); } catch { }
+            throw new Exception("GitHub " + (int)res.StatusCode + ": " + (msg ?? res.ReasonPhrase) + ((int)res.StatusCode is 403 or 404 ? "  (THE SAVED TOKEN NEEDS delete_repo)" : ""));
         }
 
         /// <summary>Every repo the account owns or works on, newest push first.</summary>

@@ -109,6 +109,7 @@ namespace Catalyzer
             InitBackups();
             InitLabV2();
             InitRemote();
+            InitGitHubSetup();   // the GitHub defaults slide-up, once (HubWindow.GitHubLab.cs)
             Loaded += (s, e) =>
             {
                 if (Prefs.Offline) return;

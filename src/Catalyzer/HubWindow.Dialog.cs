@@ -37,15 +37,24 @@ namespace Catalyzer
         }
         private Action _dialogEsc;
 
-        /// <summary>Open a dialog. <paramref name="onEsc"/> runs for Esc or a click on the veil (null = they do nothing).</summary>
+        /// <summary>
+        /// Open a dialog. <paramref name="onEsc"/> runs for Esc or a click on the veil (null = they do nothing).
+        /// 2.17: every dialog is a slide-up (MAWP's way, never a popup): a wide glass panel that rises from the bottom edge
+        /// with a lit top line, and sinks away when it closes. Esc, the veil and the mouse's back button work as before.
+        /// </summary>
         private DialogParts Dialog(string title, double width = 620, Action onEsc = null)
         {
             _dialogHost.Children.Clear();
             var veil = new Rectangle { Fill = Brushes.Black, Opacity = 0 };
             _dialogHost.Children.Add(veil);
-            var panel = new Grid { Width = width, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MaxHeight = Math.Max(300, ActualHeight - 80) };
+            double w = Math.Min(Math.Max(width, 760), Math.Max(width, ActualWidth - 96));
+            var panel = new Grid { Width = w, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, MaxHeight = Math.Max(300, ActualHeight * 0.86), Margin = new Thickness(0, 0, 0, 10) };
             var lift = new TranslateTransform(); panel.RenderTransform = lift;
             panel.Children.Add(new Glass { Cut = 14, Solid = true });
+            var edge = new Rectangle { Height = 2, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(18, 0, 18, 0), IsHitTestVisible = false };
+            edge.SetResourceReference(Shape.FillProperty, "CzAccentBrush");
+            Cz.Glow(edge, Cz.T.Accent, 14, 0.9);
+            panel.Children.Add(edge);
             Cz.Glow(panel, Cz.T.Accent, 30, 0.35);
             var outer = new Grid { Margin = new Thickness(28, 24, 28, 22) };
             outer.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -68,8 +77,9 @@ namespace Catalyzer
             {
                 _dialogEsc = null;
                 if (Cz.Still) { _dialogHost.Visibility = Visibility.Collapsed; return; }
-                var a = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(160));
+                var a = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(200));
                 a.Completed += (s, e) => { _dialogHost.Visibility = Visibility.Collapsed; _dialogHost.BeginAnimation(OpacityProperty, null); _dialogHost.Opacity = 1; };
+                lift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, Math.Max(120, panel.ActualHeight * 0.6), TimeSpan.FromMilliseconds(200)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } });
                 _dialogHost.BeginAnimation(OpacityProperty, a);
             };
             _dialogEsc = onEsc;
@@ -78,7 +88,7 @@ namespace Catalyzer
             if (Cz.Still) { veil.Opacity = 0.55; return parts; }
             veil.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 0.55, TimeSpan.FromMilliseconds(220)));
             panel.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260)));
-            lift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(16, 0, TimeSpan.FromMilliseconds(320)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            lift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(Math.Max(260, ActualHeight * 0.5), 0, TimeSpan.FromMilliseconds(380)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
             return parts;
         }
 

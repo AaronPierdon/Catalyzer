@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
@@ -231,6 +232,23 @@ namespace Catalyzer
             if (GitHubOpen) GhRefresh();
         }
 
+        /// <summary>A new GitHub repo for a project on this PC, its remote, and a push (2.17: shared by PUBLISH and "publish the rest").</summary>
+        private static async Task<GitHub.Repo> PublishCore(Project p, string n, bool priv, Action<string> step)
+        {
+            step?.Invoke("CREATING " + n.ToUpperInvariant() + " ON GITHUB...");
+            var r = await GitHub.Create(n, p.Description, priv);
+            step?.Invoke("ADDING THE REMOTE...");
+            var a = await GitHub.Git(p.Folder, "remote add origin \"" + r.CloneUrl + "\"");
+            if (a.code != 0) throw new Exception(GitHub.First(a.output));
+            step?.Invoke("PUSHING...");
+            // a OneDrive project stays a OneDrive project: GitHub is only where it's shared (no -u, the vault stays upstream)
+            var up = await GitHub.Git(p.Folder, "rev-parse --abbrev-ref --symbolic-full-name @{u}");
+            bool vault = up.code == 0 && up.output.Trim().StartsWith(Lab.Vault.Remote + "/");
+            var ps = await GitHub.Git(p.Folder, "push --follow-tags " + (vault ? "" : "-u ") + "origin HEAD", 300000);
+            if (ps.code != 0) throw new Exception(GitHub.First(ps.output));
+            return r;
+        }
+
         /// <summary>PUBLISH: a new GitHub repo (private unless you say otherwise) for a local-only project, then push.</summary>
         private void Publish(Project p)
         {
@@ -252,16 +270,7 @@ namespace Catalyzer
                 go.IsEnabled = false; st.Visibility = Visibility.Visible; set("CREATING " + n.ToUpperInvariant() + " ON GITHUB...", Tone.Select, true);
                 try
                 {
-                    var r = await GitHub.Create(n, p.Description, priv);
-                    set("ADDING THE REMOTE...", Tone.Select, true);
-                    var a = await GitHub.Git(p.Folder, "remote add origin \"" + r.CloneUrl + "\"");
-                    if (a.code != 0) throw new Exception(GitHub.First(a.output));
-                    set("PUSHING...", Tone.Select, true);
-                    // a OneDrive project stays a OneDrive project: GitHub is only where it's shared (no -u, the vault stays upstream)
-                    var up = await GitHub.Git(p.Folder, "rev-parse --abbrev-ref --symbolic-full-name @{u}");
-                    bool vault = up.code == 0 && up.output.Trim().StartsWith(Lab.Vault.Remote + "/");
-                    var ps = await GitHub.Git(p.Folder, "push --follow-tags " + (vault ? "" : "-u ") + "origin HEAD", 300000);
-                    if (ps.code != 0) throw new Exception(GitHub.First(ps.output));
+                    var r = await PublishCore(p, n, priv, s => set(s, Tone.Select, true));
                     set("PUBLISHED  //  " + r.HtmlUrl.ToUpperInvariant(), Tone.Ok, false);
                     Log.Write("published " + p.Name + " to " + r.HtmlUrl, show: true);
                     await Projects.LoadGit(p); _board.Touch(p);

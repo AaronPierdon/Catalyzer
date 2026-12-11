@@ -53,9 +53,11 @@ namespace Catalyzer
                 int n = InboxNew;
                 if (_inboxSeen >= 0 && n > _inboxSeen) { Say("REMOTE INBOX  //  " + (n - _inboxSeen) + " NEW PROJECT(S) WAITING"); Log.Write("remote inbox: " + n + " waiting", show: true); }
                 _inboxSeen = n;
+                if (await StandInAutoAdd(url)) _inbox = await Task.Run(() => RemoteInbox.Look(url));   // no agent running: this app adds them
             }
             catch (Exception ex) { _inboxErr = ex.Message; if (loud) Say("REMOTE INBOX: " + ex.Message.ToUpperInvariant()); Log.Write("remote inbox: " + ex.Message); }
             finally { _inboxBusy = false; }
+            try { AgentNews(); } catch (Exception ex) { Log.Write("agent news: " + ex.Message); }
             BuildTabBar();
             if (Tab == "atlas" || (Tab == "lab" && LabSub == "remote")) BuildPane();
         }
@@ -172,7 +174,8 @@ namespace Catalyzer
         {
             var lab = LabNow.Local();
             if (lab == null || !Directory.Exists(lab)) { Drawer(true); Say("SET THE LAB FOLDER FIRST  //  SETTINGS → THE LAB"); return; }
-            var p = new RemoteInbox.AddPlan { Name = RemoteInbox.SuggestName(e.Title), Category = e.Category, Description = e.Description, Group = _groups.Concat(Groups()).FirstOrDefault(g => string.Equals(g.Name, e.Group, StringComparison.OrdinalIgnoreCase) || g.Id == e.Group)?.Id, Private = true };
+            var p = new RemoteInbox.AddPlan { Name = RemoteInbox.SuggestName(e.Title), Category = e.Category, Description = e.Description, Group = _groups.Concat(Groups()).FirstOrDefault(g => string.Equals(g.Name, e.Group, StringComparison.OrdinalIgnoreCase) || g.Id == e.Group)?.Id, Private = LabSettings.Current.PrivateRepos };
+            p.GitHub = string.Equals(e.Category, "software", StringComparison.OrdinalIgnoreCase) && LabSettings.Current.SoftwareOnGitHub && LabSettings.Current.PhoneOnGitHub;   // 2.17: Settings → GitHub
             var d = Dialog("Add " + e.Title + " to The Lab", 660, onEsc: null);
             d.Body.Children.Add(Para("Started remotely" + (e.When is DateTime w ? " " + Ago(w) : "") + ". It becomes a Lab project: its code on this PC, its whole history in OneDrive. GitHub only if you tick it.", 13.5));
             d.Body.Children.Add(Caption("name (its folder: letters, digits, . _ -)"));
