@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/plugins/">
+    <Project Path="plugins/Atlas.Helpers/Atlas.Helpers.csproj" />
+    <Project Path="plugins/Atlas.Link/Atlas.Link.csproj" />
+    <Project Path="plugins/Atlas.Nexus/Atlas.Nexus.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Atlas.Sdk/Atlas.Sdk.csproj" />
+    <Project Path="src/Atlas/Atlas.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Atlas.Tests/Atlas.Tests.csproj" />
+  </Folder>
+</Solution>

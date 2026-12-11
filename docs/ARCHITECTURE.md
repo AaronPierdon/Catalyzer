@@ -1,6 +1,6 @@
-# ARCHITECTURE — Catalyzer
+# ARCHITECTURE — Atlas
 
-The inventory and the reasons: what Catalyzer is built from and why each piece was chosen. What it does for the
+The inventory and the reasons: what Atlas is built from and why each piece was chosen. What it does for the
 user is in [SUMMARY.md](SUMMARY.md). Contracts other code depends on are in `design/`: the link
 ([LINK](design/LINK.md)), `catalyzer.json` ([MANIFEST](design/MANIFEST.md)) and the plugin API
 ([PLUGINS](design/PLUGINS.md)).
@@ -13,23 +13,23 @@ user is in [SUMMARY.md](SUMMARY.md). Contracts other code depends on are in `des
 | Tray | Windows Forms `NotifyIcon` only | WPF has no tray icon; the menu itself is our glass `CzMenu` |
 | Git | hidden `git.exe` processes | uses Aaron's real git config and Git Credential Manager, behaves exactly like his terminal, no native library to ship |
 | GitHub | REST through `HttpClient`, the token borrowed from Git Credential Manager per request | no `gh` dependency and no stored secret: the key is never written or logged |
-| Running things | Windows PowerShell 5.1, hidden, in a Job object (kill-on-close) | ships with Windows; the job guarantees nothing outlives Catalyzer |
+| Running things | Windows PowerShell 5.1, hidden, in a Job object (kill-on-close) | ships with Windows; the job guarantees nothing outlives Atlas |
 | Settings / JSON | `System.Text.Json` | built in; settings are written atomically (temp file + move) and read tolerantly |
 | OneDrive | MSAL.NET (system browser, `http://localhost`), Microsoft Graph over `HttpClient` | Microsoft's own sign-in library and its standard desktop flow; plain HTTP for the few Graph calls instead of the large Graph SDK |
-| Extensibility | plugins: .dlls loaded into the default context against `Catalyzer.Sdk` | simple and fast; the cost (no unloading, so plugin on/off needs a restart) is accepted |
+| Extensibility | plugins: .dlls loaded into the default context against `Atlas.Sdk` | simple and fast; the cost (no unloading, so plugin on/off needs a restart) is accepted |
 
 ## Parts
 | Part | Folder / project | Owns |
 |---|---|---|
-| **App** | `src/Catalyzer` | window, board, cards, drawers (settings, notes, feed, GitHub), dialogs (welcome, new project, cleanup), theme layer, tray, plugin host |
-| **The Lab** | `src/Catalyzer/Lab/` + `HubWindow.Lab.cs`, `HubWindow.LabV2.cs`, `HubWindow.NewProject.cs` | The Lab (spec `docs/design/LAB.md`): layout, project markers, Add to The Lab, the history bundle as a git remote, New Lab / code project, OneDrive sign-in |
-| **Tests** | `tests/Catalyzer.Tests` | xUnit against throwaway folders and bare repos: The Lab (layout, add, new, break, GET), two PCs sharing a bundle, New code project, manifests, names |
-| **SDK** | `src/Catalyzer.Sdk` | the plugin API (API 5): themes, card actions and badges, project sources, background work, feeds, plugin settings. Add-only |
-| **NexusPlugin** | `plugins/Catalyzer.Nexus` | the live Nexus theme (through `NexusPublicApi`) and the NEXUS button |
-| **LinkPlugin** | `plugins/Catalyzer.Link` | LINK per card: a hidden Windows terminal through a mailbox in the repo |
-| **HelpersPlugin** | `plugins/Catalyzer.Helpers` | a project's long-running scripts (`helpers` in `catalyzer.json`) |
-| **Principles** | `principles/` | the Catalyzer Development Principles and the templates New code project copies. Docs only, versioned in `principles/VERSION` |
-| **tools** | `tools/` | `install.ps1` (Release → `%LOCALAPPDATA%\Programs\Catalyzer`, principles bundled), `uninstall.ps1`, `snap.ps1` |
+| **App** | `src/Atlas` | window, board, cards, drawers (settings, notes, feed, GitHub), dialogs (welcome, new project, cleanup), theme layer, tray, plugin host |
+| **The Lab** | `src/Atlas/Lab/` + `HubWindow.Lab.cs`, `HubWindow.LabV2.cs`, `HubWindow.NewProject.cs` | The Lab (spec `docs/design/LAB.md`): layout, project markers, Add to The Lab, the history bundle as a git remote, New Lab / code project, OneDrive sign-in |
+| **Tests** | `tests/Atlas.Tests` | xUnit against throwaway folders and bare repos: The Lab (layout, add, new, break, GET), two PCs sharing a bundle, New code project, manifests, names |
+| **SDK** | `src/Atlas.Sdk` | the plugin API (API 5): themes, card actions and badges, project sources, background work, feeds, plugin settings. Add-only |
+| **NexusPlugin** | `plugins/Atlas.Nexus` | the live Nexus theme (through `NexusPublicApi`) and the NEXUS button |
+| **LinkPlugin** | `plugins/Atlas.Link` | LINK per card: a hidden Windows terminal through a mailbox in the repo |
+| **HelpersPlugin** | `plugins/Atlas.Helpers` | a project's long-running scripts (`helpers` in `catalyzer.json`) |
+| **Principles** | `principles/` | the Atlas Development Principles and the templates New code project copies. Docs only, versioned in `principles/VERSION` |
+| **tools** | `tools/` | `install.ps1` (Release → `%LOCALAPPDATA%\Programs\Atlas`, principles bundled), `uninstall.ps1`, `snap.ps1` |
 
 The app never references a plugin or Nexus. Plugins only see the SDK.
 
@@ -44,7 +44,7 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 ## Main classes
 | Class | File | What it's for |
 |---|---|---|
-| `App` | `src/Catalyzer/App.cs` | start-up, single instance, `--snapshot`, `--autostart` |
+| `App` | `src/Atlas/App.cs` | start-up, single instance, `--snapshot`, `--autostart` |
 | `Board` | `Board.cs` | the project list, rescans, the folder watcher |
 | `Projects` | `Projects.cs` | finding projects, reading `catalyzer.json`, reading git |
 | `ProjectCard` | `ProjectCard.cs` | one card: header, git line, activity, badges, buttons |
@@ -58,7 +58,7 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 | `HubWindow.Update` | `HubWindow.Update.cs` | the UPDATE chip: repo version vs running version, runs `tools\install.ps1 -Log` hidden |
 | `GitHub` | `GitHub.cs` | GitHub REST (repos, create, `Has`, retire) and hidden git for clone / push |
 | `LabTypes` | `Lab/LabTypes.cs` | the project types (= flat category folders) and their starter folders; name rules, ids (slugs) |
-| `LabManifest` | `Lab/LabManifest.cs` | Catalyzer's keys in a repo's `catalyzer.json` (id, type, code): edit atomically keeping other keys |
+| `LabManifest` | `Lab/LabManifest.cs` | Atlas's keys in a repo's `catalyzer.json` (id, type, code): edit atomically keeping other keys |
 | `OneDrive` | `Lab/OneDrive.cs` | MSAL sign-in, Graph item by path (is the Lab folder in the cloud), local ↔ OneDrive paths |
 | `LabCreate`, `LabRoot` | `Lab/LabCreate.cs` | New code project without UI: checks, templates, first commit, GitHub if asked; `LabRoot` = the Lab folder's place in OneDrive |
 | `LabV2` | `Lab/LabV2.cs` | The Lab: layout (`Ensure`), the `_Catalyzer\catalyzer.json` marker, `Scan` of Projects\, `AddRepo`, `NewProject`, `Zip`, `BreakGitHub`, `Get`, `ScrappedSize` |
@@ -67,7 +67,7 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 | `Locations` | `Cabinet/Locations.cs` | where Ideas, Notes, Lists and The Warehouse are (`od:` OneDrive-relative or absolute; defaults next to The Lab) |
 | `CabinetFiles` | `Cabinet/CabinetFiles.cs` | one .md per idea / note: YAML header, atomic write + read-back, safe and free names, `List` of a folder, `Backup` (one checked zip into `⧌ Backups`) |
 | `Marks` | `Cabinet/Marks.cs` | folder marks (`⌬` `↑` `↓` `▤` `⧌`, from Settings; old marks, bracketed or not, stay skipped) and `Skip` (also `_` and `.`), used by The Lab and the Warehouse |
-| `GoogleTasks` | `Cabinet/GoogleTasks.cs` | OAuth for installed apps (loopback + PKCE, refresh token DPAPI-encrypted in `%LOCALAPPDATA%\Catalyzer\google.token`), lists, tasks, complete; `Import` (save, read back, then complete; dedup by task id) |
+| `GoogleTasks` | `Cabinet/GoogleTasks.cs` | OAuth for installed apps (loopback + PKCE, refresh token DPAPI-encrypted in `%LOCALAPPDATA%\Atlas\google.token`), lists, tasks, complete; `Import` (save, read back, then complete; dedup by task id) |
 | `Titles` | `Cabinet/Titles.cs` | the title rule (`Clean`: 1–4 words, ≤ 30 characters), the prompt, `Name` through any `IChatClient` (Microsoft.Extensions.AI), `Fallback` |
 | `Lists` | `Cabinet/Lists.cs` | lists (.md checkboxes) and columnar lists (RFC 4180 CSV, UTF-8 with BOM, style file keyed by header), `All` (sub-folders as groups), `RepairStyles`, atomic read-back writes |
 | `Sheets` | `Data/Sheets.cs` | **shared** column-data model for any module: CSV + style or .xlsx (ClosedXML): open (values, formulas, styles), `SetCell` / `AddRow` (formulas carried down) / `DeleteRow`, backup before the first .xlsx change, read-only when parts would be lost, `ExportXlsx` |
@@ -79,13 +79,13 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 | `LocalAi` | `Cabinet/LocalAi.cs` | Ollama on 127.0.0.1 as an `IChatClient` (thinking off), `Check`, `SetUp` (winget install, start, pull with progress) |
 | `HubWindow.Cabinet` | `HubWindow.Cabinet.cs` | the FILE CABINET and WAREHOUSE panes, NEW IDEA / NOTE, FROM GOOGLE TASKS, Settings → locations and Google Tasks |
 | `HubWindow.Lab` | `HubWindow.Lab.cs` | OneDrive sign-in, choosing the Lab folder, the LAB button, Settings → The Lab's setup, the welcome's step 3 |
-| `HubWindow.UpdateTray` | `HubWindow.UpdateTray.cs` | updates in the tray: `PendingUpdates` (installed apps whose repo version is newer, then Catalyzer), the dot icon, the notice, UPDATE ALL (apps, then Catalyzer via `AfterInstall`) |
+| `HubWindow.UpdateTray` | `HubWindow.UpdateTray.cs` | updates in the tray: `PendingUpdates` (installed apps whose repo version is newer, then Atlas), the dot icon, the notice, UPDATE ALL (apps, then Atlas via `AfterInstall`) |
 | `HubWindow.LabV2` | `HubWindow.LabV2.cs` | the LAB / CODE tabs and filter, the LAB chip and menu, Add to The Lab, Break the GitHub link, GET, New Lab project, `AutoSync` |
-| `PluginHost` | `Plugins.cs` | loads plugins, implements `ICatalyzerHost` |
+| `PluginHost` | `Plugins.cs` | loads plugins, implements `IAtlasHost` |
 | `ThemeService`, `Cz` | `Theme.cs`, `Controls.cs` | theme roles as `Cz*` resources; the drawn controls (Glass, CzButton, Chip, CzMenu…) |
 | `Prefs`, `Log` | `Prefs.cs` | settings.json; the log (rolls at 1 MB) |
-| `LinkPlugin`, `Link` | `plugins/Catalyzer.Link/LinkPlugin.cs` | the link: mailbox, queue, runner, feed |
-| `HelpersPlugin` | `plugins/Catalyzer.Helpers/HelpersPlugin.cs` | helpers: start, stop, restart, logs, trust |
+| `LinkPlugin`, `Link` | `plugins/Atlas.Link/LinkPlugin.cs` | the link: mailbox, queue, runner, feed |
+| `HelpersPlugin` | `plugins/Atlas.Helpers/HelpersPlugin.cs` | helpers: start, stop, restart, logs, trust |
 
 ## How the main flows work
 ### Start-up
@@ -147,10 +147,10 @@ The app never references a plugin or Nexus. Plugins only see the SDK.
 5. Another PC: `LabV2Source` lists a code project whose repo isn't in the source folder as a Lab card; GET =
    `Vault.Get` (clone the bundle, rename `origin` to `vault`, track it).
 
-### Updating Catalyzer
-`CheckUpdate` (whenever the Catalyzer repo is re-read) compares `<Version>` in `src/Catalyzer/Catalyzer.csproj` with
-the running assembly. UPDATE runs `tools\install.ps1 -Log %LOCALAPPDATA%\Catalyzer\update.log` hidden: it builds
-into `_devSpace\publish` first, then closes Catalyzer, copies on top, and starts the new copy (or the old one again
+### Updating Atlas
+`CheckUpdate` (whenever the Atlas repo is re-read) compares `<Version>` in `src/Atlas/Atlas.csproj` with
+the running assembly. UPDATE runs `tools\install.ps1 -Log %LOCALAPPDATA%\Atlas\update.log` hidden: it builds
+into `_devSpace\publish` first, then closes Atlas, copies on top, and starts the new copy (or the old one again
 if a later step failed). If the script exits while this copy still runs, the build failed and the chip says so.
 
 ### LINK
@@ -170,15 +170,15 @@ if a later step failed). If the script exits while this copy still runs, the bui
 ```
 source\repos\*  --scan-->  Project (+ catalyzer.json)  --git.exe-->  GitState  -->  ProjectCard
       | docs\NOTES.md  <--Notes-->  notes drawer --SYNC--> git commit/pull/push      | badges (notes, link, helpers)
-      |        \--watcher--> NotesCache --> %LOCALAPPDATA%\Catalyzer\notes-cache\<project>\
+      |        \--watcher--> NotesCache --> %LOCALAPPDATA%\Atlas\notes-cache\<project>\
       | .catalyzer\link\in\*.ps1  --LinkPlugin-->  powershell (hidden, job)  --> out\*.log/.done --> feed
 plugins\*\*.dll  --PluginHost-->  themes · actions · badges · sources · background work · feeds
 ```
 Where each store lives is in [SUMMARY → Where its data lives](SUMMARY.md#where-its-data-lives).
 
 ## Decisions and patterns
-- **Repos are the source of truth; Catalyzer keeps no database.** Everything it shows is read from the folder,
-  git and `catalyzer.json`, so a chat and Catalyzer always agree.
+- **Repos are the source of truth; Atlas keeps no database.** Everything it shows is read from the folder,
+  git and `catalyzer.json`, so a chat and Atlas always agree.
 - **The link is a file mailbox, not a server.** Nothing listens on a port; a chat already sees the repo folder, so
   that's the channel. Requests that arrived with a pull or clone (tracked by git) are refused.
 - **Notes sync touches NOTES.md only.** It never pushes a chat's unpushed work and never pulls code; anything else
@@ -191,13 +191,13 @@ Where each store lives is in [SUMMARY → Where its data lives](SUMMARY.md#where
   merge or rebase in progress, a detached HEAD or a deleted branch stop it (Visual Studio's Git window or a chat).
 - **Every git action re-reads first.** The chip can be minutes old; `Pull` and `Push` fetch and re-check before they
   touch anything, so a stale button can't do something unsafe.
-- **Updates build before they close.** A broken build never takes Catalyzer (or any app) away. The same install
+- **Updates build before they close.** A broken build never takes Atlas (or any app) away. The same install
   contract (principles 07) covers every app, so one chip and one code path update all of them; installs run as their
-  own process, outside Catalyzer's job, so they survive Catalyzer restarting.
+  own process, outside Atlas's job, so they survive Atlas restarting.
 - **The project folder carries everything.** Marker, history bundle, doc copies and zips sit in the project's own
   `_Catalyzer` folder, so a project folder copied by hand is still a whole project. The board learns The Lab from one
   scan of `Projects\` per rescan (`LabV2Source`), cached for the chips and tabs. A code project is linked to its repo
-  by the repo's folder name (`repo` in the marker), the same on every PC; Catalyzer keeps no index or database.
+  by the repo's folder name (`repo` in the marker), the same on every PC; Atlas keeps no index or database.
 - **Nothing enters The Lab on its own.** No bulk import, no backup of every repo, no folder watcher that moves things:
   a repo or project goes in only when Aaron adds or makes it (spec rule 1).
 - **The vault is a git remote.** git fetches straight from a bundle file, so a Lab repo's `vault` remote points at its
@@ -205,11 +205,11 @@ Where each store lives is in [SUMMARY → Where its data lives](SUMMARY.md#where
   and GitHub alike, and only PUSH differs. A bundle is one finished file, so OneDrive syncs it safely; git's live files
   never enter OneDrive. It's built in %TEMP%, verified, then moved over the old one, and never replaced by a history
   that's missing any of its heads (`Vault.Missing`): two PCs share one file, and a stale PC must not erase the
-  other's work. A plain `git push` can't write a bundle, so chats push to GitHub only and Catalyzer saves to OneDrive
+  other's work. A plain `git push` can't write a bundle, so chats push to GitHub only and Atlas saves to OneDrive
   (principles 05 rule 11). Known gaps: the remote URL is a path on this PC, so a Lab folder moved by hand breaks it
   until it's added again; OneDrive may still be downloading the other PC's newest bundle (a push then waits).
 - **The Lab folder is a synced folder.** Settings store it relative to the OneDrive root, so it works on any PC; the
-  local root comes from the OneDrive client's registry entry. Catalyzer works in the synced copy; sign-in only checks
+  local root comes from the OneDrive client's registry entry. Atlas works in the synced copy; sign-in only checks
   the folder is in the cloud.
 - **Tokens never touch settings or logs.** MSAL's cache is DPAPI-encrypted per Windows user; settings keep only the
   account name for display.
@@ -229,8 +229,8 @@ Where each store lives is in [SUMMARY → Where its data lives](SUMMARY.md#where
 - **The look:** themes in `Theme.cs`, drawn controls in `Controls.cs`.
 - **A setting:** `Prefs.cs` (data) + `HubWindow.Settings.cs` (its row).
 - **A card button:** a project's own go in its `catalyzer.json`; global ones in a plugin's `AddAction`.
-- **A new plugin:** copy `plugins/Catalyzer.Helpers`; see [design/PLUGINS.md](design/PLUGINS.md).
-- **What a chat reads about the link:** `plugins/Catalyzer.Link/Assets/README.md` (written into every linked repo).
+- **A new plugin:** copy `plugins/Atlas.Helpers`; see [design/PLUGINS.md](design/PLUGINS.md).
+- **What a chat reads about the link:** `plugins/Atlas.Link/Assets/README.md` (written into every linked repo).
 
 ## Outside connections
 - **GitHub:** git remotes and REST, with Aaron's credentials from Git Credential Manager.
@@ -241,15 +241,15 @@ Where each store lives is in [SUMMARY → Where its data lives](SUMMARY.md#where
 
 ## File browsers (SDK API 8)
 
-A plugin can add a file browser with `ICatalyzerHost.AddFileBrowser(plugin, FileBrowserProvider)`; `PluginHost.Browser` is the newest. `IFileBrowser` exposes `View`, `Navigate`, `SetPlaces` (with a section title, "ATLAS"), `Back` / `Forward`, `Opens` (label per file), `Menu` (extra right-click items), `SetLook` and the events Opened/Navigated/Notice. The app never references Nexus: the Catalyzer.Nexus plugin wraps Nexus.Kit's `NxFileBrowser` (NexusBrowser.cs). `DocEditorProvider.PopOut` (API 8) opens a file in the editor's own window (Glyph). CODEX → FILES (HubWindow.Documents.cs; Atlas's own list without the plugin) hosts the browser in a layer under the doc layer, so an opened document covers it.
+A plugin can add a file browser with `IAtlasHost.AddFileBrowser(plugin, FileBrowserProvider)`; `PluginHost.Browser` is the newest. `IFileBrowser` exposes `View`, `Navigate`, `SetPlaces` (with a section title, "ATLAS"), `Back` / `Forward`, `Opens` (label per file), `Menu` (extra right-click items), `SetLook` and the events Opened/Navigated/Notice. The app never references Nexus: the Atlas.Nexus plugin wraps Nexus.Kit's `NxFileBrowser` (NexusBrowser.cs). `DocEditorProvider.PopOut` (API 8) opens a file in the editor's own window (Glyph). CODEX → FILES (HubWindow.Documents.cs; Atlas's own list without the plugin) hosts the browser in a layer under the doc layer, so an opened document covers it.
 
 ## The Codex's items (2.16)
 
-`HubWindow.Codex.cs`. `Prefs.CodexFolder` (stored like places: `od:` inside OneDrive), `CodexAuto`, `CodexExtra`. `PlacePath` is the one place that resolves Ideas / Notes / Lists / Files: in "as is" mode they are the Codex folder's folders by name (`CodexChild`, marks ignored) and Files is the Codex folder; by hand they come from `Places`, Files defaulting to the Codex folder. `CodexItems()` feeds FILES's cards and the browser's ATLAS rail. IFileBrowser (API 8) also has `SetRail`, `RailCollapsed`/`RailToggled`, `Home`, `CanBack`, `AddMenu`/`RemoveMenu` (Atlas adds "atlas": Open in Atlas / a Glyph window, Open in Catalyzer for anything in a Lab project, Add to the Codex).
+`HubWindow.Codex.cs`. `Prefs.CodexFolder` (stored like places: `od:` inside OneDrive), `CodexAuto`, `CodexExtra`. `PlacePath` is the one place that resolves Ideas / Notes / Lists / Files: in "as is" mode they are the Codex folder's folders by name (`CodexChild`, marks ignored) and Files is the Codex folder; by hand they come from `Places`, Files defaulting to the Codex folder. `CodexItems()` feeds FILES's cards and the browser's ATLAS rail. IFileBrowser (API 8) also has `SetRail`, `RailCollapsed`/`RailToggled`, `Home`, `CanBack`, `AddMenu`/`RemoveMenu` (Atlas adds "atlas": Open in Atlas / a Glyph window, Open in Atlas for anything in a Lab project, Add to the Codex).
 
 ## The Atlas agent and GitHub cleanup (2.17)
 
-- `Agent.cs`: `Catalyzer.exe --agent` (Main hands off before any WPF starts). Mutex `Local\Catalyzer.Agent` (one per user), stop event `Local\Catalyzer.AgentStop` (the app's STOP IT and install.ps1 set it; the agent finishes its tick and exits). HKCU Run value `Catalyzer.Agent` = start at sign-in. Each tick: `Prefs.Reload()`, `RemoteInbox.Look`, `PruneDiscarded`, and with `Prefs.RemoteAutoAdd` `Agent.AutoAdd` (the same `RemoteInbox.Add` as ADD TO LAB, plan from the entry + `LabSettings`). It writes only `%LOCALAPPDATA%\Catalyzer\agent.json` (pid, at, waiting, added[], addedCount, error) and `agent-log.txt`; the app's `AgentNews` turns new `addedCount` into a toast + rescan. Without an agent, the app's 3-minute inbox check calls `AutoAdd` itself (`StandInAutoAdd`); the inbox's atomic claim keeps it to one adder. GCM_INTERACTIVE=never in the agent: no sign-in windows from background work.
+- `Agent.cs`: `Atlas.exe --agent` (Main hands off before any WPF starts). Mutex `Local\Atlas.Agent` (one per user), stop event `Local\Atlas.AgentStop` (the app's STOP IT and install.ps1 set it; the agent finishes its tick and exits). HKCU Run value `Atlas.Agent` = start at sign-in. Each tick: `Prefs.Reload()`, `RemoteInbox.Look`, `PruneDiscarded`, and with `Prefs.RemoteAutoAdd` `Agent.AutoAdd` (the same `RemoteInbox.Add` as ADD TO LAB, plan from the entry + `LabSettings`). It writes only `%LOCALAPPDATA%\Atlas\agent.json` (pid, at, waiting, added[], addedCount, error) and `agent-log.txt`; the app's `AgentNews` turns new `addedCount` into a toast + rescan. Without an agent, the app's 3-minute inbox check calls `AutoAdd` itself (`StandInAutoAdd`); the inbox's atomic claim keeps it to one adder. GCM_INTERACTIVE=never in the agent: no sign-in windows from background work.
 - `LabSettings`: `SoftwareOnGitHub`, `PhoneOnGitHub`, `PrivateRepos`, `OnDecommission` (ask / delete / archive / never), `GitHubSetupDone`. `HubWindow.GitHubLab.cs`: the first-sign-in slide-up (`GitHub.SignedIn` event, or `GitHub.SignedInQuiet()` 25 s after start), Settings → GitHub, PUBLISH THE REST (`PublishCore`, shared with PUBLISH).
-- `HubWindow.Decommission.cs` + `Lab/GitHubCleanup.cs`: sync → `MoveToScrapped` (same path under _Scrapped; the local repo's vault remote follows the bundle) → `GitHub.Archive` → delete per `OnDecommission` only if `BackupHasEverything(bundle, remote)` (a temp bare repo fetches the bundle; every refs/heads and refs/tags SHA from `ls-remote` must exist in it) → `GitHub.DeleteWith(full, token)` with the delete_repo token from `GitHubKeys` (Credential Manager, generic `Catalyzer/GitHub delete`), then the local `origin` is removed.
+- `HubWindow.Decommission.cs` + `Lab/GitHubCleanup.cs`: sync → `MoveToScrapped` (same path under _Scrapped; the local repo's vault remote follows the bundle) → `GitHub.Archive` → delete per `OnDecommission` only if `BackupHasEverything(bundle, remote)` (a temp bare repo fetches the bundle; every refs/heads and refs/tags SHA from `ls-remote` must exist in it) → `GitHub.DeleteWith(full, token)` with the delete_repo token from `GitHubKeys` (Credential Manager, generic `Atlas/GitHub delete`), then the local `origin` is removed.
 - `Dialog(...)` is a slide-up (bottom-anchored, lit top edge, rises in and sinks out); everything that used it (NEW PROJECT, PUBLISH, inbox ADD, groups, the update prompt) changed with it.

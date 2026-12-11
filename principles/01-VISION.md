@@ -21,15 +21,15 @@ Beautiful and cool is a requirement, not a polish pass. But these are tools Aaro
 | **Nexus** | the Windows shell: bar, Start, Command Center, Explorer, Tasks, wallpaper, groups, InputShare |
 | **Nexus kit** | today's WPF implementation of the look (02), plus the Nexus API (theme, visual settings, energy) Nexus apps subscribe to |
 | **MAWP** | the cornerstone media player and archive (music now; video, photos, e-reader later) |
-| **The Lab** (was Catalyzer) | the project hub for everything Aaron makes (software, music, stories, video, physical builds, business), in OneDrive (files, and every repo's history in the vault; GitHub only for publishing); **Catalyzer** is its repo / GitHub component (every repo on glass, its notes, the link, new projects); home of these principles |
+| **The Lab** (was Atlas) | the project hub for everything Aaron makes (software, music, stories, video, physical builds, business), in OneDrive (files, and every repo's history in the vault; GitHub only for publishing); **Atlas** is its repo / GitHub component (every repo on glass, its notes, the link, new projects); home of these principles |
 | **Everything else** | utilities and apps, adopting the kit and these principles one by one |
 
 ## Everything is an asset (Aaron, 2026-12-01)
-Aaron loves organising, and that's a strength to build on. Catalyzer is growing from *idea → project → product* into
+Aaron loves organising, and that's a strength to build on. Atlas is growing from *idea → project → product* into
 an **asset manager**: files, documents, ideas, notes, lists, media, projects and products are all assets, kept as
 plain files in plain folders (The File Cabinet, The Lab, The Warehouse). The File Cabinet's parts stay a module of
 their own (`Cabinet/`, its own settings and tests, no Lab dependencies) so they can become their own app, or
-Catalyzer can be renamed and refactored around them, without moving a single file.
+Atlas can be renamed and refactored around them, without moving a single file.
 
 ## Principles
 1. **One look, everywhere.** Every app reads the same theme and visual settings. Change the theme once and
@@ -41,7 +41,7 @@ Catalyzer can be renamed and refactored around them, without moving a single fil
 4. **Energy is a dial.** One setting scales all motion, from nearly still to full show. Performance tiers keep it
    cheap; hidden things stop animating.
 5. **Our own UI, never stock dialogs.** Confirmations, progress, pickers and menus are ours, in the same look.
-6. **Extensible, not hardwired.** Apps expose small, stable APIs and plugin points. Integrations (Nexus ↔ Catalyzer,
+6. **Extensible, not hardwired.** Apps expose small, stable APIs and plugin points. Integrations (Nexus ↔ Atlas,
    themes, repos) live in plugins, not in base code.
 7. **Many devices, one system.** Settings sync, data is shared where it should be, installs are one step.
 8. **One hub for building: The Lab.** Every project, code or not, shows up in The Lab and carries its own notes and

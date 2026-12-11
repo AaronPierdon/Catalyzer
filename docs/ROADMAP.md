@@ -1,12 +1,12 @@
-# ROADMAP — Catalyzer
+# ROADMAP — Atlas
 
-Where Catalyzer is going: ideas Aaron and Claude agreed are good, with the decisions made so far. Raw ideas start in
+Where Atlas is going: ideas Aaron and Claude agreed are good, with the decisions made so far. Raw ideas start in
 Aaron's NOTES and land here once agreed. Objectives are grouped into chunks; each chunk ships on its own. When a
 chunk ships, its objectives leave this file (SUMMARY and ARCHITECTURE describe what's built). IDs are never reused.
 
 ## Direction (spec frozen 2026-11-30: `docs/design/LAB.md`)
-Catalyzer takes Aaron's work from **idea to project to product**. **Catalyzer Lab** is the home (Ideas, Projects,
-Products in OneDrive); **Catalyzer Code** is the code toolkit. The project folder in OneDrive is the source of truth,
+Atlas takes Aaron's work from **idea to project to product**. **Atlas Lab** is the home (Ideas, Projects,
+Products in OneDrive); **Atlas Code** is the code toolkit. The project folder in OneDrive is the source of truth,
 the local repo is where work happens, GitHub is only for publishing. Nothing enters The Lab on its own.
 - **Focus first:** The Lab helps Aaron work on a few projects at a time, not track everything at once.
 - **No setup tax:** starting work on an idea must cost one click; The Lab builds the folders and docs.
@@ -42,7 +42,7 @@ the local repo is where work happens, GitHub is only for publishing. Nothing ent
   `<folder>\⌬ Attachments\<id>\` (by id, so renames never break it) with a relative Markdown link added to the .md.
   Drag and drop onto a row or card, or a small upload button beside it; later from the phone app. A picture marker on
   rows that have some; moving or scrapping an idea takes its folder along. Never one folder per idea. Size: S
-- **R71 AI built into Catalyzer** (Aaron, 2026-12-01: "pre-baked for the laptop"): the model runs inside Catalyzer
+- **R71 AI built into Atlas** (Aaron, 2026-12-01: "pre-baked for the laptop"): the model runs inside Atlas
   (llama.cpp through LLamaSharp, GPU when there is one, CPU otherwise), downloaded on first run, no Ollama to
   install; it's another `IChatClient`, so nothing else changes. Until then SET UP AI does it in one click. Size: M
 - **R72 Auto-sort with the local AI**: suggest a category and tags for new ideas and notes (from
@@ -56,23 +56,23 @@ the local repo is where work happens, GitHub is only for publishing. Nothing ent
   Aaron picks the column for the task's title and the column for its notes when he links it (other columns left
   empty; header kept; quoting done right). Same rules as ideas: atomic write, dedup by task id (a hidden id column
   or an HTML comment), failures stay open in Tasks; one Tasks list feeds one place only. Size: M
-- **R61 Indexing**: make sure Windows Search indexes the File Cabinet's .md text (or Catalyzer's own index past a few
+- **R61 Indexing**: make sure Windows Search indexes the File Cabinet's .md text (or Atlas's own index past a few
   thousand files). Size: S
 - **R59 Git browser** in the Code tab (tree, git status colours, file history). Size: M
 - Later still: lists to a standard data format (My Media.xlsx retires into MAWP's database), type templates (R11),
   the phone app (R19), agents (chunk L), the story writer.
 
 ### Q — The names, and how the pieces split (Aaron, 2026-12-01; cut over in 2.12.0, 2026-12-06)
-Shape (Aaron, 2026-12-06): **Atlas(Codex, Catalyzer(Codifier), Warehouse)**, "the ultimate front end to ME". The app
+Shape (Aaron, 2026-12-06): **Atlas(Codex, Atlas(Codifier), Warehouse)**, "the ultimate front end to ME". The app
 opens as Atlas: ATLAS · CODEX · CATALYZER (The Lab + Codifier) · WAREHOUSE. Atlas home: find anything (names, plus
 the text of notes and lists; cloud-only files are never opened), browse every home, storage health (size, local vs
 cloud-only, last backup, possible duplicates, never deleted). The exe, repo, install and settings folders keep the
-Catalyzer name until Aaron says.
+Atlas name until Aaron says.
 Nexus stays Nexus (bespoke, not a product; a public release would need another name: Winstep Nexus is an established
 Windows dock). The rest:
-- **Catalyzer**: the synergiser of thought into form, idea → project → product (The Lab).
-- **Catalyzer.Codifier**: the code side of Catalyzer (repo cards, git, the link, notes, helpers, installs; was
-  "Catalyzer Code").
+- **Atlas**: the synergiser of thought into form, idea → project → product (The Lab).
+- **Atlas.Codifier**: the code side of Atlas (repo cards, git, the link, notes, helpers, installs; was
+  "Atlas Code").
 - **Codex**: the File Cabinet (ideas, notes, lists; `Cabinet/`, `Data/`).
 - **Atlas**: the asset manager over all of it (Codex, The Warehouse, media); a module of the Nexus world.
 - **The Warehouse**: a manual place for now.
@@ -100,6 +100,23 @@ Windows dock). The rest:
 The ladder: chat → skills → agents → scheduled tasks → orchestrated pipelines. Build each rung only when the one
 below is trusted. A project's CLAUDE.md is already an agent's briefing; the link is already the execution channel;
 the Dev Status doc is already the report.
+- **R76 Rename a project, everywhere at once (agentic)** (asked 2026-12-11, after the app's own Catalyzer → Atlas rename
+  was done by hand): a Codifier card's RENAME… slide-up takes the new name, checks every clash first, then does the
+  identity parts itself and hands the code to a Claude Code session with strict rename instructions:
+  - identity (Atlas does it, in this order, stopping at the first failure with what's done listed):
+    1. unlink the link and stop the project's helpers (their file watchers hold the folder);
+    2. the source folder (`repos\Old` → `repos\New`);
+    3. the Lab folder, its marker (`name`, `repo`) and its history file (`Old.bundle` → `New.bundle`; the repo's vault
+       remote follows on the next rescan);
+    4. GitHub: rename the repo (GitHub keeps redirects), then `origin` points at the new URL;
+    5. Atlas's own records keyed by path: card colours, hidden, extra folders, notes backups, the group membership;
+  - the code (a Claude Code session through the link, on its own branch): the rename rules as a prompt (product name,
+    exe / assembly, namespaces, solution and project files, install folder, settings and data folders with a one-time
+    migration like 2.20's Legacy.cs, mutex / event / Run-key names, docs), what never changes (file formats such as
+    `.catalyzer\`, `catalyzer.json`, `_Catalyzer`, history in CHANGELOGs, NOTES.md), then build, tests and snapshots
+    before anything is committed;
+  - a summary at the end: every place renamed, anything it couldn't, and how to undo it.
+  - Size: L
 - **R37 The Nexus polisher agent**: given an app, snapshot every screen, check against the Nexus skills (nexus-ui,
   nexus-adopt), fix what's off, report with before / after shots. First experiment: one app, judge the output.
   - Size: M
@@ -123,11 +140,11 @@ the Dev Status doc is already the report.
 Decided: everything Aaron writes is Markdown (plain text: any app, any AI, git-friendly, provider-proof). Word only
 for documents that must look a certain way for someone else. Tables are CSV, one table per file, with an optional
 style file beside it (R69); Excel files are no longer used. OneNote stays for now, until R44 backs it up as text.
-Catalyzer holds ideas, notes and lists for now; separate Lab, File Cabinet and Warehouse front ends that tie together
+Atlas holds ideas, notes and lists for now; separate Lab, File Cabinet and Warehouse front ends that tie together
 may come later (chunk E), the files never change for it. Shopping stays in Google Keep (live checkboxes in the store,
 Keep Live adds to the list by voice); other voice lists go Google Tasks → R62 → a list file.
 - **R42 The notes editor (PC), OneNote's replacement** (2026-12-01: moved to Nexus as Glyph's page mode, Nexus
-  ROADMAP R26–R30; Catalyzer embeds it) (scope from Aaron, 2026-12-01): formatted text with images
+  ROADMAP R26–R30; Atlas embeds it) (scope from Aaron, 2026-12-01): formatted text with images
   inline: bold, colour, headings, bullet and numbered lists, checklists; an image can be aligned left / centre /
   right or nudged a few pixels; paste or drop an image (R63's `⌬ Attachments`); notebooks → sections → pages as
   folders → folders → .md files, shown as a tree. Fun to use, Nexus-styled.
@@ -168,7 +185,7 @@ Keep Live adds to the list by voice); other voice lists go Google Tasks → R62 
 
 ### B — Notes from anywhere
 - **R3 Notes from the phone**: "note this for <App>" in any chat lands a timestamped line in that repo's NOTES;
-  Catalyzer shows it after the next fetch or SYNC.
+  Atlas shows it after the next fetch or SYNC.
   - Decided: the chat writes NOTES on Aaron's word only (PROMPTS → *Note this*); pull-on-open already brings it in.
   - Decided: a project with no app yet gets a Lab project (R12), with its own NOTES, instead of a shared "ideas" repo.
   - Size: S
@@ -194,9 +211,9 @@ Keep Live adds to the list by voice); other voice lists go Google Tasks → R62 
   - Decided: the files are the truth; **no database** for this. If speed ever needs one, it's a cache rebuilt from
     the files, never the source.
   - Size: M
-- **R19 The Catalyzer phone app** (comes before chunk P, Aaron 2026-12-01): projects, LINK and PREVIEW on / off, commit
+- **R19 The Atlas phone app** (comes before chunk P, Aaron 2026-12-01): projects, LINK and PREVIEW on / off, commit
   and push, notes, ideas and lists, and the WebView portal (R67); the only app in the phone's Tailscale split tunnel.
-  It talks to this PC's Catalyzer over the tailnet.
+  It talks to this PC's Atlas over the tailnet.
 - **R20 Could it be a product?** Build it for Aaron first. Then post a short video of the library (orbs glowing and
   linking); if people keep asking where to get it, that's the signal to think about selling it. Polishing for
   strangers (installers, support, other setups) is a different job, only taken on by choice.
@@ -210,12 +227,12 @@ opened from the phone and can write Aaron's answers back.
 Decided:
 - Only for **software projects whose source is on this PC** (R68's slim cards have none). A port exists only while
   that project's preview is on; nothing listens otherwise.
-- **A port per project:** Catalyzer gives each a stable tailnet port (8401–8499) so phone bookmarks keep working, and
+- **A port per project:** Atlas gives each a stable tailnet port (8401–8499) so phone bookmarks keep working, and
   hands the server its local port (`PORT`), so two projects never collide. Paths per project were rejected (every
   page would need a base path; absolute URLs and websockets break).
-- **Catalyzer owns the process**, not the link session (today's pages die on a relink or restart): started hidden,
+- **Atlas owns the process**, not the link session (today's pages die on a relink or restart): started hidden,
   bound to 127.0.0.1, restarted on a crash with a backoff, logged to `_devSpace\preview.log`, re-applied when
-  Catalyzer starts; its state in one JSON file. It reuses the Helpers runner; it's a core feature, not a plugin.
+  Atlas starts; its state in one JSON file. It reuses the Helpers runner; it's a core feature, not a plugin.
 - **Tailscale is found, not assumed:** PATH, then `Program Files\Tailscale`; `tailscale status --json` for the
   name (read live, never stored). Chip states, never failures: LOCAL ONLY (no Tailscale), SERVE OFF (the one admin
   step), ON (URL + QR).
@@ -233,7 +250,7 @@ a per-preview token in the QR (with the phone app).
   contract becomes `docs/design/PREVIEW.md` when it's built. Machine and tailnet names stay out of the repo
   (`<pc>`, `<tailnet>`, principles 05 rule 12).
   - Size: M
-- **R65 The index page**: `https://<pc>.<tailnet>.ts.net/` lists every running preview (Catalyzer's own tiny page,
+- **R65 The index page**: `https://<pc>.<tailnet>.ts.net/` lists every running preview (Atlas's own tiny page,
   read only). The phone's portal before the app has one.
   - Size: S
 - **R66 Principles rule (with R64)**: any page a project wants viewed on the phone goes through PREVIEW: binds
@@ -255,7 +272,7 @@ a per-preview token in the QR (with the phone app).
 
 ### E — More than one machine, more than one repo
 - **Three front ends, maybe** (Aaron, 2026-12-01): a Lab app, a File Cabinet app (notes, lists, ideas: R42, R69) and
-  a Warehouse app that tie together, if Catalyzer gets too big. Same files, same code library; nothing migrates.
+  a Warehouse app that tie together, if Atlas gets too big. Same files, same code library; nothing migrates.
 - **R8 Cross-device Lab**: the same board on the laptop, GitHub and the OneDrive Lab folder as the backends, each PC
   running its own link. The phone is R19.
   - Open: per-machine settings vs shared; how a card shows "not cloned here".
@@ -263,7 +280,7 @@ a per-preview token in the QR (with the phone app).
 - **R9 Project groups**: work on several repos as one (MAWP PC + Android + TV): a group card, linked together, the
   family's CONTRACT one click away.
   - Size: M
-- **R10 Nexus integration**: Catalyzer as a Nexus developer utility, always standalone so Nexus reinstalls never
+- **R10 Nexus integration**: Atlas as a Nexus developer utility, always standalone so Nexus reinstalls never
   touch it.
   - Size: M
 
@@ -281,7 +298,7 @@ a per-preview token in the QR (with the phone app).
 - A shared helper queue with MAWP's helper (`_Helpers`) — scrapped by Aaron; the link replaced it — 2026-11-22
 - Automating the Claude desktop app through `claude://` links — they only prefill prompts and always ask before
   using a folder; scheduled tasks (Morning brief) do the job — 2026-11-23
-- Being a code editor or a git client — Catalyzer launches the real ones and shows state — 2026-11-22
+- Being a code editor or a git client — Atlas launches the real ones and shows state — 2026-11-22
 - A custom backend database or file sync — the OneDrive Lab folder is the backend (files, and each code project's
   history as one bundle); The Lab uses OneDrive's sync, it never syncs files itself. A database may only ever be a
   cache rebuilt from the files (R18) — 2026-11-22, updated 2026-11-30
@@ -291,6 +308,6 @@ a per-preview token in the QR (with the phone app).
 - Notes as a shared to-do list (Inbox / Next up / Ideas / Bugs / Done, written by chats too) — NOTES is Aaron's
   alone; Claude's list is HANDOFF, agreed ideas are ROADMAP (principles 5.0.0) — 2026-11-24
 - A separate TODO.md — it duplicates HANDOFF + ROADMAP + NOTES — 2026-11-24
-- Conflict resolution, rebase, stash, branch management, force-push or history editing inside Catalyzer — those
+- Conflict resolution, rebase, stash, branch management, force-push or history editing inside Atlas — those
   need judgment; Visual Studio's Git window does them — 2026-11-25
 - VS Code as the hand-off for git — Aaron works in Visual Studio Community — 2026-11-25

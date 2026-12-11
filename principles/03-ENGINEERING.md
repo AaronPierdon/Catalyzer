@@ -10,7 +10,7 @@
   - solutions build every app with one command;
   - Linux cloud builds use `-p:EnableWindowsTargeting=true`.
 - **Shared look:** defined in 02; implemented in WPF by the Nexus kit (`Nexus.Kit`). An app either references it directly (Nexus apps) or reaches it
-  through a plugin (Catalyzer). It never copies colours out of it.
+  through a plugin (Atlas). It never copies colours out of it.
 
 ## Theme layer
 - Every app has **one theme service**. It writes role brushes and fonts into application resources (`Nx*Brush`,
@@ -47,7 +47,7 @@
   - `Api.Version` only goes up; members are only added, never removed or renamed.
   - Plugins declare `MinApi`, and the host refuses newer ones with a clear reason.
 - **Isolation:** a failing plugin is caught, logged, marked in settings, and never takes the app down.
-- **Integrations go in plugins.** The base app never references another app (e.g. Catalyzer knows nothing about
+- **Integrations go in plugins.** The base app never references another app (e.g. Atlas knows nothing about
   Nexus; NexusPlugin bridges them). Apps that others integrate with publish a **public API facade** (e.g.
   `NexusPublicApi`) with the same add-only rule.
 - **Self-describing data over code:** projects, buttons and the like come from small JSON manifests

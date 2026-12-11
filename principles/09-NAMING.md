@@ -7,7 +7,7 @@ the set; changes land here and in the CHANGELOG.
 ## The rules
 1. **Marks are for a few places.** Top-level and key container folders only (a drawer, an inbox, exports, archives,
    app data). Most folders and almost all files get no mark.
-2. **File names are plain words.** Readable English, spaces allowed, at most 80 characters (Catalyzer cuts longer
+2. **File names are plain words.** Readable English, spaces allowed, at most 80 characters (Atlas cuts longer
    ones at a word); dates as ISO 8601 (`2026-12-01`, `2026-12-01 0941`) so they sort. Titles are Title Case with
    articles, short conjunctions and prepositions lowercase (`Walk through the Forest`). **Two files may share a
    title:** the later one gets its date and time in square brackets, `Last Bird Song [2026-12-01 1114].md`.

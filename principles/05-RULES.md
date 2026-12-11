@@ -22,21 +22,21 @@ These are never broken. An app's CLAUDE.md can add rules but never loosen these.
    command). Destructive actions (delete, force-push, branch deletes) are confirmed first.
 9. **Edits happen in the working copy that gets synced.** In the cloud setup, edit the container copy and sync. Edits
    made only on the PC get overwritten.
-10. **Old `_tools` queue helpers run outside our apps** (the Catalyzer link replaces them; see 04). Start it from Windows' own Explorer or Run, never inside a Nexus Explorer
-    terminal: an install closes Explorer and kills the helper mid-install. Through the link, install Catalyzer
+10. **Old `_tools` queue helpers run outside our apps** (the Atlas link replaces them; see 04). Start it from Windows' own Explorer or Run, never inside a Nexus Explorer
+    terminal: an install closes Explorer and kills the helper mid-install. Through the link, install Atlas
     itself with `run.sh -s` (survive).
 11. **Commit and push every piece of work, every time, in every project.** When a change works (it builds, the docs
     are updated), the chat commits it and pushes it straight away to where the project's history lives: **OneDrive** for a project in
-    The Lab (Catalyzer's PUSH writes its bundle, then GitHub if it has it), or GitHub for a repo not in The Lab. Don't ask first, and don't save it up
+    The Lab (Atlas's PUSH writes its bundle, then GitHub if it has it), or GitHub for a repo not in The Lab. Don't ask first, and don't save it up
     for the end of the chat or the next chat. One piece of work is one commit (or a few small ones); a chat that
     does three things pushes three times.
     - **Sync model (9.7.0):** local only = commit; GitHub only = pull + push; in The Lab (a `vault` remote) = OneDrive
       is the source of truth, GitHub a mirror, and whatever reaches GitHub first is folded into OneDrive by
-      Catalyzer's sync. A chat starts by fetching (`git fetch --all`) before it reads where a repo stands.
+      Atlas's sync. A chat starts by fetching (`git fetch --all`) before it reads where a repo stands.
     - **A project in The Lab** (it has a `vault` remote, the history file): a chat commits, then pushes only to
       GitHub with `git push origin HEAD` if the repo has `origin` (never a bare `git push`: git can't push to a
-      bundle). Catalyzer saves the commits to OneDrive by itself (on its next check, at most 15 minutes, or at once
-      when Aaron opens it). Catalyzer is the only thing that writes the history file.
+      bundle). Atlas saves the commits to OneDrive by itself (on its next check, at most 15 minutes, or at once
+      when Aaron opens it). Atlas is the only thing that writes the history file.
     - Git runs on Windows through the link (Aaron's credentials, his lock files), so the local repo and its upstream
       (the vault or GitHub) both get it. Never run git from the Linux VM.
     - Link OFF: ask Aaron to click LINK and wait for it (or use the old helper's `git` action). Then commit and push.
@@ -49,7 +49,7 @@ These are never broken. An app's CLAUDE.md can add rules but never loosen these.
     - Real values live outside it: `%APPDATA%\<App>\settings.json`, environment variables, or the user's input.
     - The repo ships only placeholders: `example.com`, `192.0.2.1`, `<your-email>`, in a `*.example` file if needed.
     - Temp data, dumps and test values go in `_devSpace/`. It's never committed: every repo's `.gitignore` lists
-      `_devSpace/`, Catalyzer adds it to each repo's `.git/info/exclude`, and its git drawer never lists or commits
+      `_devSpace/`, Atlas adds it to each repo's `.git/info/exclude`, and its git drawer never lists or commits
       anything under it.
     - Before a repo goes public, scan its whole history for these (not just the current files).
     - Not personal, so allowed: a public OAuth client id (an app registration such as The Lab's, which identifies

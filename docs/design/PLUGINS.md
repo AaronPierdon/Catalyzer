@@ -1,16 +1,16 @@
-# Writing a Catalyzer plugin
+# Writing a Atlas plugin
 
-A plugin is a .NET 10 (`net10.0-windows`) class library that references **Catalyzer.Sdk**. It contains one public class with a parameterless constructor that implements `ICatalyzerPlugin`.
+A plugin is a .NET 10 (`net10.0-windows`) class library that references **Atlas.Sdk**. It contains one public class with a parameterless constructor that implements `IAtlasPlugin`.
 
 ```xml
-<ProjectReference Include="..\Catalyzer\src\Catalyzer.Sdk\Catalyzer.Sdk.csproj">
+<ProjectReference Include="..\Atlas\src\Atlas.Sdk\Atlas.Sdk.csproj">
   <Private>false</Private>              <!-- the host supplies the Sdk: never ship your own copy -->
   <ExcludeAssets>runtime</ExcludeAssets>
 </ProjectReference>
 ```
 
 ```csharp
-public sealed class HelloPlugin : ICatalyzerPlugin
+public sealed class HelloPlugin : IAtlasPlugin
 {
     public string Id => "hello";          // unique, permanent
     public string Name => "Hello";
@@ -19,7 +19,7 @@ public sealed class HelloPlugin : ICatalyzerPlugin
     public string Description => "Says hi on every card.";
     public int MinApi => 1;               // the Api.Version you need (2 for badges / background work)
 
-    public void Start(ICatalyzerHost host)
+    public void Start(IAtlasHost host)
     {
         host.AddAction(new ProjectAction {
             Id = "hello.wave", Label = "WAVE", Glyph = "", Order = 50,
@@ -33,11 +33,11 @@ public sealed class HelloPlugin : ICatalyzerPlugin
 ## Packaging
 - Name the main dll `*Plugin.dll` (for example `HelloPlugin.dll`), or put a `<Name>.catalyzer` file next to it.
 - Put it in its own folder with its dependencies.
-- In Catalyzer, use **Settings → Plugins → Add / Import**. You can import the dll (its whole folder is copied) or a .zip of the folder.
-- Plugins land in `%APPDATA%\Catalyzer\plugins\<name>\`. Bundled plugins ship in `<install>\plugins\<name>\`.
+- In Atlas, use **Settings → Plugins → Add / Import**. You can import the dll (its whole folder is copied) or a .zip of the folder.
+- Plugins land in `%APPDATA%\Atlas\plugins\<name>\`. Bundled plugins ship in `<install>\plugins\<name>\`.
 - Turning a plugin on or off, or importing one, takes effect after a restart.
 
-## What the host gives you (`ICatalyzerHost`)
+## What the host gives you (`IAtlasHost`)
 | | |
 |---|---|
 | `ApiVersion`, `AppVersion` | what you're running in |
@@ -54,18 +54,18 @@ public sealed class HelloPlugin : ICatalyzerPlugin
 | `UpdateBadges()` *(API 2)* | your state changed: cards read their chips again (any thread) |
 | `ShowFeed(IFeed)` *(API 2)* | open the live log drawer: `Title`, `State`, `Lines()`, `Actions()` (its buttons), `Changed` |
 | `AddFolderOpener(this, name, open)` *(API 5)* | open folders in your file manager (the LAB button) |
-| `AddBackgroundWork(IBackgroundWork)` *(API 2)* | something you keep running. Catalyzer shows it in the header, asks before closing while any of it runs, and offers stop in the tray |
+| `AddBackgroundWork(IBackgroundWork)` *(API 2)* | something you keep running. Atlas shows it in the header, asks before closing while any of it runs, and offers stop in the tray |
 
 ## Plugin settings (API 3)
 `host.AddSetting(this, new PluginSetting { Id, Label, Note, Get, Set })` adds an on / off toggle to Settings →
 General, under the plugin's name. The plugin keeps the value itself, in its `DataFolder`. Example: Link's *Relink
-linked projects when Catalyzer starts*.
+linked projects when Atlas starts*.
 
 ## Badges and background work (API 2)
 - **Badges.** A `ProjectBadge` has an `Id`, an `Order`, an `AppliesTo`, a `State` and a `Menu`. `State` returns a
   `BadgeState`: `Text` (short, capitals), `Tone` (`Faint`, `Dim`, `Accent`, `Select`, `Ok`, `Warn` or `Danger`; a
   theme role, never a colour), `Pulse` (busy) and `Tip`. `Click` (optional) makes the chip a one-click toggle, with `Menu` on right-click. `Menu` returns `MenuEntry` lines (`Text`, `Glyph`, `Hint`,
-  `Run`, `Separator`, `Danger`); Catalyzer draws them as its own glass menu.
+  `Run`, `Separator`, `Danger`); Atlas draws them as its own glass menu.
 - **Card mood (API 4).** `BadgeState.Card` (`CardMood`: `None`, `Linked`, `Working`, `Warn`, `Danger`) is what the
   state asks of the whole card; the strongest across a card's badges wins. `Linked`: the card takes the select
   colour. `Working`: full energy, the card's two colours shift through each other. `Warn` / `Danger`: a serious
@@ -78,12 +78,12 @@ linked projects when Catalyzer starts*.
   - `Items()`: one stop line per running thing;
   - `StopAll()`.
 
-  Catalyzer calls `StopAll()` when the user exits with work running. Your `Stop()` is still called at exit: stop
+  Atlas calls `StopAll()` when the user exits with work running. Your `Stop()` is still called at exit: stop
   everything there too.
 
 Examples:
-- `plugins/Catalyzer.Helpers` uses badges and background work;
-- `plugins/Catalyzer.Link` uses `Click`, feeds and background work.
+- `plugins/Atlas.Helpers` uses badges and background work;
+- `plugins/Atlas.Link` uses `Click`, feeds and background work.
 
 ## Folder openers (API 5)
 `host.AddFolderOpener(this, "Nexus Explorer", path => ...)`: offer to open folders. The LAB button asks the most
@@ -92,9 +92,9 @@ folders open in Nexus Explorer. Call it only when `host.ApiVersion >= 5`, from a
 have it).
 
 ## Themes
-`host.Themes.Register(new CatalyzerTheme { Id = "mine", Name = "Mine", Accent = ..., Select = ..., ... })`
+`host.Themes.Register(new AtlasTheme { Id = "mine", Name = "Mine", Accent = ..., Select = ..., ... })`
 
-- Anything you leave out falls back to Catalyzer's defaults: fonts, panel, edge, line, ok / warn / danger.
+- Anything you leave out falls back to Atlas's defaults: fonts, panel, edge, line, ok / warn / danger.
 - The fields are:
   - colours: `Bg0`, `Bg1`, `Panel`, `PanelEdge`, `Line`, `Text`, `TextDim`, `TextFaint`, `Accent`, `Select`, `Ok`, `Warn`, `Danger`;
   - fonts: `FontUi`, `FontHead`, `FontMono`, plus `HeadCaps`;
@@ -105,7 +105,7 @@ have it).
 
 ## Compatibility rules
 - `Api.Version` goes up only when the API gains something. Existing members are never removed or changed.
-- Catalyzer won't start a plugin whose `MinApi` is higher than the host's API version, and shows why in Settings.
+- Atlas won't start a plugin whose `MinApi` is higher than the host's API version, and shows why in Settings.
 - Errors in your plugin are caught and logged. A failing plugin is marked in Settings and never takes the app down.
 
-Examples: `plugins/Catalyzer.Nexus` — a live theme from Nexus's public `NexusPublicApi`, plus a card button.
+Examples: `plugins/Atlas.Nexus` — a live theme from Nexus's public `NexusPublicApi`, plus a card button.

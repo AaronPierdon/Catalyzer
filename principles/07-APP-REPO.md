@@ -1,11 +1,11 @@
 # 07 — What every app repo contains
 
-Every app is built **with Catalyzer in mind**:
+Every app is built **with Atlas in mind**:
 - it has local git history; once it's added to The Lab, that history lives in its Lab folder in OneDrive.
   **OneDrive is the source of truth; GitHub is only for publishing** (sharing, showing off), never needed to work
   on two machines;
-- it describes itself to Catalyzer (`catalyzer.json`);
-- it keeps its notes and docs in the repo, where Aaron, Catalyzer and every chat can read them.
+- it describes itself to Atlas (`catalyzer.json`);
+- it keeps its notes and docs in the repo, where Aaron, Atlas and every chat can read them.
 
 The repo is the single source of truth. Chat memory isn't.
 
@@ -17,7 +17,7 @@ doc someone reads, or a tool that builds or installs it. Here's the whole pictur
 <App>/
   README.md                what it is, how to install and run, where its data lives (GitHub's front page)
   CLAUDE.md                how to work here: rules, build / run, what to read (template)
-  catalyzer.json           its card in Catalyzer (name, description, accent, glyph, buttons, helpers)
+  catalyzer.json           its card in Atlas (name, description, accent, glyph, buttons, helpers)
   .catalyzer-principles    the principles version it follows (one line)
   <App>.slnx / .sln        ONE solution that builds everything (or the platform's equivalent, e.g. Gradle)
   .gitignore .gitattributes Directory.Build.props (optional)
@@ -27,7 +27,7 @@ doc someone reads, or a tool that builds or installs it. Here's the whole pictur
   tools/                   build / install / snap scripts + a double-click .cmd beside each
   docs/                    NOTES, SUMMARY, ARCHITECTURE, HANDOFF, ROADMAP (+ design/ for contracts, see below)
   _devSpace/               scratch: git-ignored, never committed, cleaned at milestones
-  .catalyzer/              Catalyzer's link mailbox (it git-ignores itself; never commit it)
+  .catalyzer/              Atlas's link mailbox (it git-ignores itself; never commit it)
 ```
 
 **The rules:**
@@ -56,13 +56,13 @@ doc someone reads, or a tool that builds or installs it. Here's the whole pictur
 - **Git-ignored:** `.gitignore` has `_devSpace/`. That means it is **not backed up**. Anything worth keeping
   graduates into `src/`, `tools/`, `docs/` or a `proto/` branch.
 - **Cleaned at milestones.** When a feature ships (HANDOFF updated), the chat lists what's in `_devSpace` and
-  what it plans to delete. Aaron says yes before anything goes. Catalyzer can show its size on the card and suggest
+  what it plans to delete. Aaron says yes before anything goes. Atlas can show its size on the card and suggest
   a cleanup of files untouched since well before the last commit: it always shows the list first and never deletes
   silently.
 
 ## Every project, not only apps (The Lab) — 9.0.0
-The Lab (`OneDrive\[+] Me\The Lab`) takes ideas to projects to products. Catalyzer Lab is its board; Catalyzer
-Code is the code toolkit. The spec is Catalyzer's `docs/design/LAB.md`.
+The Lab (`OneDrive\[+] Me\The Lab`) takes ideas to projects to products. Atlas Lab is its board; Atlas
+Code is the code toolkit. The spec is Atlas's `docs/design/LAB.md`.
 - **Three homes (9.1.0):** The File Cabinet (`Ideas\`, `Notes\`: one .md each, flat; `Lists\`), The Lab
   (`Projects\<category>\<Project>`, `_Catalyzer` for The Lab's own files, `_Scrapped\<category>` for scrapped
   projects) and The Warehouse (finished things, `Software\` and so on). Categories are flat folders under Projects (no `Development` or
@@ -86,7 +86,7 @@ Code is the code toolkit. The spec is Catalyzer's `docs/design/LAB.md`.
   default.
 - **One editable copy of every doc. Nothing over 100 MB in git. Scrapped projects go to `_Scrapped\<category>`; only Aaron deletes.**
 - Before 9.0.0 the Lab had group repos, a `_Vault` folder, the `TheLab` repo and per-type homes at the Lab's root.
-  Catalyzer 2.0.0 switches all of those off; nothing was moved.
+  Atlas 2.0.0 switches all of those off; nothing was moved.
 
 ## Folder marks — 9.2.0, no brackets since 9.4.0 (the naming schema and the symbol palette: 09)
 A symbol and a space at the start of a folder's name say what the folder is, and Explorer sorts the marked folders
@@ -98,9 +98,9 @@ folders** (a drawer in OneDrive, a project's imports, a library's exports); most
 | `↑` | **Exports:** things on their way out | `Photos\↑ Exports` |
 | `↓` | **Imports:** unsorted, things arriving (an app's drop folder) | `Bitwig\↓ Unsorted` |
 | `▤` | **Drawer and library folders:** a library of folders that stays put; the folders and things inside it move. Mostly set by hand, and used when the drawers have loose sibling folders and the drawers should sort on top. | `▤ Me` |
-| `⧌` | **Backups and archives:** settled copies (Catalyzer's BACK UP writes here) | `Ideas\⧌ Backups` |
+| `⧌` | **Backups and archives:** settled copies (Atlas's BACK UP writes here) | `Ideas\⧌ Backups` |
 | `_` | **The same, inside repos and an app's own folders** (`_devSpace`, `_Catalyzer`, `_Scrapped`): git and dev tools expect plain names there, so code and repos keep `_` | `_devSpace` |
-- Marked folders are never projects, categories or entries (Catalyzer skips them; each mark is a setting there, and a
+- Marked folders are never projects, categories or entries (Atlas skips them; each mark is a setting there, and a
   mark used before stays skipped). Earlier names: 2.2.0's `[+]` `[=]`, 2.3.0's bracketed `[▤] [→] [←] [⏣] [⌬]`.
 - **Sorting:** Explorer puts `_` folders first, then the marked ones, then numbers, then letters. Apps that sort by
   raw character codes (some phone and web views) put symbols after the letters; that's fine, they still group.
@@ -112,11 +112,11 @@ folders** (a drawer in OneDrive, a project's imports, a library's exports); most
   hold `[` `]`. Save scripts and configs that name a marked folder as UTF-8 **with a BOM** for Windows PowerShell 5
   (without it, it reads them as ANSI and the symbols break); `.cmd` files need `chcp 65001` first.
 - **Renaming a drawer that apps point at** (the drawer that holds The Lab, say) breaks the paths stored in them
-  (Lab code projects' `vault` remotes, Catalyzer's locations): use the app's own move, or ask a chat to do it with
+  (Lab code projects' `vault` remotes, Atlas's locations): use the app's own move, or ask a chat to do it with
   a summary first, never by hand.
 
 ## Backups on a rotation — 9.5.0
-Apps that keep backups use the grandfather–father–son rotation (Catalyzer's `Cabinet/Rotation.cs` is the reference):
+Apps that keep backups use the grandfather–father–son rotation (Atlas's `Cabinet/Rotation.cs` is the reference):
 a copy on a schedule, only when something changed; keep every copy for some days, then one a week, then one a month;
 **the first and the last copy of every year are never removed**. Every copy is checked (opened again, files and sizes
 compared) before it counts, and copies live in a `⧌ Backups` folder beside what they protect. **Clean-up is the one
@@ -145,7 +145,7 @@ Starter files for all of these (`.gitignore` included) are in [`templates/`](tem
 placeholders in a pushed repo.
 
 ## The docs, and who keeps them true
-Five standard docs, the same in every repo. Catalyzer's NEW PROJECT makes them from [`templates/`](templates/).
+Five standard docs, the same in every repo. Atlas's NEW PROJECT makes them from [`templates/`](templates/).
 
 | File | Holds | Owner | Updated when |
 |---|---|---|---|
@@ -163,18 +163,18 @@ code updates the doc that describes it in the same commit. Nothing is kept twice
 ARCHITECTURE, what's planned is in ROADMAP, what's in hand is in HANDOFF.
 
 ## NOTES.md rules
-- **Aaron's alone.** He writes it by hand or from Catalyzer's notes panel. A chat never edits, sorts, ticks or
+- **Aaron's alone.** He writes it by hand or from Atlas's notes panel. A chat never edits, sorts, ticks or
   deletes anything in it.
-- **Every note is timestamped:** `- 2026-11-24 14:57 — the note`. Catalyzer's panel does this itself; anything else
+- **Every note is timestamped:** `- 2026-11-24 14:57 — the note`. Atlas's panel does this itself; anything else
   that adds a note for Aaron (a phone chat told "note this for <App>") does too.
 - **Pulling notes in:** when Aaron asks, a chat reads NOTES, talks through what's unclear, and carries each note
   into ROADMAP (an agreed idea), HANDOFF → *Next* or *Bugs* (work in hand), or ROADMAP → *Decided against*. It
-  tells Aaron where each one went. Then Aaron wipes the file (Catalyzer: **WIPE + SYNC**).
-- **Backups:** Catalyzer keeps every version it sees in `%LOCALAPPDATA%\Catalyzer\notes-cache\<project>\`
+  tells Aaron where each one went. Then Aaron wipes the file (Atlas: **WIPE + SYNC**).
+- **Backups:** Atlas keeps every version it sees in `%LOCALAPPDATA%\Atlas\notes-cache\<project>\`
   (one timestamped file per version, up to a size cap set in Settings, 100 MB by default), and deletes a project's
   backups when the project leaves the board. "Find my notes between X and Y" means a chat reads that folder through
   the link. Git history has every pushed version too.
-- **Layout:** the intro, then `## Notes`, newest first. Catalyzer still reads older files with other `##`
+- **Layout:** the intro, then `## Notes`, newest first. Atlas still reads older files with other `##`
   sections.
 
 ## ROADMAP.md rules
@@ -191,13 +191,13 @@ instructions only point to it (PROMPTS → *Project instructions*). It always st
 - *New chat* steps;
 - *What it is* (one paragraph, pointing to SUMMARY);
 - *Shape* (pointing to ARCHITECTURE);
-- *Build / install / run* (through the Catalyzer link);
+- *Build / install / run* (through the Atlas link);
 - *App-specific rules*;
 - *Exceptions* (**EXCEPTION** + reason).
 
-## Wiring an app to Catalyzer (do this once per app)
-A chat that's been handed the Catalyzer repo and told "let's build something" follows these steps:
-1. **A git repo** in the folder `C:\Users\Aaron\source\repos\<App>` (Catalyzer's *New code project*), added to The
+## Wiring an app to Atlas (do this once per app)
+A chat that's been handed the Atlas repo and told "let's build something" follows these steps:
+1. **A git repo** in the folder `C:\Users\Aaron\source\repos\<App>` (Atlas's *New code project*), added to The
    Lab when Aaron wants its history in OneDrive. `AaronPierdon/<App>` on GitHub only when he wants it published.
 2. **`catalyzer.json`** at the root, from [`templates/catalyzer.json`](templates/catalyzer.json): name,
    description, accent, and buttons for build and install.
@@ -212,7 +212,7 @@ A chat that's been handed the Catalyzer repo and told "let's build something" fo
 6. **Push.** The card shows the repo, its git state, its NOTES and its link.
 
 ### The install contract (C# / .NET apps)
-So Catalyzer can update any app with one click (its card's **UPDATE a → b** chip), every app's `tools\install.ps1`:
+So Atlas can update any app with one click (its card's **UPDATE a → b** chip), every app's `tools\install.ps1`:
 1. **Builds first** (Release, into `_devSpace\publish`), while the app keeps running. A failed build changes nothing.
 2. **Then closes the app**, copies on top of `%LOCALAPPDATA%\Programs\<App>`, keeps the Start menu shortcut, and
    starts the new copy (unless `-NoStart`). Settings in `%APPDATA%\<App>` are never touched.
@@ -224,16 +224,16 @@ The template ([`templates/tools/install.ps1`](templates/tools/install.ps1)) does
 
 **Versions:** `<Version>` in the app's main `.csproj` is the app's one version, starting at `1.0.0`. Every change
 that ships bumps it: PATCH for fixes and small touches, MINOR for a feature, MAJOR only when Aaron says something big
-changed. Catalyzer compares it with the installed exe's version; an unbumped change never shows as an update.
+changed. Atlas compares it with the installed exe's version; an unbumped change never shows as an update.
 
 **Where things are:** the template layout needs no configuration (`src\<App>\<App>.csproj`,
 `%LOCALAPPDATA%\Programs\<App>\<App>.exe`, `tools\install.ps1`). An app laid out differently says so in
-`catalyzer.json` → `"app": { "exe", "version", "install" }` (see `Catalyzer/docs/design/MANIFEST.md`).
+`catalyzer.json` → `"app": { "exe", "version", "install" }` (see `Atlas/docs/design/MANIFEST.md`).
 
-**Using the link:** `.catalyzer/link/README.md` (Catalyzer writes it into the repo the first time LINK is on) and
+**Using the link:** `.catalyzer/link/README.md` (Atlas writes it into the repo the first time LINK is on) and
 04 → *Running things on the PC*. In short:
 - `run.sh '<PowerShell>'` or `run.sh -f <script>`;
-- it runs hidden, in the repo root, at below-normal priority, inside Catalyzer's kill-on-close job;
+- it runs hidden, in the repo root, at below-normal priority, inside Atlas's kill-on-close job;
 - every command shows in the card's feed.
 
 **Retiring a `_tools` queue helper** (MAWP, Nexus, apps from before the link):
@@ -244,11 +244,11 @@ changed. Catalyzer compares it with the installed exe's version; an unbumped cha
 - Stop starting the helper window once the link has worked for that app. Delete `queue\`, `out\` and
   `run-action.sh` when nothing uses them. Then say so in HANDOFF.
 
-## GitHub and Catalyzer
+## GitHub and Atlas
 - **GitHub (optional):** an app Aaron publishes has its own repo, `AaronPierdon/<App>`. Apps already on GitHub stay
   there. Added to The Lab, its whole history is also in its Lab folder.
   Large binaries (media, builds) stay off GitHub: they live on the file server, and the repo says where.
-- **catalyzer.json:** see `Catalyzer/docs/design/MANIFEST.md`.
+- **catalyzer.json:** see `Atlas/docs/design/MANIFEST.md`.
   - At minimum: `name`, `description`, `accent`.
   - Add buttons for build, install and run.
   - Add `helpers` for anything that should run in the background.

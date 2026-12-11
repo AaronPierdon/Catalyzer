@@ -1,16 +1,16 @@
-# The Lab — spec (frozen 2026-11-30, Catalyzer 2.0.0; three homes 2.1.0)
+# The Lab — spec (frozen 2026-11-30, Atlas 2.0.0; three homes 2.1.0)
 
-The full spec, with Aaron's decisions and comments, is the Claude Doc **"Catalyzer spec: idea → project → product"**.
+The full spec, with Aaron's decisions and comments, is the Claude Doc **"Atlas spec: idea → project → product"**.
 This file is the contract the code follows. New ideas go to its *Later* list (and ROADMAP), not into a build.
 
-## What Catalyzer is
+## What Atlas is
 One app that takes Aaron's work from **idea to project to product**, across three homes (2.1.0), each a folder
 chosen in Settings (stored OneDrive-relative, defaults next to The Lab):
 - **The File Cabinet**: `Ideas\` (one .md per idea, flat), `Notes\` (one small .md per note), `Lists\` (shown, not
   edited yet).
 - **The Lab**: every project of every type (below).
 - **The Warehouse** (was the Media Cabinet): finished things, one folder per category (`Software\`, ...). Aaron's
-  own names; Catalyzer shows it and never makes folders there.
+  own names; Atlas shows it and never makes folders there.
 
 The project folder in OneDrive is the source of truth; the local code folder is where work happens; GitHub is
 optional, for publishing. Tabs: **FILE CABINET** [IDEAS NOTES LISTS] · **LAB** [ALL + a sub-tab per type; SOFTWARE
@@ -45,7 +45,7 @@ the DAWs drop new projects). Linking projects (a Business to its Hardware and So
 5. Never merge or force on its own. 6. Never delete (scrapping moves a project to _Scrapped\<category>; only Aaron deletes). 7. One editable copy of every doc.
 8. Nothing over 100 MB in git. 9. A summary first for anything that moves, renames or removes.
 
-## Lab 1.0 = Catalyzer 2.0.0 (built)
+## Lab 1.0 = Atlas 2.0.0 (built)
 Choosing the Lab folder makes only its top folders (2.1.0: Projects, _Catalyzer, _Scrapped) · CODE tab: every repo, filter ALL / IN THE LAB / NOT IN THE
 LAB · Add to The Lab · sync for Lab repos (push = OneDrive then GitHub; check on open and every 15 min; automatic
 push of commits and fast-forward pulls; 2.10.0: one SYNC, OneDrive the truth, GitHub folded in, clean merges) · Break the GitHub link + zip · New Lab project (not code) ·
@@ -62,7 +62,7 @@ in square brackets (`Title [2026-12-01 1114].md`), never overwrites. Other files
 git history (each Lab code project's bundle: daily; 14 days, 8 weeks, 2 years), Lab projects (monthly; 6 months;
 files over 100 MB left out, projects over 1 GB skipped and reported) and The Warehouse (off; monthly into a folder
 Aaron picks). The first and last copy of every year are kept forever; unchanged sources get no new copy (except the
-first of a year); empty ones none. Clean-up removes only Catalyzer's own copies by the rules, once CLEAN-UP is on.
+first of a year); empty ones none. Clean-up removes only Atlas's own copies by the rules, once CLEAN-UP is on.
 **BACK UP** (Ideas, Notes, Lists): the whole folder, `⌬ Attachments` included, into one zip at
 `<folder>\⧌ Backups\<Folder> yyyy-MM-dd HHmm.zip`, written as `.part`, opened again and checked (same files, same
 sizes), then renamed; nothing is moved or deleted; archives never nest.

@@ -6,5 +6,5 @@ publish/
 *.user
 # scratch pad: never committed (principles 07 -> _devSpace)
 _devSpace/
-# Catalyzer's link mailbox (it also ignores itself)
+# Atlas's link mailbox (it also ignores itself)
 .catalyzer/

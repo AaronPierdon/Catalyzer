@@ -1,7 +1,7 @@
 # Installs <App> on this PC (Release) to %LOCALAPPDATA%\Programs\<App>, on top of what's there, and starts it.
 # The install contract (principles 07): build FIRST (a failed build leaves the running app alone), then close the
 # app, copy, restart it; -Log writes a transcript; exit 0 = installed, 1 = failed (the old copy is started again if
-# it was closed). Catalyzer's UPDATE chip runs this hidden; a linked chat runs:
+# it was closed). Atlas's UPDATE chip runs this hidden; a linked chat runs:
 #   bash .catalyzer/link/run.sh -f tools/install.ps1      (warn Aaron first if <App> is running)
 param([switch]$NoStart, [string]$Log)
 $ErrorActionPreference = 'Stop'

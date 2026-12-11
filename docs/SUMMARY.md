@@ -1,21 +1,23 @@
-# SUMMARY — Catalyzer
+# SUMMARY — Atlas
 
-What Catalyzer does for Aaron, in plain words. How it's built is in [ARCHITECTURE.md](ARCHITECTURE.md).
+What Atlas does for Aaron, in plain words. How it's built is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Direction
+**Catalyzer is now Atlas** (2.20): the app, its exe (Atlas.exe), install folder (%LOCALAPPDATA%\Programs\Atlas), settings (%APPDATA%\Atlas), data (%LOCALAPPDATA%\Atlas), solution, projects, namespaces and SDK (IAtlasHost, IAtlasPlugin, AtlasTheme). CATALYZER stays the name of the Lab section (idea → project → product) and CODIFIER its code side. The first start copies settings and data from the old Catalyzer folders (Legacy.cs); the installer retires the old Catalyzer copy and carries its start-at-sign-in entries over. File formats keep their names: `.catalyzer\` (the link, the principles), `catalyzer.json`, the Lab's `_Catalyzer` folders, the CATALYZER_* environment variables.
+
 **The mesh** (2.19): every computer publishes its own status file next to the Lab, `<Atlas>\⌬ Status\<COMPUTER>.json` (its agent every 3 minutes, or the app when no agent runs): when, which version, agent or app, Remote Inbox waiting, and every Lab project's state there (on it or not, branch, changes, ahead / behind, its GitHub repo). One file per computer, so OneDrive never has two writers on a file; Atlas Home's COMPUTERS reads them all (quiet ones dimmed), and Atlas Remote will read the same files. No database, no server: a rebuildable cache.
 
 **Source folders and bringing everything in** (2.18): Settings → Source folders is the code's own library: several folders, the first is where new code projects go (NEW CODE PROJECTS GO HERE moves another to the top). BRING THEM ALL IN… lists every software project in them, looks each one up on GitHub (its remote, else a repo of yours with the same name, whose history is compared with this one without changing anything), and proposes: add to the Lab; LINK a GitHub repo that's the same project (or empty); CREATE one that isn't there (on when code projects go on GitHub); and a CONFLICT warning, with an -2 name left unticked, when GitHub has a different project under that name. Nothing runs until GO.
 
-**The Atlas agent, GitHub by default, decommissioning** (2.17): `Catalyzer.exe --agent` is Catalyzer with no window, started when you sign in (Settings → Atlas agent; not a Windows service, which couldn't see OneDrive or the GitHub sign-in). Every 3 minutes it looks at the Remote Inbox and, with "add from Atlas Remote automatically" on, adds new projects to the Lab with their defaults; it never writes settings.json (agent.json and agent-log.txt are its own), and the app shows what it added. With no agent running the app does the same. The first time git is signed in to GitHub, a slide-up offers the GitHub defaults already set (code projects go on GitHub, phone projects too, private repos, what happens to a decommissioned project's repo); Settings → GitHub has them later, plus PUBLISH THE REST. A Lab card's DECOMMISSION… syncs, moves the project to _Scrapped, archives its GitHub repo, then (ask / remember) deletes it, only after checking the Lab's backup holds every branch and tag GitHub has; the delete token lives in Windows' Credential Manager. Every dialog is now a slide-up from the bottom edge.
+**The Atlas agent, GitHub by default, decommissioning** (2.17): `Atlas.exe --agent` is Atlas with no window, started when you sign in (Settings → Atlas agent; not a Windows service, which couldn't see OneDrive or the GitHub sign-in). Every 3 minutes it looks at the Remote Inbox and, with "add from Atlas Remote automatically" on, adds new projects to the Lab with their defaults; it never writes settings.json (agent.json and agent-log.txt are its own), and the app shows what it added. With no agent running the app does the same. The first time git is signed in to GitHub, a slide-up offers the GitHub defaults already set (code projects go on GitHub, phone projects too, private repos, what happens to a decommissioned project's repo); Settings → GitHub has them later, plus PUBLISH THE REST. A Lab card's DECOMMISSION… syncs, moves the project to _Scrapped, archives its GitHub repo, then (ask / remember) deletes it, only after checking the Lab's backup holds every branch and tag GitHub has; the delete token lives in Windows' Credential Manager. Every dialog is now a slide-up from the bottom edge.
 
-**Files and the Codex** (2.16): CODEX → FILES opens on cards: one per Codex item, The Lab, The Warehouse, and "pick up where you left off". A card opens Nexus Explorer's bare browser (SDK API 8, the Nexus plugin) with only Atlas's rail (the Codex items, The Lab, The Warehouse), foldable to icons; the bar always shows, and its home button, FILES, or the mouse's back button with no history left return to the cards. A file Atlas can open (Glyph: notes, text, PDFs) opens inside Atlas, right-click offers a Glyph window, anything else opens in its Windows app. Right-click a Lab project's folder → Open in Catalyzer (the Lab tab, scrolled to its card, which pulses); right-click any folder → Add to the Codex. Settings → Codex: the Codex folder; Files, Ideas, Notes and Lists each by hand plus + for more, or "use my Codex folder as is" (every top folder is an item, Ideas / Notes / Lists found by name, the pickers go grey). The mouse's back button closes the top menu, dialog, panel or document first; forward goes forward; the side wheel scrolls sideways anywhere. Without the plugin FILES is Atlas's own list. The update dialog lists what's running, each with its own stop.
+**Files and the Codex** (2.16): CODEX → FILES opens on cards: one per Codex item, The Lab, The Warehouse, and "pick up where you left off". A card opens Nexus Explorer's bare browser (SDK API 8, the Nexus plugin) with only Atlas's rail (the Codex items, The Lab, The Warehouse), foldable to icons; the bar always shows, and its home button, FILES, or the mouse's back button with no history left return to the cards. A file Atlas can open (Glyph: notes, text, PDFs) opens inside Atlas, right-click offers a Glyph window, anything else opens in its Windows app. Right-click a Lab project's folder → Open in Atlas (the Lab tab, scrolled to its card, which pulses); right-click any folder → Add to the Codex. Settings → Codex: the Codex folder; Files, Ideas, Notes and Lists each by hand plus + for more, or "use my Codex folder as is" (every top folder is an item, Ideas / Notes / Lists found by name, the pickers go grey). The mouse's back button closes the top menu, dialog, panel or document first; forward goes forward; the side wheel scrolls sideways anywhere. Without the plugin FILES is Atlas's own list. The update dialog lists what's running, each with its own stop.
 
 **Groups and the Remote Inbox** (2.14.0): CATALYZER → GROUPS ties separate Lab projects together (any category, on
 GitHub or not); each group has its own folder with NOTES and ROADMAP, and removing one zips it first (kept 5 years / 5 GB).
 CATALYZER → REMOTE INBOX: projects started away from the PC (Atlas Remote, a cloud chat) arrive as branches of one private
 GitHub repo, atlas-remote-inbox; ADD TO LAB makes them Lab projects (OneDrive first, a GitHub repo only if ticked) and
-clears the branch. Design: the Catalyzer project's lab-inbox-design.md.
+clears the branch. Design: the Atlas project's lab-inbox-design.md.
 
 **Documents open inside Atlas** (2.13.0): notes as editable pages (lists, check lists, tables, pictures), other text,
 and PDFs read only, with Glyph from the Nexus plugin; anything else opens in its Windows app. **CODEX → FILES** browses
@@ -23,16 +25,16 @@ every file and folder of the Codex, and each file shows a chip: ATLAS (opens ins
 
 **Atlas** (2.12.0) is the front end to everything of Aaron's: the app opens as Atlas with four tabs, ATLAS (find
 anything, browse, storage health), CODEX (ideas, notes, lists; was The File Cabinet), CATALYZER (The Lab, plus
-Codifier: every repo, was Catalyzer Code) and WAREHOUSE. The exe and folders are still called Catalyzer.
+Codifier: every repo, was Atlas Code) and WAREHOUSE. The exe and folders are still called Atlas.
 
-Catalyzer takes Aaron's work from **idea to project to product** (spec: `docs/design/LAB.md`). **Catalyzer Lab** is
+Atlas takes Aaron's work from **idea to project to product** (spec: `docs/design/LAB.md`). **Atlas Lab** is
 one of three homes: **The File Cabinet** (ideas, notes, lists), **The Lab** (every project) and **The Warehouse**
-(finished things). **Catalyzer Code** is the code toolkit: every repo as a card, git, the link, notes, helpers,
+(finished things). **Atlas Code** is the code toolkit: every repo as a card, git, the link, notes, helpers,
 installs. Lab 1.0 shipped in 2.0.0, the three homes and Google Tasks in 2.1.0; the Unsorted sorter is next.
 
 ## In one paragraph
 Aaron builds several apps at once (Nexus, MAWP and its phone and TV siblings, utilities) across machines and chats.
-Catalyzer is the one place they all live: every repo as a glass card with its git state, its notes and a hidden
+Atlas is the one place they all live: every repo as a glass card with its git state, its notes and a hidden
 terminal its Claude chat can use, and every project (code or not) in The Lab, with its history in OneDrive. New
 projects start here, already wired to the principles and Claude. It
 also carries the rulebook every app follows (`principles/`), so the hub and its rules ship together.
@@ -46,7 +48,7 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
   into a ⋯ menu.
 - Search (Ctrl+F), rescan (F5), hide, move to front, and a right-click menu (copy path, edit catalyzer.json, card
   colours, refresh).
-- **Card colours:** a primary and a secondary per card (right-click → Card colours; kept in Catalyzer's settings, not
+- **Card colours:** a primary and a secondary per card (right-click → Card colours; kept in Atlas's settings, not
   the repo). Default primary: `catalyzer.json`'s `accent`, else the theme's.
 - **The card's mood:** linked → the card takes the select colour; the link, git, an install or a notes sync working
   → full energy, its two colours shift through each other (MAWP's busy look); a serious problem (a conflict, a
@@ -72,7 +74,7 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
   change it, remove a row, OPEN IN EXCEL makes a real styled .xlsx in `↑ Exports`). Excel workbooks (.xlsx) in the
   folder open in the same view, every tab, formulas kept (shown in the accent colour, changed only in Excel), a checked
   backup before the first change, read-only when they have charts, pivots, pictures or macros. Sub-folders are groups:
-  move files in Explorer and Catalyzer follows (a style file left behind follows its CSV).
+  move files in Explorer and Atlas follows (a style file left behind follows its CSV).
 - **Move between Ideas and Notes** (2.7.0): right-click a row → Move to Ideas / Move to Notes; the file, its header
   (the id gets the new prefix, the old one kept as `was:`) and its attachments (`⌬ Attachments\<id>\`, links fixed)
   move together; the old copy goes only after the new one is checked.
@@ -92,9 +94,9 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
   GitHub only = pull + push; in The Lab = OneDrive is the truth (in from OneDrive and anything GitHub got first, out
   to OneDrive, then GitHub). Two PCs that both moved are merged cleanly; only the same lines changed on both sides
   stops, with nothing touched. A stale PC never overwrites.
-- **Updates in the tray** (2.11.0): when Catalyzer or an installed app (its repo has `tools\install.ps1`, or
+- **Updates in the tray** (2.11.0): when Atlas or an installed app (its repo has `tools\install.ps1`, or
   `catalyzer.json` → `app`) has a newer version in its repo than the one installed, the tray icon shows with a dot and
-  a notice. Click it: UPDATE ALL or one app (each builds, closes, installs, restarts; Catalyzer itself goes last). On a
+  a notice. Click it: UPDATE ALL or one app (each builds, closes, installs, restarts; Atlas itself goes last). On a
   second PC the repos arrive from OneDrive by themselves, so a change made on one PC becomes an update offer on the other.
 - **Break the GitHub link** (the LAB chip's menu): a zip into `_Catalyzer\backups`, then the remote goes; GitHub's
   copy is left as it is.
@@ -102,7 +104,7 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
   **New code project**: a repo in the source folder, with *Add to The Lab* as a switch.
 - **The other PC:** Settings → The Lab → *In The Lab, not on this PC* → GET (or the card's chip).
 - **`_Scrapped`:** Settings → The Lab shows its size and suggests a clean-up past 2% of the drive (at least 1 GB).
-  Catalyzer never deletes.
+  Atlas never deletes.
 
 ### Starting and managing projects
 - **First-run welcome:** pick the projects folder; GitHub works through the PC's existing git sign-in (nothing
@@ -139,11 +141,11 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
   repo's version is newer than the installed exe, **INSTALL** when it isn't installed, nothing when they match.
   One click runs the app's own `tools\install.ps1` hidden: build, close the app, install on top, restart it. The chip
   pulses while it runs, then says ✓ INSTALLED or INSTALL FAILED (click: the log, in
-  `%LOCALAPPDATA%\Catalyzer\installs\`). Right-click: install now, the log, the install folder.
+  `%LOCALAPPDATA%\Atlas\installs\`). Right-click: install now, the log, the install folder.
 
-### Updating Catalyzer
-- When the Catalyzer repo holds a newer version than the one running, an **UPDATE** chip lights in the header.
-  One click builds it, closes Catalyzer, installs on top and starts the new one, in about a minute. If the build
+### Updating Atlas
+- When the Atlas repo holds a newer version than the one running, an **UPDATE** chip lights in the header.
+  One click builds it, closes Atlas, installs on top and starts the new one, in about a minute. If the build
   fails, the running copy stays and the chip says so (click: the log; right-click: try again). Settings, links and
   notes backups always stay. `tools\install.cmd` does the same by double-click.
 
@@ -157,28 +159,28 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
   itself a minute after the last edit (Settings can turn that off), and a SYNC ↑/↓ chip shows when the card is out
   of step.
 - **WIPE + SYNC** clears the notes for a fresh slate once a chat has pulled them in, after a confirm, and syncs.
-- **Backups:** every version Catalyzer sees is kept in `%LOCALAPPDATA%\Catalyzer\notes-cache\`, up to a size cap
+- **Backups:** every version Atlas sees is kept in `%LOCALAPPDATA%\Atlas\notes-cache\`, up to a size cap
   per project (Settings, 100 MB by default). A project's backups are deleted when it leaves the board. NOTES
   BACKUPS (in the drawer) opens the folder.
 
 ### Working with Claude
 - **LINK:** one click gives a repo a hidden Windows terminal its chat can use for builds, git and installs. Every
-  command shows in the card's feed. Links come back when Catalyzer starts (a setting).
-- **Helpers:** a project's long-running scripts run hidden from its card, and stop when Catalyzer stops. A helper
+  command shows in the card's feed. Links come back when Atlas starts (a setting).
+- **Helpers:** a project's long-running scripts run hidden from its card, and stop when Atlas stops. A helper
   only starts by itself after Aaron has started it once.
 - **`_devSpace` chip:** the scratch pad's size; a cleanup that lists old files first and sends them to the Recycle
   Bin.
 
 ### The window
-- **X keeps Catalyzer in the tray** (it keeps checking GitHub); click the tray icon to open it, right-click → Exit
-  Catalyzer to quit. A one-time hint says so. Settings → General → *Close to the tray* turns it off (then X quits, or
+- **X keeps Atlas in the tray** (it keeps checking GitHub); click the tray icon to open it, right-click → Exit
+  Atlas to quit. A one-time hint says so. Settings → General → *Close to the tray* turns it off (then X quits, or
   asks when work is running: ask / stop all / keep in tray). Run at Windows start goes straight to the tray.
   Windows shutting down always really quits.
 - Live themes (4 built in, plus Nexus through its plugin), reduce motion, visuals levels (FULL / BALANCED / ECO / STATIC, a separate one over Remote Desktop; ambience pauses when nobody can see it), a single instance.
 - **Plugins:** switch on or off, import a .dll or .zip (Settings → Plugins).
 
 ## A typical session
-1. Catalyzer starts with Windows into the tray; open it from the tray or the Start menu.
+1. Atlas starts with Windows into the tray; open it from the tray or the Start menu.
 2. Glance at the board: what's changed, what's ahead, which notes are new.
 3. Jot a note on a card, or start a new project and paste the hand-off into Claude.
 4. Click LINK on the card a chat is working in; watch its commands in the feed.
@@ -186,13 +188,13 @@ also carries the rulebook every app follows (`principles/`), so the hub and its 
 ## Where its data lives
 | What | Where |
 |---|---|
-| Settings | `%APPDATA%\Catalyzer\settings.json` |
-| Plugin data | `%APPDATA%\Catalyzer\plugin-data\<id>\` |
-| Log | `%LOCALAPPDATA%\Catalyzer\log.txt` |
-| Notes backups | `%LOCALAPPDATA%\Catalyzer\notes-cache\<project>\` |
-| Update log | `%LOCALAPPDATA%\Catalyzer\update.log` |
-| Install | `%LOCALAPPDATA%\Programs\Catalyzer` (Apps & Features entry; `tools\uninstall.ps1`) |
-| OneDrive sign-in | `%LOCALAPPDATA%\Catalyzer\msal.cache` (encrypted for your Windows account; Settings → The Lab → SIGN OUT clears it) |
+| Settings | `%APPDATA%\Atlas\settings.json` |
+| Plugin data | `%APPDATA%\Atlas\plugin-data\<id>\` |
+| Log | `%LOCALAPPDATA%\Atlas\log.txt` |
+| Notes backups | `%LOCALAPPDATA%\Atlas\notes-cache\<project>\` |
+| Update log | `%LOCALAPPDATA%\Atlas\update.log` |
+| Install | `%LOCALAPPDATA%\Programs\Atlas` (Apps & Features entry; `tools\uninstall.ps1`) |
+| OneDrive sign-in | `%LOCALAPPDATA%\Atlas\msal.cache` (encrypted for your Windows account; Settings → The Lab → SIGN OUT clears it) |
 
 In a repo it only writes `docs/NOTES.md` (from the notes drawer), `.catalyzer/` (the link mailbox, git-ignored), the
 `vault` remote in `.git/config` (Add to The Lab) and, for a new code project, the new folder. In The Lab it writes
@@ -202,5 +204,5 @@ project folders you make or add, and their `_Catalyzer` folders. It never delete
 - **GitHub (optional):** clone, pull, push, publish, notes sync, through the PC's git sign-in.
 - **OneDrive:** The Lab, as the synced folder on this PC; sign-in (Microsoft Graph) checks the Lab folder is in the cloud.
 - **Visual Studio** (Community is fine): everything git that isn't a safe one-click case.
-- **Nexus:** the live Nexus look and the NEXUS button, through NexusPlugin. Catalyzer runs fine without it.
+- **Nexus:** the live Nexus look and the NEXUS button, through NexusPlugin. Atlas runs fine without it.
 - **Claude chats:** through the repo folder: the link mailbox, `docs/NOTES.md` and the principles.

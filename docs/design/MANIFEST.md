@@ -10,7 +10,7 @@ Put a `catalyzer.json` in a project's root folder. Every key is optional, and co
   "accent": "#1BF28C",                      // card colour (default: the theme accent)
   "glyph": "",                        // Segoe Fluent Icons character for the badge (default: initials)
   "solution": "Nexus.sln",                  // what the VS button opens (default: the first .sln / .slnx)
-  "helpers": [                              // scripts Catalyzer keeps running for you, hidden (Helpers plugin)
+  "helpers": [                              // scripts Atlas keeps running for you, hidden (Helpers plugin)
     { "name": "Build agent", "run": "_tools\\agent.ps1", "auto": true, "restart": true }
   ],
   "actions": [                              // the project's own buttons
@@ -20,20 +20,20 @@ Put a `catalyzer.json` in a project's root folder. Every key is optional, and co
 }
 ```
 
-## Catalyzer's keys in a repo
+## Atlas's keys in a repo
 ```jsonc
 "id": "moss-controller", // stable: a-z 0-9 and hyphens (never changes once set); New code project writes it
 "type": "software",      // the project's type (a code repo is Software)
 "code": true             // has code: src/, tools/, ARCHITECTURE and the build buttons
 ```
-- Older repos may still carry `parent`, `lab` or `group` (Catalyzer 1.x): they're ignored, and harmless.
+- Older repos may still carry `parent`, `lab` or `group` (Atlas 1.x): they're ignored, and harmless.
 - An edit rewrites the file atomically and keeps every other key. Hand-written comments (`//`, `/* */`) wouldn't
-  survive an edit, so Catalyzer refuses to edit a file that has them and says so. A file it can't read is never
+  survive an edit, so Atlas refuses to edit a file that has them and says so. A file it can't read is never
   overwritten.
 
 ## A Lab project's marker: `_Catalyzer\catalyzer.json`
 A folder under `<Lab>\Projects\` is a project when it has `_Catalyzer\catalyzer.json` (spec: `docs/design/LAB.md`).
-Catalyzer writes it (Add to The Lab, New Lab project); you don't need to touch it.
+Atlas writes it (Add to The Lab, New Lab project); you don't need to touch it.
 ```jsonc
 {
   "schema": 1,
@@ -55,13 +55,13 @@ Catalyzer writes it (Add to The Lab, New Lab project); you don't need to touch i
   "install": "tools\\install.ps1"                           // the script UPDATE runs hidden with -Log
 }
 ```
-Every key is optional; without them Catalyzer assumes the template layout: `%LOCALAPPDATA%\Programs\<folder>\<folder>.exe`,
+Every key is optional; without them Atlas assumes the template layout: `%LOCALAPPDATA%\Programs\<folder>\<folder>.exe`,
 `src\<folder>\<folder>.csproj` and `tools\install.ps1`. The card shows **UPDATE a → b** when the repo is newer than the
 exe, **INSTALL** when the exe isn't there, and nothing when they match. The script should follow the install contract
-(principles 07); one without `-Log` still runs, with its output captured to `%LOCALAPPDATA%\Catalyzer\installs\`.
+(principles 07); one without `-Log` still runs, with its output captured to `%LOCALAPPDATA%\Atlas\installs\`.
 
 How `actions` run:
-- `run` is relative to the project folder when that file exists. Otherwise Catalyzer starts it as a command: an exe on PATH, a URL, or a document.
+- `run` is relative to the project folder when that file exists. Otherwise Atlas starts it as a command: an exe on PATH, a URL, or a document.
 - The project folder is always the working directory.
 
 Plugins can read any other key you add: `Project.Extra["yourKey"]` holds its raw text.
@@ -75,7 +75,7 @@ server. Its card shows a chip (**HELPERS 1/2**). Click the chip to start or stop
 | `name` | required in practice | what the card and menus call it; unique within the project |
 | `run` | required | a file in the project (`.ps1`, `.cmd` / `.bat`, `.py`, `.js`, `.exe`) or a command on PATH |
 | `args` | optional | added after the script |
-| `auto` | default `false` | start it when Catalyzer starts (once a session: if you stop it, it stays stopped) |
+| `auto` | default `false` | start it when Atlas starts (once a session: if you stop it, it stays stopped) |
 | `restart` | default `false` | if it fails (non-zero exit), start it again after 2 s; it gives up after 3 failures in a minute |
 
 How they run:
@@ -83,13 +83,13 @@ How they run:
   `.cmd` / `.bat` through `cmd /d /c`, `.py` through `python -u`, and `.js` through `node`. Everything starts hidden,
   with the project folder as the working directory. Input is closed, so a script that asks a question gets
   end-of-input instead of hanging.
-- **Contained.** Every helper is in a Windows job object that kills its members when Catalyzer goes, whether it
+- **Contained.** Every helper is in a Windows job object that kills its members when Atlas goes, whether it
   closes, crashes or is killed. Stopping a helper kills its whole process tree.
-- **Logged.** Output goes to `%APPDATA%\Catalyzer\plugin-data\helpers\logs\<project>--<name>.log`, which rolls over at
+- **Logged.** Output goes to `%APPDATA%\Atlas\plugin-data\helpers\logs\<project>--<name>.log`, which rolls over at
   1 MB. Errors are marked `!`.
-- The environment has `CATALYZER_HELPER=<name>` set, so a script can tell it's running under Catalyzer.
-- **Closing Catalyzer while helpers run** asks: *Stop all & exit* or *Keep in tray*, with an option to remember the
-  answer. You can change it later in Settings → General. From the tray you can open Catalyzer, stop one helper, stop
+- The environment has `CATALYZER_HELPER=<name>` set, so a script can tell it's running under Atlas.
+- **Closing Atlas while helpers run** asks: *Stop all & exit* or *Keep in tray*, with an option to remember the
+  answer. You can change it later in Settings → General. From the tray you can open Atlas, stop one helper, stop
   them all, or exit, each in one click.
-- **Not for the Nexus helper** (`Start Nexus helper.cmd`). It installs Catalyzer, and an install closes Catalyzer,
+- **Not for the Nexus helper** (`Start Nexus helper.cmd`). It installs Atlas, and an install closes Atlas,
   which would take the helper down mid-install. Keep starting it from Windows Explorer.

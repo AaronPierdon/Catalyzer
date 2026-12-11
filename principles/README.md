@@ -1,17 +1,17 @@
-# Catalyzer Development Principles
+# Atlas Development Principles
 
-**Where they live:** in the Catalyzer repo, folder `principles/`. That's `C:\Users\Aaron\source\repos\Catalyzer\principles`
-on the PC, and github.com/AaronPierdon/Catalyzer/tree/main/principles on GitHub. Until 3.0.0 they were a separate repo, *Nexus Development Principles*; that
+**Where they live:** in the Atlas repo, folder `principles/`. That's `C:\Users\Aaron\source\repos\Atlas\principles`
+on the PC, and github.com/AaronPierdon/Atlas/tree/main/principles on GitHub. Until 3.0.0 they were a separate repo, *Nexus Development Principles*; that
 repo now only points here.
 
-**Why here:** Catalyzer is the hub for making and maintaining Aaron's software: every project's card, notes, link
+**Why here:** Atlas is the hub for making and maintaining Aaron's software: every project's card, notes, link
 and kickoff. These principles are the rulebook it enforces, so the app and its rules move together.
 
-The rulebook for every app Aaron builds: Nexus, Catalyzer, MAWP and whatever comes next. It covers:
+The rulebook for every app Aaron builds: Nexus, Atlas, MAWP and whatever comes next. It covers:
 - **one look:** the sci-fi console;
 - **one way to build:** how code, settings, plugins and performance work;
 - **one way to work:** chats, branches, handovers, safety, and the docs every app keeps;
-- **one hub:** every app is built with Catalyzer in mind (GitHub repo, `catalyzer.json`, notes in the repo, the
+- **one hub:** every app is built with Atlas in mind (GitHub repo, `catalyzer.json`, notes in the repo, the
   link for running things).
 
 Every app repo points here and records which version of these principles it follows. When the principles change,
@@ -28,7 +28,7 @@ each app can be told "update to the latest principles", and it knows what change
 | 04 | [WORKFLOW](04-WORKFLOW.md) | how work happens: chats, branches, handovers, testing, shipping |
 | 05 | [RULES](05-RULES.md) | the hard rules: safety, privacy, never-dos |
 | 06 | [CHECKLIST](06-CHECKLIST.md) | definition of done: what every app and every change must pass |
-| 07 | [APP REPO](07-APP-REPO.md) | what every app repo contains: the five docs (notes, summary, architecture, handoff, roadmap), GitHub, Catalyzer |
+| 07 | [APP REPO](07-APP-REPO.md) | what every app repo contains: the five docs (notes, summary, architecture, handoff, roadmap), GitHub, Atlas |
 | 08 | [ASSETS](08-ASSETS.md) | reusable assets: what's shared, and where it lives (growing) |
 | 09 | [NAMING](09-NAMING.md) | file and folder names, links by id, the symbol palette for folder marks, how it sits with the standards |
 | — | [templates/](templates/) | starter files for a new app's CLAUDE.md and docs |
@@ -37,7 +37,7 @@ each app can be told "update to the latest principles", and it knows what change
 ## How apps follow it
 1. Each app repo has a `.catalyzer-principles` file at its root containing the version it conforms to, e.g. `5.0.0`.
    Apps from before 3.0.0 have `.nexus-principles` instead; they rename it on their next update.
-2. Its `CLAUDE.md` starts with: *"Follows Catalyzer Development Principles (github.com/AaronPierdon/Catalyzer/tree/main/principles),
+2. Its `CLAUDE.md` starts with: *"Follows Atlas Development Principles (github.com/AaronPierdon/Atlas/tree/main/principles),
    version in `.catalyzer-principles`. Read them before working; app-specific rules below only add to them."*
 3. **Update flow:** the principles change → bump `VERSION` and write `CHANGELOG.md`. Then, in each app's chat:
    *"update to the latest Nexus principles"* ([PROMPTS.md](PROMPTS.md)). The chat reads the changelog entries newer

@@ -1,20 +1,20 @@
-# HANDOFF — Catalyzer
+# HANDOFF — Atlas
 
 The baton between chats, and Claude's working list. Short and current: each chat rewrites *Last session* and keeps
 the lists true. History is in git, not here.
 
-## Last session — 2026-12-05 (2): updates in the tray, the laptop (Catalyzer 2.11.0 – 2.11.1)
-- **Tray** (`HubWindow.UpdateTray`): a dot + notice when Catalyzer or an installed app has a newer repo version; click
-  = UPDATE ALL (apps, then Catalyzer) or one. **Old clones join The Lab**: `Vault.AdoptBundle` connects a copy that's
-  behind OneDrive (it used to refuse) and the sync catches it up. **Catalyzer is in The Lab** now (push with
+## Last session — 2026-12-05 (2): updates in the tray, the laptop (Atlas 2.11.0 – 2.11.1)
+- **Tray** (`HubWindow.UpdateTray`): a dot + notice when Atlas or an installed app has a newer repo version; click
+  = UPDATE ALL (apps, then Atlas) or one. **Old clones join The Lab**: `Vault.AdoptBundle` connects a copy that's
+  behind OneDrive (it used to refuse) and the sync catches it up. **Atlas is in The Lab** now (push with
   `git push origin HEAD`). Nexus 1.1.0 follows the install contract (its repo's commit). 118 tests, incl. a whole
   laptop run (old clone joins, catches up, works, REACTOR mirrors to GitHub).
 - **The laptop, once** (then hands-off): OneDrive signed in, The Lab and the File Cabinet "Always keep on this
-  device"; Catalyzer's UPDATE (its old copy still pulls its repo from GitHub) → 2.11.1; Settings → The Lab →
-  `▤ Me\▤ The Lab`; right-click the Catalyzer, Nexus and MAWP cards → Add to The Lab (says CONNECTED); the tray then
+  device"; Atlas's UPDATE (its old copy still pulls its repo from GitHub) → 2.11.1; Settings → The Lab →
+  `▤ Me\▤ The Lab`; right-click the Atlas, Nexus and MAWP cards → Add to The Lab (says CONNECTED); the tray then
   offers UPDATE ALL. Needs git + the .NET 10 SDK (it builds). Not done yet: it needs Aaron at the laptop.
 
-## Earlier — 2026-12-05: one sync (Catalyzer 2.10.0 – 2.10.1, principles 9.7.0)
+## Earlier — 2026-12-05: one sync (Atlas 2.10.0 – 2.10.1, principles 9.7.0)
 - Aaron: "I don't wanna think about git again." **One rule:** local only = commit; GitHub only = pull + push; in The
   Lab = OneDrive is the truth, GitHub a mirror, whatever reaches GitHub first folded in. `Repo.SyncNow` does it all
   (clean merges, the same lines changed on both sides stops with nothing touched, never forces); PULL / PUSH / chip /
@@ -23,13 +23,13 @@ the lists true. History is in git, not here.
 - **Fixed on the PC:** MAWP's vault remote still pointed at `[+] Me\The Lab\Projects\…` (renamed): re-pointed, its
   bundle verified identical. Nexus (already in The Lab) reconnected; both synced through `SyncNow`: in step. Nexus
   CLAUDE.md now says fetch first, `git push Nexus HEAD`.
-- **Not installed** (installing restarts Catalyzer): Aaron clicks UPDATE.
+- **Not installed** (installing restarts Atlas): Aaron clicks UPDATE.
 
-## Earlier — 2026-12-03: Life in The Lab, the desktop sort (Catalyzer 2.9.0, principles 9.6.0)
+## Earlier — 2026-12-03: Life in The Lab, the desktop sort (Atlas 2.9.0, principles 9.6.0)
 - **Code:** a **Life** project type (one per person: NEW PROJECT offers it only while there's none, `LabV2.NewProject`
   refuses a second; starter folder Journal). The Lab's top folders may wear a mark (Aaron renamed them `▤ Projects`,
   `⌬ Catalyzer`, `⌬ Scrapped`): `LabV2.Top` / `ProjectsDir` / `ScrappedDir` use the marked one, and `Ensure` no longer
-  makes plain duplicates. 108 tests. **Not installed** (installing restarts Catalyzer): UPDATE when ready.
+  makes plain duplicates. 108 tests. **Not installed** (installing restarts Atlas): UPDATE when ready.
 - **Aaron's files (Sort to Assets on the desktop, a chat with the link):**
   - Lists (`⌬ Lists`): `Media\` one CSV per non-empty My Media.xlsx sheet (9; 6 empty ones made no files), Milkdrop
     Favorites.csv, Music.md (Music.txt word for word, to sort by hand), Fan-Made Star Trek.md (26 productions, a line
@@ -41,21 +41,21 @@ the lists true. History is in git, not here.
     `Personal Documents\Civics\College Documents\University of Phoenix\Me\Coursework`.
   - **Life Force** made with NEW PROJECT's own code in `▤ Projects\Life\Life Force`; all 57 files moved in (journal
     years in its Journal). Every archive on the desktop tested clean with 7-Zip first (69).
-- Left for Aaron: the empty `Projects`, `_Catalyzer`, `_Scrapped` beside the marked ones in The Lab (Catalyzer made
+- Left for Aaron: the empty `Projects`, `_Catalyzer`, `_Scrapped` beside the marked ones in The Lab (Atlas made
   them before 2.9.0; it never deletes), two empty folder shells in Sort to Assets, and `The Lab (Old)` (untouched).
 
-## Earlier — 2026-12-01: Lists (Catalyzer 2.8.0)
+## Earlier — 2026-12-01: Lists (Atlas 2.8.0)
 - Aaron: lists (.md) and columnar lists (.csv), sub-folders as groups (no "book"), Excel kept as the format for
   workbooks with formulas, a **shared** table component for every module. Built `Cabinet/Lists.cs`,
   `Data/Sheets.cs` (ClosedXML 0.105.1), `Data/SheetView.cs`, `HubWindow.Lists.cs`; snapshots use sample lists in a
   temp folder (never Aaron's). 105 tests. Empty Notes / Lists backup zips removed.
-- Open: Finances.xlsx has formulas (it stays .xlsx; Catalyzer shows and edits values, Excel edits formulas). Where
+- Open: Finances.xlsx has formulas (it stays .xlsx; Atlas shows and edits values, Excel edits formulas). Where
   My Media.xlsx and Finances.xlsx live wasn't said; nothing of Aaron's was opened.
 
-## Earlier — 2026-12-01: move between Ideas and Notes (Catalyzer 2.7.0)
+## Earlier — 2026-12-01: move between Ideas and Notes (Atlas 2.7.0)
 - `CabinetFiles.MoveTo` + the row's right-click menu (Open, Show in Explorer, Move to Ideas / Notes); 96 tests.
 
-## Before that — 2026-12-01: scheduled backups (Catalyzer 2.6.0, principles 9.5.0)
+## Before that — 2026-12-01: scheduled backups (Atlas 2.6.0, principles 9.5.0)
 - `Cabinet/Rotation.cs`, `Cabinet/Backups.cs`, `HubWindow.Backups.cs`; Settings → Backups; 95 tests.
 - First pass (2026-12-01 13:18): Ideas (215 files), MAWP history (18.8 MB); MAWP project skipped (1.8 GB even
   without its 7 files over 100 MB: needs a cold backup, R47). Notes / Lists were empty (1 KB zips from before the
@@ -65,12 +65,12 @@ the lists true. History is in git, not here.
   later. Ideas 161, Notes 52. Still open: the backup questions (warehouse target, clean-up on, where backups live)
   and a Tasks section.
 
-## Before that — 2026-12-01: marks without brackets (Catalyzer 2.5.0, principles 9.4.0)
+## Before that — 2026-12-01: marks without brackets (Atlas 2.5.0, principles 9.4.0)
 - `⌬` app data / attachments, `↑` exports, `↓` imports, `▤` drawer and library, `⧌` backups; Explorer's sort checked.
   On the drive: `Ideas\⧌ Backups`, `Ideas\⌬ Attachments` (links updated). Old bracketed marks still skipped.
 - Watch: `▤ Me` rename (from `[+] Me`) still to do by Aaron; then repoint MAWP's `vault` remote.
 
-## Before that — 2026-12-01: local AI titles (Catalyzer 2.4.0, principles 9.3.0)
+## Before that — 2026-12-01: local AI titles (Atlas 2.4.0, principles 9.3.0)
 - Ollama installed on REACTOR (winget, 0.40.19); models pulled for a bake-off: qwen3.5:4b, gemma3:4b, llama3.2:3b.
 - `Cabinet/Titles.cs`, `Cabinet/LocalAi.cs` (an `IChatClient`), Tasks import titles with it, RETITLE (backup first;
   old title into the body; ids kept), Settings → Local AI (SET UP AI, TEST, on / off, model). 78 tests.
@@ -78,19 +78,19 @@ the lists true. History is in git, not here.
   attachments in `[⌬] Attachments\<id>\`. *Web-like os* `became: Nexus`.
 - Watch: MAWP's Sentinel can fill the 8 GB GPU; titles still work, slower.
 
-## Before that — 2026-12-01: folder marks in the principles (Catalyzer 2.3.0, principles 9.2.0)
+## Before that — 2026-12-01: folder marks in the principles (Atlas 2.3.0, principles 9.2.0)
 - Aaron's set: `[▤]` drawer, `[→]` incoming, `[←]` leaving, `[⏣]` archives / backups, `[⌬]` app data / temp / dev;
-  `_` stays inside repos. Principles 07 *Folder marks*; Catalyzer's five marks in Settings; BACK UP writes `[⏣] Archives`.
+  `_` stays inside repos. Principles 07 *Folder marks*; Atlas's five marks in Settings; BACK UP writes `[⏣] Archives`.
 - Watch: renaming `[+] Me` (to `▤ Me`) by hand would break the Lab location and every Lab repo's `vault` remote (R54 first).
 
-## Before that — 2026-12-01: backups and folder marks (Catalyzer 2.2.0)
+## Before that — 2026-12-01: backups and folder marks (Atlas 2.2.0)
 - **Aaron's NOTES (09:35):** a `[=] Archives` for ideas, notes and lists; zip everything, attachments too, into one
   timestamped zip; the mark shouldn't be hard-coded.
 - **Built:** `Cabinet/Marks.cs` (marks in Settings → FOLDER MARKS; `LabV2.Skip` uses it; renamed marks stay skipped);
   `CabinetFiles.Backup` + a BACK UP button on Ideas, Notes and Lists. 68 tests; snapshot checked.
 - **Aaron's live test of 2.1.x:** Google Tasks set up and imported (127 ideas on the board).
 
-## Earlier — 2026-11-30 (6): three homes and Google Tasks (Catalyzer 2.1.0, principles 9.1.0)
+## Earlier — 2026-11-30 (6): three homes and Google Tasks (Atlas 2.1.0, principles 9.1.0)
 - **Aaron asked:** locations for Ideas, Notes, Lists, The Lab and The Warehouse (was the Media Cabinet); tabs FILE
   CABINET [IDEAS NOTES LISTS] / LAB [a sub-tab per type, Software with the in-Lab filter] / WAREHOUSE [per folder];
   Ideas and Products out of The Lab; one small .md per note; Google Tasks built in now; Lists and indexing to ROADMAP.
@@ -99,10 +99,10 @@ the lists true. History is in git, not here.
   The Warehouse); Settings → *File Cabinet and Warehouse* and *Google Tasks*.
 - **Verified:** builds; 65 tests (new `CabinetTests`: headers, names, clashes, locations, Google parsing, import with
   fakes: dedup, read-back, failures keep the task open, an unwritable folder completes nothing); snapshots of every tab.
-- **Aaron's to do:** delete the empty `The Lab\Ideas` and `The Lab\Products` if he wants (Catalyzer never deletes).
+- **Aaron's to do:** delete the empty `The Lab\Ideas` and `The Lab\Products` if he wants (Atlas never deletes).
 
 ## Ready to test (2.1.0)
-1. UPDATE (Catalyzer restarts). Settings → *File Cabinet and Warehouse*: CHOOSE Ideas, Notes, Lists, The Warehouse.
+1. UPDATE (Atlas restarts). Settings → *File Cabinet and Warehouse*: CHOOSE Ideas, Notes, Lists, The Warehouse.
 2. Google Cloud console: a project → enable the Google Tasks API → OAuth consent screen (External, add himself as a
    test user) → Audience → **Publish app** (in Testing the sign-in ends after 7 days) → Clients → *Desktop app*;
    paste the ID and secret in Settings → *Google Tasks*. The "unverified app" warning: Advanced → continue.
@@ -111,7 +111,7 @@ the lists true. History is in git, not here.
 4. First migration by hand into the empty folders, then batch migration with Claude.
 
 ## Earlier — 2026-11-30: The Lab 1.0 (2.0.0 – 2.0.2, principles 9.0.0 – 9.0.2)
-- Spec frozen with Aaron (Claude Doc "Catalyzer spec: idea → project → product"; contract `docs/design/LAB.md`).
+- Spec frozen with Aaron (Claude Doc "Atlas spec: idea → project → product"; contract `docs/design/LAB.md`).
 - Built: the LAB / CODE tabs, Add to The Lab (history bundle in `_Catalyzer`, `vault` upstream, GitHub kept), the
   stale-PC guard, AutoSync, Break the GitHub link + zip, GET, New Lab project, flat categories mirrored into
   Products and `_Scrapped`, `[+]` folders skipped, `_Scrapped` size and clean-up hint. Chats push a Lab repo with
@@ -124,7 +124,7 @@ the lists true. History is in git, not here.
    link on a small repo; New Lab project MOSS.
 3. Batch migration of ideas, notes and products into the three homes, when Aaron says go (summary first).
 4. ROADMAP → *Now* → chunk O: R52 the Unsorted sorter first, then what Aaron picks.
-5. Before Catalyzer goes public: scan its whole git history for rule 12 (IPs, emails, user paths, keys).
+5. Before Atlas goes public: scan its whole git history for rule 12 (IPs, emails, user paths, keys).
 
 ## Bugs
 
@@ -134,7 +134,7 @@ the lists true. History is in git, not here.
 - OneDrive may still be downloading the other PC's newest bundle when you push: the push is refused until it lands
   (never lost), and CHECK ONEDRIVE a minute later shows PULL.
 - A plain `git push` (a chat, Visual Studio) fails on a Lab repo: its upstream is the bundle. Chats push with
-  `git push origin HEAD`; Catalyzer saves to OneDrive (principles 05 rule 11). Aaron pushes only from Catalyzer.
+  `git push origin HEAD`; Atlas saves to OneDrive (principles 05 rule 11). Aaron pushes only from Atlas.
 - Old 1.x keys in repos' `catalyzer.json` (`parent`, `lab`, `group`) and old Lab settings in prefs are ignored.
   Aaron's old Lab folders (`The Lab (Old)`, `The New Lab\_LabTest`, `Development\`) are his to clean up.
 - Deleting a GitHub repo needs `delete_repo`, which git's sign-in lacks; retire or delete it on GitHub.
@@ -144,8 +144,8 @@ the lists true. History is in git, not here.
   assigned right after start); in practice PowerShell takes far longer to start.
 - The GitHub panel lists the repos the PC's git sign-in can see. A second account (StackView is under `Aetrocles`)
   shows only if that sign-in has access.
-- The Nexus helper must not be a Catalyzer helper: installing Catalyzer would kill it mid-install. Through the link,
-  install Catalyzer with `run.sh -s` (survive).
+- The Nexus helper must not be a Atlas helper: installing Atlas would kill it mid-install. Through the link,
+  install Atlas with `run.sh -s` (survive).
 - The link runs whatever it's sent, as Aaron: the chat's rules are the guard, and the feed is the record.
 - Plugin on/off and import need a restart (assemblies can't unload from the default context).
 - Notes backups are read by a chat through the link only (`%LOCALAPPDATA%` isn't in the repo folder).

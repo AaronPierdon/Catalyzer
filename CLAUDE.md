@@ -1,7 +1,7 @@
-# CLAUDE.md — working in the Catalyzer repo
+# CLAUDE.md — working in the Atlas repo
 
-Follows **Catalyzer Development Principles**, which live in this repo in `principles/` (README first;
-github.com/AaronPierdon/Catalyzer/tree/main/principles). This app's own version is in `.catalyzer-principles`. Read
+Follows **Atlas Development Principles**, which live in this repo in `principles/` (README first;
+github.com/AaronPierdon/Atlas/tree/main/principles). This app's own version is in `.catalyzer-principles`. Read
 them before working (at least the CHANGELOG since that version). Rules below only add to them.
 
 This repo is two things:
@@ -23,25 +23,25 @@ New chat:
 
 Every piece of work ends committed and pushed through the link, straight away, without asking (principles 05 rule
 11). If this repo is in The Lab (its upstream is `vault`), push only to GitHub with `git push origin HEAD`, never a
-bare `git push`; Catalyzer saves to OneDrive itself.
+bare `git push`; Atlas saves to OneDrive itself.
 
 This file is the project's instructions: the Claude project's own instructions only point here.
 
-Catalyzer is the hub the principles assume (07-APP-REPO), so a change to the conventions it reads changes both repos
+Atlas is the hub the principles assume (07-APP-REPO), so a change to the conventions it reads changes both repos
 together: `catalyzer.json`, `docs/NOTES.md` (its format and the notes drawer), `.catalyzer/link`, `principles/templates/`
 (New code project copies them), `_Catalyzer\catalyzer.json` (The Lab's project marker).
 
-Catalyzer is Aaron's project command center: a WPF / .NET 10 dashboard, extensible through plugins. GitHub: `AaronPierdon/Catalyzer`, branch `main`. On the PC it lives at `C:\Users\Aaron\source\repos\Catalyzer`, next to `Nexus`.
+Atlas is Aaron's project command center: a WPF / .NET 10 dashboard, extensible through plugins. GitHub: `AaronPierdon/Atlas`, branch `main`. On the PC it lives at `C:\Users\Aaron\source\repos\Atlas`, next to `Nexus`.
 
 ## Shape
-- `src/Catalyzer.Sdk` — **the plugin API**.
+- `src/Atlas.Sdk` — **the plugin API**.
   - Change it only by adding. Bump `Api.Version` when something new arrives. Never remove or rename anything.
-- `src/Catalyzer` — the app.
+- `src/Atlas` — the app.
   - Owns its theme layer (`Cz*` resources). It must never reference Nexus or any plugin.
 - `plugins/*` — plugins. Each builds to `<install>\plugins\<Name>\`.
-  - `Catalyzer.Nexus` → `NexusPlugin.dll`. It uses Nexus only through `Nexus.UI.Wpf.NexusPublicApi` (Nexus repo, `src/Nexus.Kit/Parts/NexusPublicApi.cs`).
-  - `Catalyzer.Link` → `LinkPlugin.dll`. The LINK chip: a hidden Windows terminal per repo, for chats (`docs/design/LINK.md`).
-  - `Catalyzer.Helpers` → `HelpersPlugin.dll`. A project's long-running scripts, hidden, from its card.
+  - `Atlas.Nexus` → `NexusPlugin.dll`. It uses Nexus only through `Nexus.UI.Wpf.NexusPublicApi` (Nexus repo, `src/Nexus.Kit/Parts/NexusPublicApi.cs`).
+  - `Atlas.Link` → `LinkPlugin.dll`. The LINK chip: a hidden Windows terminal per repo, for chats (`docs/design/LINK.md`).
+  - `Atlas.Helpers` → `HelpersPlugin.dll`. A project's long-running scripts, hidden, from its card.
 - Docs (principles 07):
   - `docs/SUMMARY.md` (what it does) · `ARCHITECTURE.md` (what it's built from, and why) · `HANDOFF.md` (last
     session, next, bugs, gaps) · `ROADMAP.md` (agreed ideas in chunks, decided against) · `NOTES.md` (Aaron's);
@@ -53,9 +53,9 @@ Catalyzer is Aaron's project command center: a WPF / .NET 10 dashboard, extensib
 bash .catalyzer/link/run.sh --status            # ACTIVE = you have a hidden Windows terminal in this repo
 bash .catalyzer/link/run.sh -t 600 -f tools/snap.ps1          # build + render every theme to _devSpace/snap
 bash .catalyzer/link/run.sh 'git status; git log --oneline -5'
-bash .catalyzer/link/run.sh -s -f tools/install.ps1           # install: survive mode (it restarts Catalyzer itself)
+bash .catalyzer/link/run.sh -s -f tools/install.ps1           # install: survive mode (it restarts Atlas itself)
 ```
-- If it's OFF, ask Aaron to click **LINK** on the Catalyzer card. Until then, the fallback is the Nexus helper
+- If it's OFF, ask Aaron to click **LINK** on the Atlas card. Until then, the fallback is the Nexus helper
   (`script catalyzer build|snap|install|repo|git`, see `Nexus/_tools/scripts/catalyzer.ps1`).
 - With the link on, **edit the PC copy directly** (the device shell sees this folder) and run git, builds and installs
   through the link. Git runs on Windows with Aaron's credentials; don't run git from the Linux VM (it can't delete
@@ -67,11 +67,11 @@ bash .catalyzer/link/run.sh -s -f tools/install.ps1           # install: survive
   rulebook lives here). That's an **EXCEPTION** to "nothing else at the root", because this repo is the hub.
 - Look matters: chamfered glass, glow, decode-in text, nothing pops. Every colour comes from the theme. No literals in UI code.
 - No console windows, ever: git and helper processes run hidden (`CreateNoWindow`).
-- Installing Catalyzer restarts it (and everything its link and helpers were running): say so to Aaron first.
-- **Versions:** `<Version>` in `src/Catalyzer/Catalyzer.csproj` is the only version. Every change that ships bumps
+- Installing Atlas restarts it (and everything its link and helpers were running): say so to Aaron first.
+- **Versions:** `<Version>` in `src/Atlas/Atlas.csproj` is the only version. Every change that ships bumps
   it: PATCH for fixes and small touches, MINOR for a new feature, MAJOR only when Aaron says something big changed.
-  Push it, and Aaron's Catalyzer shows UPDATE after he pulls (one click installs on top).
-- Settings: `%APPDATA%\Catalyzer\settings.json`. Use `--snapshot <dir>` to render every theme, and look at the PNGs after UI changes.
+  Push it, and Aaron's Atlas shows UPDATE after he pulls (one click installs on top).
+- Settings: `%APPDATA%\Atlas\settings.json`. Use `--snapshot <dir>` to render every theme, and look at the PNGs after UI changes.
 - The Nexus repo's hard rules still apply to anything there:
   - never print the SQL password;
   - never look in `repos\archives`;
