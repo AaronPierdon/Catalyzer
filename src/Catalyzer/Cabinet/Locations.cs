@@ -13,7 +13,7 @@ namespace Catalyzer.Cabinet
     /// </summary>
     public static class Locations
     {
-        public enum Place { Ideas, Notes, Lists, Warehouse }
+        public enum Place { Ideas, Notes, Lists, Warehouse, Files }
 
         public static string Key(Place p) => p.ToString().ToLowerInvariant();
 
@@ -34,7 +34,9 @@ namespace Catalyzer.Cabinet
             if (string.IsNullOrEmpty(labLocal)) return null;
             var parent = Path.GetDirectoryName(labLocal.TrimEnd('\\', '/'));
             if (parent == null) return null;
-            return p == Place.Warehouse ? Path.Combine(parent, "The Warehouse") : Path.Combine(parent, "The File Cabinet", p.ToString());
+            if (p == Place.Warehouse) return Path.Combine(parent, "The Warehouse");
+            if (p == Place.Files) return Path.Combine(parent, "The File Cabinet");   // 2.16: Codex → Files, the Codex folder itself by default
+            return Path.Combine(parent, "The File Cabinet", p.ToString());
         }
 
         /// <summary>The value to store for a chosen folder: OneDrive-relative when it's inside OneDrive.</summary>

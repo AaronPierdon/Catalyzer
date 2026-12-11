@@ -44,6 +44,13 @@ namespace Catalyzer.Nexus
         }
 
         public void Back() => _b.BackOrUp();
+        public bool CanBack => _b.CanBack;
+        public void SetRail(bool quick, bool pins, bool drives) { _b.ShowQuick = quick; _b.ShowNexusPins = pins; _b.ShowDrives = drives; _b.ApplyLook(); }
+        public bool RailCollapsed { get => _b.RailCollapsed; set => _b.RailCollapsed = value; }
+        public event Action<bool> RailToggled { add => _b.RailToggled += value; remove => _b.RailToggled -= value; }
+        public Action Home { set => _b.Home = value; }
+        public void AddMenu(string key, Func<string, bool, IEnumerable<(string label, Action run)>> items) => _b.AddMenu(key, items);
+        public void RemoveMenu(string key) => _b.RemoveMenu(key);
         public void Forward() => _b.Forward();
 
         public void FocusIn() { try { _b.Focus(); } catch { } }

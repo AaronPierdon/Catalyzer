@@ -130,7 +130,7 @@ namespace Catalyzer
             else if (Tab == "cabinet")
             {
                 var cs = Prefs.Value.CabinetSub ?? "ideas";
-                Sub("FILES", cs == "files", () => { Prefs.Save(x => x.CabinetSub = "files"); _codexDir = null; }, "\uEC50");   // your files: Nexus Explorer's browser with an ATLAS rail (else Atlas's own list)
+                Sub("FILES", cs == "files", () => { Prefs.Save(x => x.CabinetSub = "files"); _codexDir = null; _filesHome = true; }, "\uEC50");   // your files: Nexus Explorer's browser with an ATLAS rail (else Atlas's own list)
                 Sub("IDEAS", cs == "ideas", () => Prefs.Save(x => x.CabinetSub = "ideas"), "\uE82F");
                 Sub("NOTES", cs == "notes", () => Prefs.Save(x => x.CabinetSub = "notes"), "\uE70B");
                 Sub("LISTS", cs == "lists", () => Prefs.Save(x => x.CabinetSub = "lists"), "\uE8FD");

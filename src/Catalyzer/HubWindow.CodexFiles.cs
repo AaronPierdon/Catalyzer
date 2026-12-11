@@ -24,6 +24,7 @@ namespace Catalyzer
         /// <summary>The Codex's top: the folder that holds Ideas, Notes and Lists (when they share one), else null.</summary>
         private string CodexRoot()
         {
+            if (Prefs.Value.CodexAuto) return CodexMaster() is string m && Directory.Exists(m) ? m : null;
             var ps = new[] { Locations.Place.Ideas, Locations.Place.Notes, Locations.Place.Lists }.Select(PlacePath).Where(p => !string.IsNullOrEmpty(p)).ToList();
             if (ps.Count == 0) return null;
             var parents = ps.Select(p => System.IO.Path.GetDirectoryName(p.TrimEnd('\\'))).Distinct(StringComparer.OrdinalIgnoreCase).ToList();

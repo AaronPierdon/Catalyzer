@@ -107,6 +107,13 @@ namespace Catalyzer
                 await System.Threading.Tasks.Task.Delay(tab == "atlas" ? 25000 : 900);   // Atlas indexes every home first
                 Save(w, Path.Combine(dir, "catalyzer-" + file + ".png"));
             }
+            w.TabForSnapshot("cabinet", "files"); w.BrowseForSnapshot();   // FILES: a card opened (the Lab), Atlas's rail only
+            await System.Threading.Tasks.Task.Delay(1600);
+            Save(w, Path.Combine(dir, "catalyzer-codex-files-browse.png"));
+            w.CodexSettingsForSnapshot();
+            await System.Threading.Tasks.Task.Delay(1200);
+            Save(w, Path.Combine(dir, "catalyzer-settings-codex.png"));
+            w.Drawer(false); w.GoFilesHome();
             foreach (var kind in new[] { "md", "pdf" })   // a document open inside Atlas (Glyph, from the Nexus plugin)
             {
                 w.DocForSnapshot(dir, kind);

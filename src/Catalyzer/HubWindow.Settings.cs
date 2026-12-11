@@ -23,7 +23,7 @@ namespace Catalyzer
 
         internal void OpenSettingsForSnapshot() => Drawer(true);
 
-        private void Drawer(bool open)
+        internal void Drawer(bool open)
         {
             if (_drawerHost.Children.Count == 0) BuildDrawerShell();
             _drawerOpen = open;
@@ -133,7 +133,7 @@ namespace Catalyzer
             b.Children.Add(LabV2Settings());
 
             // ---------------- LOCATIONS (2.1.0)
-            b.Children.Add(Section("File Cabinet and Warehouse", "WHERE THEY ARE"));
+            b.Children.Add(Section("Codex and Warehouse", Prefs.Value.CodexAuto ? "THE CODEX FOLLOWS ITS FOLDER" : "WHERE THEY ARE"));
             b.Children.Add(CabinetSettings());
 
             // ---------------- GOOGLE TASKS

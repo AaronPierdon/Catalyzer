@@ -6,6 +6,13 @@ using System.Text.Json;
 namespace Catalyzer
 {
     /// <summary>Catalyzer's settings (%APPDATA%\Catalyzer\settings.json).</summary>
+    /// <summary>A Codex item added by hand (Settings → Codex → +).</summary>
+    public sealed class CodexSpot
+    {
+        public string Name { get; set; } = "";
+        public string Path { get; set; } = "";
+    }
+
     public sealed class PrefsData
     {
         public int Ver { get; set; } = 1;
@@ -60,8 +67,16 @@ namespace Catalyzer
         public string CodeFilter { get; set; } = "all";
         /// <summary>The Remote Inbox repo (atlas-remote-inbox) clone URL, once set up.</summary>
         public string RemoteInbox { get; set; }
-        /// <summary>The folder CODEX → DOCUMENTS showed last.</summary>
+        /// <summary>The folder CODEX → FILES showed last.</summary>
         public string DocsFolder { get; set; }
+        /// <summary>2.16: the Codex's own folder ("od:..." or a path; unset = next to the Lab).</summary>
+        public string CodexFolder { get; set; }
+        /// <summary>2.16: "use my Codex folder as is": every folder at its top is a Codex item (Ideas / Notes / Lists by name).</summary>
+        public bool CodexAuto { get; set; }
+        /// <summary>2.16: more Codex items, by hand (name, "od:..." or a path).</summary>
+        public List<CodexSpot> CodexExtra { get; set; } = new List<CodexSpot>();
+        /// <summary>2.16: CODEX → FILES's rail as icons.</summary>
+        public bool FilesRailSmall { get; set; }
         /// <summary>2.1.0: the sub-tab under each main tab (File Cabinet: ideas / notes / lists; Lab: all or a type id;
         /// Warehouse: a category folder's name).</summary>
         public string CabinetSub { get; set; } = "ideas";

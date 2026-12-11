@@ -132,11 +132,20 @@ namespace Catalyzer
 
         // ------------------------------------------------------------------ places
 
-        private string PlacePath(Locations.Place p) => Locations.Get(p, LabNow.Local(), Prefs.Value.Places, OneDrive.LocalRoot(Prefs.Value.LabDrive ?? "personal"));
+        private string PlacePath(Locations.Place p)
+        {
+            // "use my Codex folder as is": the Codex folder itself is Files, and Ideas / Notes / Lists are its folders by name
+            if (Prefs.Value.CodexAuto && p != Locations.Place.Warehouse && CodexMaster() is string m)
+                return p == Locations.Place.Files ? m : CodexChild(m, p.ToString());
+            // FILES not chosen: the Codex folder itself
+            if (p == Locations.Place.Files && !Prefs.Value.Places.ContainsKey(Locations.Key(p))) return CodexMaster();
+            return Locations.Get(p, LabNow.Local(), Prefs.Value.Places, OneDrive.LocalRoot(Prefs.Value.LabDrive ?? "personal"));
+        }
         private string WarehousePath => PlacePath(Locations.Place.Warehouse);
 
         private void ChoosePlace(Locations.Place p)
         {
+            if (Prefs.Value.CodexAuto && p != Locations.Place.Warehouse) { Say("THE CODEX FOLLOWS ITS FOLDER  //  " + p.ToString().ToUpperInvariant() + " IS ITS " + p.ToString().ToUpperInvariant() + " FOLDER  //  SETTINGS → CODEX TO CHANGE THAT"); return; }
             var cur = PlacePath(p);
             var dlg = new Microsoft.Win32.OpenFolderDialog { Title = p + ": choose its folder", InitialDirectory = cur != null && Directory.Exists(cur) ? cur : OneDrive.LocalRoot(Prefs.Value.LabDrive ?? "personal") ?? "" };
             if (dlg.ShowDialog(this) != true) return;
@@ -170,7 +179,7 @@ namespace Catalyzer
             if (Tab == "cabinet")
             {
                 var sub = Prefs.Value.CabinetSub ?? "ideas";
-                if (sub == "files" && BrowserOn && _browser != null) return;   // the browser layer (HubWindow.Documents.cs)
+                if (sub == "files" && BrowserOn) { if (_filesHome || _browser == null) FilesHome(); return; }   // cards, else the browser layer (HubWindow.Documents.cs)
                 if (sub == "notes") CabinetList(Locations.Place.Notes, "notes");
                 else if (sub == "files") CodexFiles();
                 else if (sub == "lists") ListsPane();
@@ -429,7 +438,8 @@ namespace Catalyzer
         private FrameworkElement CabinetSettings()
         {
             var box = new StackPanel();
-            foreach (var p in new[] { Locations.Place.Ideas, Locations.Place.Notes, Locations.Place.Lists, Locations.Place.Warehouse })
+            box.Children.Add(CodexSettings());   // Files, Ideas, Notes, Lists, more, "as is" (HubWindow.Codex.cs)
+            foreach (var p in new[] { Locations.Place.Warehouse })
             {
                 var pp = p;
                 var path = PlacePath(p);

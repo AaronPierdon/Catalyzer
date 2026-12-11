@@ -135,6 +135,19 @@ namespace Catalyzer.Sdk
         void Back();
         /// <summary>Forward through the history (the mouse's forward button).</summary>
         void Forward();
+        /// <summary>Is there history to go back through?</summary>
+        bool CanBack { get; }
+        /// <summary>Which of the browser's own rail sections show (the host's places always do).</summary>
+        void SetRail(bool quick, bool pins, bool drives);
+        /// <summary>The rail as a strip of icons.</summary>
+        bool RailCollapsed { get; set; }
+        /// <summary>The rail was collapsed (true) or opened by the user.</summary>
+        event Action<bool> RailToggled;
+        /// <summary>A home button on the bar (the host's own start view); null hides it.</summary>
+        Action Home { set; }
+        /// <summary>The host's own right-click entries, by key: (path, isFolder) -> (label, action). Any time; only this host sees them.</summary>
+        void AddMenu(string key, Func<string, bool, IEnumerable<(string label, Action run)>> items);
+        void RemoveMenu(string key);
         /// <summary>A chip per file: (text, lit), or null for none.</summary>
         Func<string, (string text, bool lit)?> Opens { set; }
         /// <summary>Extra right-click entries for a path.</summary>

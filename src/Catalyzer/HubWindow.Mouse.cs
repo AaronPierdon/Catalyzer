@@ -10,7 +10,7 @@ namespace Catalyzer
     /// <summary>
     /// The mouse's side buttons and side wheel (2.15.1; an MX Master's thumb buttons and thumb wheel).
     ///   BACK:    closes the top thing (a menu, a dialog, a prompt, a panel, an open document, the drawer); with nothing
-    ///            open, CODEX → FILES goes back a folder (or up one).
+    ///            open, CODEX → FILES goes back a folder, then to its cards.
     ///   FORWARD: CODEX → FILES goes forward a folder.
     ///   Side wheel: scrolls whatever is under the pointer sideways (WPF never sees WM_MOUSEHWHEEL on its own).
     /// </summary>
@@ -32,7 +32,7 @@ namespace Catalyzer
             if (e.ChangedButton == MouseButton.XButton1)
             {
                 if (CloseTop()) { e.Handled = true; return; }
-                if (FilesBrowserTab && _browser != null) { try { _browser.Back(); } catch { } e.Handled = true; }
+                if (FilesBrowserTab && _browser != null) { try { FilesBack(); } catch { } e.Handled = true; }   // folders back, then FILES's cards
             }
             else if (e.ChangedButton == MouseButton.XButton2)
             {
