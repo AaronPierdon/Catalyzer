@@ -34,7 +34,8 @@ namespace Atlas.Lab
             public bool Git;
             /// <summary>The id of the group it's in (LabGroups), or null.</summary>
             public string Group;
-            public string MetaDir => Path.Combine(Folder, Meta);
+            /// <summary>The project's own Atlas folder: <c>⌬ Catalyzer</c> (2.21), or <c>_Catalyzer</c> from before.</summary>
+            public string MetaDir => MetaDirOf(Folder);
             public string MarkerPath => Path.Combine(MetaDir, Marker);
             public string Bundle => Path.Combine(MetaDir, Vault.SafeName(Name) + ".bundle");
             public bool IsCode => Repo != null;
@@ -66,6 +67,39 @@ namespace Atlas.Lab
             return plain;
         }
         public static string ProjectsDir(string labRoot) => Top(labRoot, "Projects");
+
+        /// <summary>2.21: a project's own folder is <c>&lt;app-data mark&gt; Catalyzer</c> (<c>⌬ Catalyzer</c>), like the Lab's top
+        /// folders; <c>_Catalyzer</c> from before still reads. A new project gets the marked name.</summary>
+        public static string MarkedMeta => Cabinet.Marks.Of(Cabinet.Marks.Kind.AppData) + " Catalyzer";
+        public static string MetaDirOf(string projectFolder)
+        {
+            if (string.IsNullOrEmpty(projectFolder)) return projectFolder;
+            var t = Top(projectFolder, Meta);   // a marked "… Catalyzer" that exists wins, else the plain _Catalyzer
+            if (Directory.Exists(t)) return t;
+            return Path.Combine(projectFolder, MarkedMeta);
+        }
+        /// <summary>Is this a project's own folder's name (<c>_Catalyzer</c> or a marked <c>… Catalyzer</c>)?</summary>
+        public static bool IsMetaName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            if (string.Equals(name, Meta, StringComparison.OrdinalIgnoreCase)) return true;
+            int sp = name.IndexOf(' ');
+            return sp > 0 && string.Equals(name.Substring(sp + 1), "Catalyzer", StringComparison.OrdinalIgnoreCase) && Cabinet.Marks.IsMark(name.Substring(0, sp));
+        }
+
+        /// <summary>2.21, once: every Lab project's <c>_Catalyzer</c> folder becomes <c>⌬ Catalyzer</c> (renamed in place; a
+        /// repo's OneDrive link follows its history file on the next rescan). Returns the projects renamed.</summary>
+        public static List<string> TidyMeta(string labRoot)
+        {
+            var done = new List<string>();
+            foreach (var it in Scan(labRoot))
+            {
+                var plain = Path.Combine(it.Folder, Meta); var marked = Path.Combine(it.Folder, MarkedMeta);
+                if (!Directory.Exists(plain) || Directory.Exists(marked)) continue;
+                try { Directory.Move(plain, marked); done.Add(it.Name); } catch (Exception ex) { done.Add(it.Name + " (NOT RENAMED: " + ex.Message + ")"); }
+            }
+            return done;
+        }
         public static string ScrappedDir(string labRoot) => Top(labRoot, Scrapped);
 
         /// <summary>Projects, _Catalyzer and _Scrapped, nothing else; and Projects' category folders mirrored into _Scrapped.
@@ -116,7 +150,7 @@ namespace Atlas.Lab
 
         public static Item Read(string projectFolder)
         {
-            var f = Path.Combine(projectFolder, Meta, Marker);
+            var f = Path.Combine(MetaDirOf(projectFolder), Marker);
             if (!File.Exists(f)) return null;
             try
             {
@@ -215,7 +249,7 @@ namespace Atlas.Lab
             };
             if (existing == null && Directory.Exists(it.Folder) && Directory.EnumerateFileSystemEntries(it.Folder).Any())
             { r.Say = "THE LAB ALREADY HAS A FOLDER CALLED " + Path.GetFileName(it.Folder).ToUpperInvariant() + " THAT ISN'T THIS PROJECT  //  RENAME ONE FIRST"; return r; }
-            foreach (var d in new[] { "", Meta }.Concat((LabTypes.Find(it.Type)?.LabFolders ?? Array.Empty<string>()).Where(x => x != "Backups")))
+            foreach (var d in new[] { "", Path.GetFileName(it.MetaDir) }.Concat((LabTypes.Find(it.Type)?.LabFolders ?? Array.Empty<string>()).Where(x => x != "Backups")))
             {
                 var p = Path.Combine(it.Folder, d);
                 if (!Directory.Exists(p)) { Directory.CreateDirectory(p); r.Made.Add(d == "" ? Path.GetFileName(it.Folder) : d); }
@@ -263,7 +297,7 @@ namespace Atlas.Lab
             if (File.Exists(f)) return;
             var t = LabTypes.LabelOf(it.Type) ?? it.Type;
             File.WriteAllText(f, "# " + it.Name + "\n\n" + (it.Description != "" ? it.Description + "\n\n" : "") +
-                "A " + t.ToLowerInvariant() + " project in The Lab." + (it.IsCode ? " Its code is the software project `" + it.Repo + "` in the source folder; its whole history is `" + Meta + "\\" + Path.GetFileName(it.Bundle) + "` (restore anywhere: `git clone`). The docs in `" + Meta + "\\docs` are copies: edit the real ones in the project." : "") + "\n",
+                "A " + t.ToLowerInvariant() + " project in The Lab." + (it.IsCode ? " Its code is the software project `" + it.Repo + "` in the source folder; its whole history is `" + Path.GetFileName(it.MetaDir) + "\\" + Path.GetFileName(it.Bundle) + "` (restore anywhere: `git clone`). The docs in `" + Path.GetFileName(it.MetaDir) + "\\docs` are copies: edit the real ones in the project." : "") + "\n",
                 new UTF8Encoding(false));
         }
 

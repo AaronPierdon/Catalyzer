@@ -184,7 +184,7 @@ namespace Atlas.Index
         private static bool OnPurpose(string path)
         {
             foreach (var part in path.Split(System.IO.Path.DirectorySeparatorChar))
-                if (part == "_Catalyzer" || part.EndsWith(" Backups", StringComparison.OrdinalIgnoreCase) || part.StartsWith("⧌") || part.StartsWith("⌬") && part.Contains("Atlas")) return true;
+                if (part == "_Catalyzer" || part.EndsWith(" Backups", StringComparison.OrdinalIgnoreCase) || part.StartsWith("⧌") || part.StartsWith("⌬") && part.Contains("Catalyzer")) return true;
             return path.EndsWith(".bundle", StringComparison.OrdinalIgnoreCase);
         }
 

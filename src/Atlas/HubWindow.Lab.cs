@@ -143,6 +143,9 @@ namespace Atlas
             if (local == null || !Directory.Exists(local)) return;
             try { var made = Lab.LabV2.Ensure(local); if (made.Count > 0) Log.Write("the lab: made " + string.Join(", ", made), show: true); }
             catch (Exception ex) { Log.Write("lab root: " + ex.Message, show: true); }
+            // 2.21: each project's _Catalyzer → ⌬ Catalyzer, once (the repos' OneDrive links follow on the rescan)
+            if (!Prefs.Offline) try { var tidied = Lab.LabV2.TidyMeta(local); if (tidied.Count > 0) Log.Write("the lab: _Catalyzer → " + Lab.LabV2.MarkedMeta + " in " + string.Join(", ", tidied), show: true); }
+            catch (Exception ex) { Log.Write("lab root: " + ex.Message, show: true); }
         }
 
         private static bool Pinned(string dir) { try { return ((int)File.GetAttributes(dir) & 0x80000) != 0; } catch { return false; } }

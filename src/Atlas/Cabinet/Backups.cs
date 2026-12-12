@@ -56,7 +56,7 @@ namespace Atlas.Cabinet
                     {
                         Kind = "projects", Name = it.Name, What = it.Folder, Into = into, Base = Lab.Vault.SafeName(it.Name) + " project",
                         MaxFileBytes = 100L << 20, MaxTotalBytes = 1L << 30,
-                        SkipDir = d => string.Equals(Path.GetFileName(d), "monthly", StringComparison.OrdinalIgnoreCase) && string.Equals(Path.GetFileName(Path.GetDirectoryName(d)), Lab.LabV2.Meta, StringComparison.OrdinalIgnoreCase),
+                        SkipDir = d => string.Equals(Path.GetFileName(d), "monthly", StringComparison.OrdinalIgnoreCase) && Lab.LabV2.IsMetaName(Path.GetFileName(Path.GetDirectoryName(d))),
                     });
                 }
             if (!string.IsNullOrEmpty(warehouse) && Directory.Exists(warehouse) && !string.IsNullOrEmpty(warehouseInto))

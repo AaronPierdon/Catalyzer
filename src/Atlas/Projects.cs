@@ -64,7 +64,7 @@ namespace Atlas
             var pr = new Project { Id = dir.ToLowerInvariant(), Folder = dir, Name = Path.GetFileName(dir) };
             var extra = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var mf = Path.Combine(dir, ManifestName);
-            if (!File.Exists(mf) && File.Exists(Path.Combine(dir, Lab.LabV2.Meta, Lab.LabV2.Marker))) mf = Path.Combine(dir, Lab.LabV2.Meta, Lab.LabV2.Marker);   // a Lab project's folder
+            if (!File.Exists(mf) && File.Exists(Path.Combine(Lab.LabV2.MetaDirOf(dir), Lab.LabV2.Marker))) mf = Path.Combine(Lab.LabV2.MetaDirOf(dir), Lab.LabV2.Marker);   // a Lab project's folder
             if (File.Exists(mf))
             {
                 try

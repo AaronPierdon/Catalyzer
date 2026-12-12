@@ -3,6 +3,8 @@
 What Atlas does for Aaron, in plain words. How it's built is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Direction
+**⌬ Catalyzer** (2.21): a Lab project's own folder (its marker, history file, doc copies, backups) is `⌬ Catalyzer` (the app-data mark), like the Lab's top folders. `_Catalyzer` from before still reads; on start Atlas renames each project's `_Catalyzer` once, and a repo's OneDrive link follows its history file on the rescan.
+
 **Catalyzer is now Atlas** (2.20): the app, its exe (Atlas.exe), install folder (%LOCALAPPDATA%\Programs\Atlas), settings (%APPDATA%\Atlas), data (%LOCALAPPDATA%\Atlas), solution, projects, namespaces and SDK (IAtlasHost, IAtlasPlugin, AtlasTheme). CATALYZER stays the name of the Lab section (idea → project → product) and CODIFIER its code side. The first start copies settings and data from the old Catalyzer folders (Legacy.cs); the installer retires the old Catalyzer copy and carries its start-at-sign-in entries over. File formats keep their names: `.catalyzer\` (the link, the principles), `catalyzer.json`, the Lab's `_Catalyzer` folders, the CATALYZER_* environment variables.
 
 **The mesh** (2.19): every computer publishes its own status file next to the Lab, `<Atlas>\⌬ Status\<COMPUTER>.json` (its agent every 3 minutes, or the app when no agent runs): when, which version, agent or app, Remote Inbox waiting, and every Lab project's state there (on it or not, branch, changes, ahead / behind, its GitHub repo). One file per computer, so OneDrive never has two writers on a file; Atlas Home's COMPUTERS reads them all (quiet ones dimmed), and Atlas Remote will read the same files. No database, no server: a rebuildable cache.

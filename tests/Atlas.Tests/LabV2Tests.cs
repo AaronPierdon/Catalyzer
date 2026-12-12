@@ -115,9 +115,9 @@ namespace Atlas.Tests
             Assert.True(r.Ok, r.Say);
             var folder = Path.Combine(Lab, "Projects", "Software", "ChronoLog");
             Assert.Equal(folder, r.Item.Folder);
-            Assert.True(File.Exists(Path.Combine(folder, "_Catalyzer", "catalyzer.json")));
-            Assert.True(File.Exists(Path.Combine(folder, "_Catalyzer", "ChronoLog.bundle")));
-            Assert.Equal("# Roadmap", File.ReadAllText(Path.Combine(folder, "_Catalyzer", "docs", "docs", "ROADMAP.md")));
+            Assert.True(File.Exists(Path.Combine(LabV2.MetaDirOf(folder), "catalyzer.json")));
+            Assert.True(File.Exists(Path.Combine(LabV2.MetaDirOf(folder), "ChronoLog.bundle")));
+            Assert.Equal("# Roadmap", File.ReadAllText(Path.Combine(LabV2.MetaDirOf(folder), "docs", "docs", "ROADMAP.md")));
             Assert.True(Directory.Exists(Path.Combine(folder, "Assets")));
             Assert.False(Directory.Exists(Path.Combine(folder, ".git")));                            // never git inside OneDrive
             Assert.Equal("vault/main", Git(repo, "rev-parse --abbrev-ref main@{u}"));
@@ -158,7 +158,7 @@ namespace Atlas.Tests
             Assert.True(r.Ok, r.Say);
             var f = Path.Combine(Lab, "Projects", "Business", "MOSS");
             Assert.Equal(f, r.Item.Folder);
-            foreach (var x in new[] { "README.md", "ROADMAP.md", "NOTES.md", "_Catalyzer\\catalyzer.json", "Branding", "Finance" }) Assert.True(File.Exists(Path.Combine(f, x)) || Directory.Exists(Path.Combine(f, x)), x);
+            foreach (var x in new[] { "README.md", "ROADMAP.md", "NOTES.md", LabV2.MarkedMeta + "\\catalyzer.json", "Branding", "Finance" }) Assert.True(File.Exists(Path.Combine(f, x)) || Directory.Exists(Path.Combine(f, x)), x);
             Assert.False(Directory.Exists(Path.Combine(f, ".git")));
             var it = LabV2.Read(f);
             Assert.False(it.Git); Assert.Null(it.Repo); Assert.Equal("business", it.Type);
