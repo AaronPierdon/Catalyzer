@@ -19,7 +19,7 @@ namespace Atlas
     {
         private System.Drawing.Icon _trayPlain, _trayDot;
         private int _pendingUpdates;
-        private bool _trayForUpdates, _selfAfter;
+        private bool _selfAfter;
         private readonly HashSet<string> _announced = new HashSet<string>();
 
         private sealed class Pending { public string Name, From, To; public bool Self; public Project Project; }
@@ -28,6 +28,8 @@ namespace Atlas
         {
             if (PluginHost.I != null) PluginHost.I.BadgesChanged += () => Dispatcher.BeginInvoke(new Action(UpdateTray), System.Windows.Threading.DispatcherPriority.Background);
             Dispatcher.BeginInvoke(new Action(UpdateTray), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            // 2.22 (Aaron's note): the tray icon is always there, window open or not: its menu can always power Atlas off
+            if (!Prefs.Offline) Loaded += (s, e) => { EnsureTray(); if (_tray != null) { _tray.Text = Tip(); _tray.Visible = true; } };
         }
 
         /// <summary>What has an update ready: installed apps whose repo version is newer, then Atlas itself.</summary>
@@ -60,7 +62,7 @@ namespace Atlas
             if (ups.Count > 0)
             {
                 _tray.Icon = DotIcon() ?? _trayPlain;
-                if (!_tray.Visible) { _tray.Visible = true; _trayForUpdates = true; }
+                _tray.Visible = true;
                 var key = string.Join("|", ups.Select(u => u.Name + " " + u.To));
                 if (_announced.Add(key))
                 {
@@ -71,9 +73,7 @@ namespace Atlas
             }
             else
             {
-                if (_trayPlain != null) _tray.Icon = _trayPlain;
-                if (_trayForUpdates && IsVisible) _tray.Visible = false;   // only shown for the updates: they're done
-                _trayForUpdates = false;
+                if (_trayPlain != null) _tray.Icon = _trayPlain;   // 2.22: it stays (always in the tray now)
             }
             _tray.Text = Tip();
         }

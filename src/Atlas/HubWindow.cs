@@ -85,7 +85,7 @@ namespace Atlas
             {
                 if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { _search.Focus(); _search.SelectAll(); e.Handled = true; }
                 else if (e.Key == Key.F5) { _board.Rescan(); e.Handled = true; }
-                else if (e.Key == Key.Escape) { if (_noteEditCancel != null) _noteEditCancel(); else if (DialogOpen) _dialogEsc?.Invoke(); else if (PromptOpen) ClosePrompt(); else if (GitHubOpen) CloseGitHub(); else if (FeedOpen) CloseFeed(); else if (GitOpen) CloseGit(); else if (NotesOpen) CloseNotes(); else if (_drawerOpen) Drawer(false); else if (_search.Text != "") _search.Text = ""; e.Handled = true; }
+                else if (e.Key == Key.Escape) { if (OrbOpen) CloseOrb(); else if (_noteEditCancel != null) _noteEditCancel(); else if (DialogOpen) _dialogEsc?.Invoke(); else if (PromptOpen) ClosePrompt(); else if (GitHubOpen) CloseGitHub(); else if (FeedOpen) CloseFeed(); else if (GitOpen) CloseGit(); else if (NotesOpen) CloseNotes(); else if (_drawerOpen) Drawer(false); else if (_search.Text != "") _search.Text = ""; e.Handled = true; }
             };
             InitMouse();   // the mouse's back / forward buttons and side wheel (HubWindow.Mouse.cs)
             StateChanged += (s, e) => { Visuals.SetMinimized(WindowState == WindowState.Minimized); _maxBtn?.InvalidateVisual(); _root.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0); };
@@ -153,7 +153,8 @@ namespace Atlas
             };
             // the reactor + title
             var brand = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            brand.Children.Add(new Reactor { Width = 56, Height = 56 });
+            var reactor = new Reactor { Width = 56, Height = 56 };
+            brand.Children.Add(reactor);
             var names = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 2, 0, 0) };
             title = Cz.Head("", 30, "CzTextBrush");
             title.Typography.Capitals = FontCapitals.Normal;
@@ -162,6 +163,7 @@ namespace Atlas
             var sub = Cz.Mono("//  CODEX  ·  CATALYZER  ·  WAREHOUSE", 10.5, "CzAccentBrush"); sub.Margin = new Thickness(2, -2, 0, 0);
             names.Children.Add(sub);
             brand.Children.Add(names);
+            HookBrand(brand, title, reactor);   // right-click: the power orb (HubWindow.Orb.cs)
             g.Children.Add(brand);
             // live stats
             _stats.Margin = new Thickness(36, 0, 0, 0); _stats.HorizontalAlignment = HorizontalAlignment.Left;
@@ -372,12 +374,22 @@ namespace Atlas
     /// <summary>The spinning core in the header: rings turning at different speeds around a pulsing hex.</summary>
     public sealed class Reactor : FrameworkElement
     {
-        private double _t;
-        public Reactor() { IsHitTestVisible = false; Cz.Tick(this, dt => { _t += dt; InvalidateVisual(); return true; }, 30, Pace.Ambient); ThemeService.I.Changed += InvalidateVisual; }
+        private double _t, _boost, _wave = 1;
+        private readonly Action _wake;
+        public Reactor()
+        {
+            IsHitTestVisible = false; ThemeService.I.Changed += InvalidateVisual;
+            Cz.Tick(this, dt => { _t += dt * (1 + 5 * _boost); InvalidateVisual(); return true; }, 30, Pace.Ambient);
+            // the burst runs on its own clock at feedback pace, so it plays even where ambient motion is slowed
+            _wake = Cz.Tick(this, dt => { _boost = Math.Max(0, _boost - dt * 0.8); _wave = Math.Min(1, _wave + dt * 1.5); InvalidateVisual(); return _boost > 0 || _wave < 1; }, 60, Pace.Feedback);
+        }
+        /// <summary>Right-click on the logo: spin up hard and send out a shock ring.</summary>
+        public void Burst() { if (Cz.Still) return; _boost = 1; _wave = 0; _wake(); }
         protected override void OnRender(DrawingContext dc)
         {
             var T = Cz.T; double w = ActualWidth, h = ActualHeight, cx = w / 2, cy = h / 2, R = Math.Min(w, h) / 2 - 2;
-            if (!T.Light) { var halo = new RadialGradientBrush(T.Accent.A(0.35), T.Accent.A(0)); halo.Freeze(); dc.DrawEllipse(halo, null, new Point(cx, cy), R * 1.25, R * 1.25); }
+            if (!T.Light) { var halo = new RadialGradientBrush(T.Accent.A(0.35 + 0.35 * _boost), T.Accent.A(0)); halo.Freeze(); dc.DrawEllipse(halo, null, new Point(cx, cy), R * (1.25 + 0.3 * _boost), R * (1.25 + 0.3 * _boost)); }
+            if (_wave < 1) { var wp = new Pen(T.Select.A(0.8 * (1 - _wave)).Brush(), 2 * (1 - _wave) + 0.5); wp.Freeze(); dc.DrawEllipse(null, wp, new Point(cx, cy), R * (1 + 1.4 * _wave), R * (1 + 1.4 * _wave)); }
             void Arcs(double r, double rot, int n, double span, Color c, double th)
             {
                 var pen = new Pen(c.Brush(), th) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }; pen.Freeze();

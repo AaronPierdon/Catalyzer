@@ -90,13 +90,18 @@ namespace Atlas
         private List<CzMenu.Item> WorkItems(bool tray)
         {
             var items = new List<CzMenu.Item>();
-            if (tray) { items.Add(new CzMenu.Item { Text = "Open Atlas", Glyph = "", Click = FromTray }); items.Add(new CzMenu.Item { Separator = true }); }
+            if (tray)
+            {
+                if (IsVisible && WindowState != WindowState.Minimized) items.Add(new CzMenu.Item { Text = "Hide to the tray", Glyph = "\uE921", Hint = "keeps running", Click = ToTray });
+                else items.Add(new CzMenu.Item { Text = "Open Atlas", Glyph = "", Click = FromTray });
+                items.Add(new CzMenu.Item { Separator = true });
+            }
             foreach (var w in Work)
             {
                 try { if (w.Running > 0) items.AddRange(CzMenu.From(w.Items(), w.Name)); } catch (Exception ex) { Log.Write("work " + w.Name + ": " + ex.Message); }
             }
             if (Running > 0) items.Add(new CzMenu.Item { Text = "Stop all", Glyph = "", Hint = WorkText().ToLowerInvariant(), Danger = true, Click = () => { PluginHost.I?.StopAllWork(); Say("STOPPED ALL"); } });
-            if (tray) { items.Add(new CzMenu.Item { Separator = true }); items.Add(new CzMenu.Item { Text = "Exit Atlas", Glyph = "", Hint = Running > 0 ? "stops everything" : null, Click = Exit }); }
+            if (tray) { items.Add(new CzMenu.Item { Separator = true }); items.Add(new CzMenu.Item { Text = "Power off Atlas", Glyph = "\uE7E8", Hint = Running > 0 ? "stops everything" : null, Danger = true, Click = Exit }); }
             return items;
         }
 
@@ -211,12 +216,11 @@ namespace Atlas
             EnsureTray();
             _tray.Text = Tip();
             _tray.Visible = true;
-            _trayForUpdates = false;
             Hide();
             if (!Prefs.Value.TrayHintShown)
             {
                 Prefs.Save(p => p.TrayHintShown = true);
-                try { _tray.ShowBalloonTip(5000, "Atlas is still running", "It keeps checking GitHub from the tray. Click the icon to open it; right-click → Exit Atlas to quit.", System.Windows.Forms.ToolTipIcon.Info); } catch { }
+                try { _tray.ShowBalloonTip(5000, "Atlas is still running", "It keeps checking GitHub from the tray. Click the icon to open it; right-click → Power off Atlas to quit.", System.Windows.Forms.ToolTipIcon.Info); } catch { }
             }
             Log.Write("to the tray: " + WorkText());
         }
@@ -227,8 +231,7 @@ namespace Atlas
         /// <summary>Back from the tray (tray click, or Atlas started again).</summary>
         internal void FromTray()
         {
-            if (_tray != null) _tray.Visible = _pendingUpdates > 0;   // an update waiting keeps its icon
-            _trayForUpdates = _pendingUpdates > 0;
+            if (_tray != null) _tray.Visible = true;   // 2.22: always in the tray
             if (!IsVisible) Show();
             if (WindowState == WindowState.Minimized) WindowState = Prefs.Value.Maximized ? WindowState.Maximized : WindowState.Normal;
             Activate();
@@ -237,11 +240,12 @@ namespace Atlas
         /// <summary>The tray's menu is a Atlas menu (glass, never native), anchored on a tiny invisible window at the pointer.</summary>
         private void TrayMenu()
         {
-            var pt = System.Windows.Forms.Control.MousePosition;
+            var pt = System.Windows.Forms.Control.MousePosition;   // device pixels: the window wants DIPs (a 150% screen put the menu off to the side)
+            var dpi = VisualTreeHelper.GetDpi(this);
             var anchor = new Window
             {
                 WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ShowInTaskbar = false, Topmost = true,
-                Width = 1, Height = 1, Left = pt.X, Top = pt.Y, ShowActivated = true, ResizeMode = ResizeMode.NoResize,
+                Width = 1, Height = 1, Left = pt.X / dpi.DpiScaleX, Top = pt.Y / dpi.DpiScaleY, ShowActivated = true, ResizeMode = ResizeMode.NoResize,
             };
             anchor.SetResourceReference(FontFamilyProperty, "CzFontUi");
             anchor.Show(); anchor.Activate();

@@ -61,6 +61,7 @@ namespace Atlas
         {
             Log.Write("start " + string.Join(" ", Environment.GetCommandLineArgs().Skip(1)));
             ThemeService.I.Init();
+            TextMenus.Hook();   // a right-click in any text box opens a Atlas menu, never Windows' own (HubWindow.Orb.cs)
             var board = new Board();
             var host = new PluginHost(board);
             host.LoadAll();
@@ -151,6 +152,11 @@ namespace Atlas
             w.GitHubSettingsForSnapshot();   // Settings → GitHub and Atlas agent
             await System.Threading.Tasks.Task.Delay(1200);
             Save(w, Path.Combine(dir, "atlas-settings-github.png"));
+            var orb = HubWindow.OrbForSnapshot();   // 2.22: the logo's power orb, on its own (a popup isn't in the window's picture)
+            var holder = new System.Windows.Controls.Border { Child = orb, Background = (Brush)Current.TryFindResource("CzBg0Brush") };
+            holder.Measure(new Size(orb.Width, orb.Height)); holder.Arrange(new Rect(0, 0, orb.Width, orb.Height)); holder.UpdateLayout();
+            await System.Threading.Tasks.Task.Delay(300);
+            Save(holder, Path.Combine(dir, "atlas-orb.png"));
             Shutdown();
         }
 
